@@ -244,7 +244,11 @@ func (ts *TransferServer) handleConnection(conn net.Conn) {
 		}
 
 	case "file", "folder":
-		ts.writeDeliveryAck(conn, header, ts.receiveFileStream(reader, header, cb, senderID, senderName, peerIP))
+		receiveErr := ts.receiveFileStream(reader, header, cb, senderID, senderName, peerIP)
+		if receiveErr == nil {
+			log.Printf("[NearbyRoute] transport=tcp operation=file_receive id=%s local=%s remote=%s result=saved", header.MsgID, conn.LocalAddr(), conn.RemoteAddr())
+		}
+		ts.writeDeliveryAck(conn, header, receiveErr)
 
 	case "ai_request", "ai_prompt", "ai_req", "ai_chat":
 		cfg := config.Get().GetConfig()

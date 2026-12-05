@@ -130,7 +130,16 @@ func (hs *HTTPServer) handleChatForwardFile(w http.ResponseWriter, r *http.Reque
 }
 
 // A common identity on disk, in chat and on the wire also makes file reactions work.
-func (hs *HTTPServer) sendChatAttachment(ip, path string, folder bool) (models.ChatMessage, error) {
+func (hs *HTTPServer) sendChatAttachment(ip, path string, folder bool, selectedID ...string) (models.ChatMessage, error) {
+	identity := ""
+	if len(selectedID) > 0 {
+		identity = selectedID[0]
+	}
+	peer, routeErr := nearbyRecipient(hs.discovery.GetPeers(), identity, ip)
+	if routeErr != nil {
+		return models.ChatMessage{}, routeErr
+	}
+	ip = peer.IP
 	info, err := os.Stat(path)
 	if err != nil {
 		return models.ChatMessage{}, err

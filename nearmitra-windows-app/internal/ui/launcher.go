@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"nearmitra-windows-app/internal/ai"
+	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/calling"
 	"nearmitra-windows-app/internal/chat"
 	"nearmitra-windows-app/internal/config"
@@ -80,6 +81,26 @@ func (al *AppLauncher) Run() error {
 		return err
 	}
 	log.Printf("[Launcher] HTTPServer listening on port %d", al.httpServer.port)
+	activityPipe, err := audioipc.Listen(al.httpServer.audioState.Snapshot)
+	if err != nil {
+		log.Printf("[AUDIO] Local activity IPC unavailable: %v", err)
+	} else {
+		defer activityPipe.Close()
+	}
+	workspacePipe, err := audioipc.ListenResourceWorkspace(func() any { return al.httpServer.resourceWorkspace().snapshot() })
+	if err != nil {
+		log.Printf("[RESOURCES] Local workspace IPC unavailable: %v", err)
+	} else {
+		defer workspacePipe.Close()
+	}
+
+	// 1. Setup Server Callbacks
+	replayPipe, err := audioipc.ListenReplayResult(al.httpServer.replayState.Snapshot)
+	if err != nil {
+		log.Printf("[REPLAY] Local replay IPC unavailable: %v", err)
+	} else {
+		defer replayPipe.Close()
+	}
 
 	// 1. Setup Server Callbacks
 	al.setupCallbacks()

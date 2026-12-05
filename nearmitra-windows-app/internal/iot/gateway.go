@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -26,8 +28,9 @@ type GatewayConfig struct {
 
 var gatewayState = struct {
 	sync.RWMutex
-	Config GatewayConfig
-	Path   string
+	Config        GatewayConfig
+	Path          string
+	ScaleRevision uint64
 }{}
 var hardwareHTTP = &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 var relayOperations sync.Mutex
@@ -50,7 +53,7 @@ func LoadGatewayConfig(path string) error {
 	if err = validateGateway(cfg); err != nil {
 		return err
 	}
-	gatewayState.Config = cfg
+	setGatewayConfigLocked(cfg)
 	return nil
 }
 func GetGatewayConfig() GatewayConfig {
@@ -91,8 +94,37 @@ func SaveGatewayConfig(cfg GatewayConfig) error {
 	if err := os.Rename(tmp, gatewayState.Path); err != nil {
 		return err
 	}
-	gatewayState.Config = cfg
+	setGatewayConfigLocked(cfg)
 	return nil
+}
+
+func setGatewayConfigLocked(cfg GatewayConfig) {
+	if gatewayState.Config.ScaleURL != cfg.ScaleURL {
+		gatewayState.ScaleRevision++
+	}
+	gatewayState.Config = cfg
+}
+
+// ScaleConfiguration is an internal request identity; never serialize Endpoint.
+// Revision also detects an A -> B -> A configuration change during a read.
+type ScaleConfiguration struct {
+	Endpoint string `json:"-"`
+	Revision uint64 `json:"-"`
+}
+
+func GetScaleConfiguration() ScaleConfiguration {
+	gatewayState.RLock()
+	defer gatewayState.RUnlock()
+	return ScaleConfiguration{gatewayState.Config.ScaleURL, gatewayState.ScaleRevision}
+}
+
+type invalidGatewayData struct{ error }
+
+func (e invalidGatewayData) Unwrap() error { return e.error }
+
+func IsInvalidGatewayData(err error) bool {
+	var invalid invalidGatewayData
+	return errors.As(err, &invalid)
 }
 func gatewayRequest(ctx context.Context, endpoint string, body interface{}) (map[string]interface{}, error) {
 	if endpoint == "" {
@@ -123,10 +155,10 @@ func gatewayRequest(ctx context.Context, endpoint string, body interface{}) (map
 	}
 	var state map[string]interface{}
 	if err = json.NewDecoder(io.LimitReader(response.Body, 64*1024)).Decode(&state); err != nil {
-		return nil, fmt.Errorf("device did not return a JSON acknowledgement: %w", err)
+		return nil, invalidGatewayData{fmt.Errorf("device did not return a JSON acknowledgement: %w", err)}
 	}
 	if state == nil {
-		return nil, fmt.Errorf("device returned an empty acknowledgement")
+		return nil, invalidGatewayData{fmt.Errorf("device returned an empty acknowledgement")}
 	}
 	return state, nil
 }
@@ -158,7 +190,7 @@ func ReadGateway(ctx context.Context, kind string) (map[string]interface{}, erro
 	case "nfc":
 		endpoint = cfg.NFCURL
 	case "scale":
-		endpoint = cfg.ScaleURL
+		return ReadScale(ctx, ScaleConfiguration{Endpoint: cfg.ScaleURL})
 	default:
 		return nil, fmt.Errorf("unknown hardware kind")
 	}
@@ -177,11 +209,20 @@ func ReadGateway(ctx context.Context, kind string) (map[string]interface{}, erro
 		if !ok || strings.TrimSpace(uid) == "" {
 			return nil, fmt.Errorf("no NFC tag is present")
 		}
-	case "scale":
-		v, ok := state["weight_kg"].(float64)
-		if !ok || v < 0 {
-			return nil, fmt.Errorf("scale response requires a non-negative weight_kg")
-		}
+	}
+	return state, nil
+}
+
+// ReadScale uses a captured configuration and can only issue a telemetry GET.
+// The legacy IoT handler and Workspace share this validation and HTTP client.
+func ReadScale(ctx context.Context, cfg ScaleConfiguration) (map[string]interface{}, error) {
+	state, err := gatewayRequest(ctx, cfg.Endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := state["weight_kg"].(float64)
+	if !ok || v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return nil, invalidGatewayData{fmt.Errorf("scale response requires a non-negative weight_kg")}
 	}
 	return state, nil
 }

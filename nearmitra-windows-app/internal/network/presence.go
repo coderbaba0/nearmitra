@@ -74,10 +74,56 @@ func probeNearbyPeer(peer models.Peer) (models.WireHeader, error) {
 	return h, err
 }
 
+// ConfirmTransferPeer checks the selected app identity before sending chat or
+// file bytes. This uses the existing hello protocol, not a new authentication
+// scheme. A bare listening port or stale discovery entry is insufficient.
+func (ds *DiscoveryService) ConfirmTransferPeer(id, ip string) error {
+	return ds.confirmTransferPeer(id, ip, probeNearbyPeer)
+}
+
+func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models.Peer) (models.WireHeader, error)) error {
+	var selected *models.Peer
+	for _, p := range ds.GetPeers() {
+		if p.IP == ip && p.IsOnline && (p.ID == id || p.InternetDeviceID != "" && p.InternetDeviceID == id) {
+			selected = p
+			break
+		}
+	}
+	if selected == nil {
+		return fmt.Errorf("selected Nearby identity has no current route")
+	}
+	h, err := probe(*selected)
+	if err != nil {
+		return err
+	}
+	if helloID(h) != selected.ID || selected.InternetDeviceID != "" && h.InternetDeviceID != "" && h.InternetDeviceID != selected.InternetDeviceID {
+		return fmt.Errorf("different device at selected Nearby address; select the device again")
+	}
+	ds.mu.Lock()
+	current := ds.peers[selected.ID]
+	unchanged := current != nil && current.IP == ip && current.DiscoverySession == selected.DiscoverySession && current.IsOnline
+	if unchanged {
+		current.NearbyState = "reachable"
+		current.ReachabilityCheckedAt = time.Now()
+		current.LastSeen = current.ReachabilityCheckedAt
+	}
+	ds.mu.Unlock()
+	if !unchanged {
+		return fmt.Errorf("Nearby route changed during confirmation; retry")
+	}
+	return nil
+}
+
 func (ds *DiscoveryService) registerPeerHello(h models.WireHeader, ip string) {
 	id := helloID(h)
 	ds.RegisterPeer(id, helloName(h), ip, models.TransferPort, h.AIHost, helloAvatar(h))
 	ds.SetPeerIdentity(id, h.InternetDeviceID, h.SupportsDeliveryAck)
+	ds.mu.Lock()
+	if p := ds.peers[id]; p != nil && p.IP == ip {
+		p.NearbyState = "reachable"
+		p.ReachabilityCheckedAt = time.Now()
+	}
+	ds.mu.Unlock()
 }
 
 // Go workers keep running when the browser is closed or minimized to the tray.
@@ -91,7 +137,21 @@ func (ds *DiscoveryService) refreshPeerPresence(now time.Time, probe func(models
 			defer workers.Done()
 			for peer := range jobs {
 				if h, err := probe(*peer); err == nil {
-					ds.registerPeerHello(h, peer.IP)
+					// A delayed result must not restore a route replaced while probing.
+					ds.mu.Lock()
+					p := ds.peers[peer.ID]
+					if p != nil && p.IP == peer.IP && p.DiscoverySession == peer.DiscoverySession && helloID(h) == peer.ID {
+						ds.markPeerObserved(p, peer.IP)
+						p.LastSeen = time.Now()
+						p.IsOnline = true
+						p.NearbyState = "reachable"
+						p.ReachabilityCheckedAt = p.LastSeen
+						if h.InternetDeviceID != "" {
+							p.InternetDeviceID = h.InternetDeviceID
+						}
+						p.SupportsDeliveryAck = h.SupportsDeliveryAck
+					}
+					ds.mu.Unlock()
 				}
 			}
 		}()
@@ -109,6 +169,7 @@ func (ds *DiscoveryService) refreshPeerPresence(now time.Time, probe func(models
 		// Recheck current LastSeen: a beacon may arrive while a TCP probe fails.
 		if peer.IsOnline && now.Sub(peer.LastSeen) >= peerOfflineAfter {
 			peer.IsOnline = false
+			peer.NearbyState = "disconnected"
 			changed = true
 		}
 	}

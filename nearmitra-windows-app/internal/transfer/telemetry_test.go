@@ -2,6 +2,7 @@ package transfer
 
 import (
 	"encoding/json"
+	"errors"
 	"net"
 	"testing"
 	"time"
@@ -29,6 +30,10 @@ func TestPhoneTelemetryRoundTripAndDenial(t *testing.T) {
 		if denied {
 			if err == nil {
 				t.Fatal("declined sharing accepted")
+			}
+			var outcome *TelemetryError
+			if !errors.As(err, &outcome) || outcome.Kind != "denied" || err.Error() != "Phone owner declined sensor sharing" {
+				t.Fatal("protocol denial classification changed legacy error text")
 			}
 		} else if err != nil || data["device_ip"] != "192.168.1.4" {
 			t.Fatalf("incorrect phone snapshot: %+v %v", data, err)

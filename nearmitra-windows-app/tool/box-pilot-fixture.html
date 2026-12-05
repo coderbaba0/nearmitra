@@ -1,0 +1,104 @@
+<!doctype html><html><meta charset="utf-8"><title>NearMitra decoded box pilot fixture</title>
+<style>body{background:#121826;color:white;font:16px sans-serif} .viewport{position:relative;width:640px;height:360px}.viewport video,.viewport canvas{position:absolute;width:100%;height:100%;object-fit:contain}.fit-cover{object-fit:cover!important}</style>
+<h1>Decoded WebRTC fixture — no phone camera</h1><p id="scenario">Preparing</p>
+<select id="cctvPeerSelect"><option value="127.0.0.2">Fixture phone</option></select>
+<select id="boxPilotDirection"><option value="right">Left → right</option></select>
+<input id="boxPilotLine" value="50"><button id="boxPilotStart" onclick="boxPilot.start()">Start</button><button id="boxPilotStop" onclick="boxPilot.stop()">Stop</button>
+<input id="boxPilotLaneLeft" value="10"><input id="boxPilotLaneTop" value="20"><input id="boxPilotLaneRight" value="90"><input id="boxPilotLaneBottom" value="80">
+<div class="viewport"><video id="remoteCctvVideo" autoplay muted playsinline></video><canvas id="boxPilotOverlay"></canvas></div>
+<p id="boxPilotStatus"></p><pre id="evidence"></pre>
+<script src="../internal/ui/web/pilot-replay-inputs.js"></script>
+<script>document.write('<script src="'+(new URLSearchParams(location.search).get('provider')==='baseline'?'../build/box-pilot/m92-baseline-box-counter.js':'../internal/ui/web/box-counter.js')+'"><\/script>');</script><script src="../internal/ui/web/box-pilot.js"></script>
+<script>
+var remotePeerConnection = null, remoteCctvSession = null, cctvStreamRole = 'remote';
+function showToast(message) { throw new Error(message); }
+window.fixtureDone = (async function () {
+  const video = document.getElementById('remoteCctvVideo'), source = document.createElement('canvas');
+  source.width = 160; source.height = 90;
+  const ctx = source.getContext('2d'), events = []; boxPilot.log = e => events.push(e);
+  let outsideMotion=false,paintSequence=0;
+  function paint(x) {
+    ctx.fillStyle='#191919';ctx.fillRect(0,0,160,90);
+    // 40% of the full frame changes outside the selected lane. The original
+    // full-frame guard would stop; the same-crop lane guard must remain quiet.
+    if(outsideMotion){ctx.fillStyle='#ededed';ctx.fillRect(0,0,160,18);ctx.fillRect(0,72,160,18);}
+    // A frame heartbeat OUTSIDE the lane prevents an encoder optimizing away
+    // identical still frames. The target remains stationary during linger.
+    ctx.fillStyle=(++paintSequence%2)?'#00ff00':'#ffffff';ctx.fillRect(2,2,8,8);
+    if(x!==null){ctx.fillStyle='#dcdcdc';ctx.fillRect(x-6,36,12,18);}
+  }
+  const wait = ms => new Promise(r=>setTimeout(r,ms));
+  let sender = null, capture = null, sourceTrack = null;
+  async function connect() {
+    outsideMotion=false;
+    paint(null); capture = source.captureStream(0); sourceTrack = capture.getVideoTracks()[0];
+    sender = new RTCPeerConnection({iceServers:[]}); const receiver = new RTCPeerConnection({iceServers:[]});
+    const sid = crypto.randomUUID();
+    remotePeerConnection = receiver;
+    remoteCctvSession = { id:sid, pc:receiver, ip:'127.0.0.2', peerID:'fixture', name:'Decoded fixture', accepted:false, track:null };
+    const session = remoteCctvSession;
+    const candidates = [[],[]];
+    sender.onicecandidate = e => {if(e.candidate){if(receiver.remoteDescription)receiver.addIceCandidate(e.candidate);else candidates[0].push(e.candidate);}};
+    receiver.onicecandidate = e => {if(e.candidate){if(sender.remoteDescription)sender.addIceCandidate(e.candidate);else candidates[1].push(e.candidate);}};
+    receiver.ontrack = e => {session.track=e.track;video.srcObject=e.streams[0];};
+    sender.addTrack(sourceTrack,capture);
+    await sender.setLocalDescription(await sender.createOffer());
+    await receiver.setRemoteDescription(sender.localDescription);
+    for(const c of candidates[0])await receiver.addIceCandidate(c);
+    await receiver.setLocalDescription(await receiver.createAnswer());
+    await sender.setRemoteDescription(receiver.localDescription);
+    for(const c of candidates[1])await sender.addIceCandidate(c);
+    session.accepted = true;
+    for(let i=0;i<100 && receiver.connectionState!=='connected';i++)await wait(30);
+    if(receiver.connectionState!=='connected')throw new Error('Fixture WebRTC did not connect');
+    const playing = video.play();
+    boxPilot.attach(session);
+    await step(null, false); await playing; boxPilot.calibrate();outsideMotion=true;
+  }
+  async function step(x, process = true) {
+    await wait(125); paint(x);
+    await new Promise((resolve,reject)=>{
+      // A zero-rate canvas emits no later frame if the first request is dropped
+      // during codec startup. Retry that same image within the existing bound.
+      const retry=setInterval(()=>sourceTrack.requestFrame(),200);
+      const timeout=setTimeout(()=>{clearInterval(retry);reject(new Error('No decoded frame during '+document.getElementById('scenario').textContent));},2500);
+      video.requestVideoFrameCallback(()=>{clearTimeout(timeout);clearInterval(retry);resolve();});sourceTrack.requestFrame();
+    });
+    if(process)boxPilot.observe(video,performance.now());
+  }
+  async function run(name, xs) {document.getElementById('scenario').textContent=name;for(const x of xs)await step(x);}
+  const clear=()=>run('Clear lane',[null,null,null,null,null]);
+  try {
+    await connect(); document.getElementById('boxPilotStart').click();const started=performance.now();
+    await run('Already beyond line: expected +0',[120,128,136,144]);await clear();
+    await run('Forward crossing: expected +1',[16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,136,144]);await clear();
+    await run('Reverse crossing: expected +0',[144,136,128,120,112,104,96,88,80,72,64,56,48,40,32,24,16]);await clear();
+    await run('Pause before crossing: expected +1',[16,24,32,40,48,56,56,56,56,64,72,80,88,96,104,112]);await clear();
+    await run('Approach line',[16,24,32,40,48,56,64,72,78]);
+    const beforeLinger=events.length,lingerStarted=performance.now();
+    await run('Linger on line for at least two seconds',Array(18).fill(80));
+    const lingerElapsed=performance.now()-lingerStarted;
+    if(events.length!==beforeLinger||lingerElapsed<2000)throw new Error('Lingering fabricated a crossing or was too short');
+    await run('Jitter and cross once only',[82,78,82,80,88,96,104,96,88,96,104]);
+    const elapsed=performance.now()-started, first={expected:3,observed:boxPilot.result.count,processed_frames:boxPilot.frames,elapsed_ms:elapsed,processing_rate:boxPilot.frames*1000/elapsed,mean_work_ms:boxPilot.milliseconds/boxPilot.frames,region:boxPilot.result.region,diagnostics:boxPilot.result.diagnostics,outside_changed_fraction_lower_bound:0.39,linger_elapsed_ms:lingerElapsed,linger_extra_counts:events.length-beforeLinger-1};
+    if(first.observed!==NearMitraPilotReplayInputs.camera.expected_eligible_crossings||events.length!==NearMitraPilotReplayInputs.camera.expected_eligible_crossings)throw new Error('Decoded fixture count mismatch: '+JSON.stringify(first));
+    const oldID=boxPilot.result.video_session;
+    // Resizing/fit cannot alter intrinsic line coordinates or counts.
+    document.querySelector('.viewport').style.width='360px';document.querySelector('.viewport').style.height='640px';
+    video.classList.add('fit-cover');boxPilot.preview();
+    if(!document.getElementById('boxPilotOverlay').classList.contains('fit-cover'))throw new Error('Overlay fit mismatch');
+    document.getElementById('boxPilotStop').click();
+    if(receiverClosed()||video.srcObject.getVideoTracks()[0].readyState!=='live')throw new Error('Counting Stop changed preview');
+    boxPilot.running=true;boxPilot.lose('Fixture disconnect');remotePeerConnection.close();sender.close();capture.getTracks().forEach(t=>t.stop());
+    if(boxPilot.result.status!=='lost_feed'||boxPilot.result.count!==3)throw new Error('Disconnect lost stopped result');
+    boxPilot.reset();await connect();document.getElementById('boxPilotStart').click();
+    if(boxPilot.result.video_session===oldID||boxPilot.result.count!==0)throw new Error('New session inherited state');
+    await run('New session: expected +1',[16,24,32,40,48,56,64,72,80,88,96,104]);
+    if(boxPilot.result.count!==1)throw new Error('Second session count mismatch');
+    boxPilot.stop();
+    const evidence={first_session:first,second_session:{expected:1,observed:boxPilot.result.count},crossings:events,decoded_video:{width:video.videoWidth,height:video.videoHeight},status:'passed'};
+    document.getElementById('evidence').textContent=JSON.stringify(evidence,null,2);return evidence;
+  } finally {boxPilot.stop();if(sender)sender.close();if(remotePeerConnection)remotePeerConnection.close();if(capture)capture.getTracks().forEach(t=>t.stop());}
+  function receiverClosed(){return remotePeerConnection.connectionState==='closed';}
+})();
+</script></html>

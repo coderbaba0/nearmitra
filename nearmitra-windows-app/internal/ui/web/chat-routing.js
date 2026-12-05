@@ -1,10 +1,12 @@
 (function(root) {
   'use strict';
   const clean = value => String(value || '').replace(/^wan:\/\//, '');
-  function canonical(id, links) { id = clean(id); return (links || {})[id] || id; }
+  const addressIdentity = (id, ip) => !id || id === ip || id === 'manual_' + ip;
+  const addressOnly = id => !id || id === 'unknown_device_id' || /^manual_/.test(id) || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(id) || (id.includes(':') && /^[0-9a-f:.]+$/i.test(id));
+  function canonical(id, links) { id = clean(id); return addressOnly(id) ? id : (links || {})[id] || id; }
   function learn(peers, links) {
     for (const peer of peers || []) {
-      if (peer.internet_device_id && peer.internet_device_id !== 'unknown_device_id') links[peer.id] = peer.internet_device_id;
+      if (!addressOnly(peer.id) && peer.internet_device_id && peer.internet_device_id !== 'unknown_device_id') links[peer.id] = peer.internet_device_id;
     }
     return links;
   }
@@ -13,17 +15,17 @@
     const id = canonical(peer.internet_device_id || peer.id, links);
     const nearby = (peers || []).find(p => p.is_online !== false && p.ip && !p.ip.startsWith('wan') &&
       (canonical(p.internet_device_id || p.id, links) === id ||
-       (!peer.is_wan && peer.ip && p.ip === peer.ip)));
+       (!peer.is_wan && peer.ip && addressIdentity(peer.id, peer.ip) && p.ip === peer.ip)));
     const internet = ((wan && wan.trusted_devices) || []).find(p => p.id === id);
     return {id, nearby, internet, mode:nearby ? 'nearby' : wan && wan.internet_mode_enabled && internet && (internet.is_online || connectedID === id) ? 'wan' : 'offline'};
   }
   function matches(message, peer, peers, links) {
     if (!peer) return false;
     const id = canonical(peer.internet_device_id || peer.id, links);
-    if (canonical(message.peer_id, links) === id || canonical(message.peer_ip, links) === id) return true;
-    const local = (peers || []).find(p => canonical(p.internet_device_id || p.id, links) === id);
-    const ip = local ? local.ip : !peer.is_wan && peer.ip;
-    return !!ip && (message.peer_ip === ip || message.peer_id === ip || message.peer_id === 'manual_' + ip);
+    const owner = canonical(message.peer_id || message.peer_ip, links);
+    // Old address-only history has no continuity marker. Even another IP-only
+    // peer cannot safely inherit it. Keep it stored, but do not attribute it.
+    return !addressOnly(id) && !addressOnly(owner) && owner === id;
   }
   function normalize(message) {
     const result = {...message};
@@ -50,7 +52,11 @@
     for (const msg of server || []) result.set(msg.id, {...result.get(msg.id), ...normalize(msg), _serverSynced:true});
     return [...result.values()].sort((a,b) => new Date(a.at) - new Date(b.at));
   }
-  const api = {canonical, learn, resolve, matches, normalize, merge};
+  function presenceLabel(peer) {
+    if (!peer || peer.is_online === false) return 'Disconnected';
+    return peer.nearby_state === 'reachable' ? 'Reachable (TCP hello)' : 'Discovered (reachability unconfirmed)';
+  }
+  const api = {canonical, learn, resolve, matches, normalize, merge, presenceLabel};
   if (typeof module !== 'undefined') module.exports = api;
   root.NearMitraChat = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

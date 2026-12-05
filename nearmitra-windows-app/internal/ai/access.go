@@ -1,20 +1,27 @@
 package ai
 
-import "nearmitra-windows-app/internal/models"
+import (
+	"nearmitra-windows-app/internal/models"
+	"net"
+	"strings"
+)
 
 // PeerAllowed checks device IDs first-class; revocation overrides any older alias grant.
 func PeerAllowed(cfg models.AIConfig, identities ...string) bool {
-	matches := func(entries []string) bool {
+	matches := func(entries []string, allowAddress bool) bool {
 		for _, entry := range entries {
 			for _, id := range identities {
-				if id != "" && id != "unknown_device_id" && entry == id {
+				// A DHCP address (or manual address placeholder) cannot carry a
+				// device permission across occupants. Require an app identity grant.
+				if id != "" && id != "unknown_device_id" && (allowAddress || net.ParseIP(id) == nil && !strings.HasPrefix(id, "manual_")) && entry == id {
 					return true
 				}
 			}
 		}
 		return false
 	}
-	return !matches(cfg.RevokedPeers) && matches(cfg.AllowedPeers)
+	// Keep legacy denials conservative; an address can deny, never grant.
+	return !matches(cfg.RevokedPeers, true) && matches(cfg.AllowedPeers, false)
 }
 
 func SharedAccess(cfg models.AIConfig, identities ...string) (bool, string) {

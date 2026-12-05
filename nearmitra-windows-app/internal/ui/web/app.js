@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initWanWebRTC();
   loadPcMicrophones();
   navigator.mediaDevices?.addEventListener?.('devicechange',loadPcMicrophones);
-  showToast("NearMitra Windows 11 Engine Active • Subnet & P2P Mesh Online");
+  showToast("NearMitra Windows engine ready; checking Nearby devices");
 });
 
 // -----------------------------------------------------------------------------
@@ -211,7 +211,7 @@ function switchTab(tabKey, pushHistory = true) {
   } else if (tabKey === 'cctv') {
     populateCctvPeerSelect();
   } else if (tabKey === 'voice') {
-    populateAudioPeerSelect();loadPcMicrophones();renderWirelessAudio();loadWirelessOutputs();
+    populateAudioPeerSelect();loadPcMicrophones();renderWirelessAudio();loadWirelessOutputs();loadAudioActivityWorkflow();
     const dashboard = document.getElementById("voiceDashboardView");
     const activeCallView = document.getElementById("voiceActiveCallView");
     if (!isCallActive) {
@@ -225,8 +225,12 @@ function switchTab(tabKey, pushHistory = true) {
   } else if (tabKey === 'settings') {
     loadStreamingSecurity();
   } else if (tabKey === 'iot') {
-    loadHardwareDiagnostics();loadIotConfiguration();pollRemoteSensors();
+    loadHardwareDiagnostics();loadIotConfiguration();pollRemoteSensors();loadResourceWorkspace();
     remoteSensorPollTimer=setInterval(()=>{pollRemoteSensors();loadRelaySchedules().catch(()=>{});},10000);
+  } else if (tabKey === 'extensions') {
+    loadExtensionCenter();
+  } else if (tabKey === 'agents') {
+    loadAgentConnections();
   }
 }
 
@@ -349,7 +353,7 @@ function updateUIFromState(data) {
       } else {
         const existing = seenMap.get(key);
         if (!existing.is_online && p.is_online) {
-          seenMap.set(key, { ...existing, ...p });
+          seenMap.set(key, p);
         }
       }
     });
@@ -547,7 +551,7 @@ function renderMasterList() {
       } else {
         const existing = seenMap.get(key);
         if (!existing.is_online && p.is_online) {
-          seenMap.set(key, { ...existing, ...p });
+          seenMap.set(key, p);
         }
       }
     });
@@ -582,13 +586,13 @@ function renderMasterList() {
     if (peers.length === 0) {
       html += `
         <div style="padding: 24px 12px; text-align: center; color: var(--text-muted); font-size: 12px;">
-          <p style="margin-bottom: 8px;">No Nearby P2P Peers Discovered</p>
+          <p style="margin-bottom: 8px;">No NearMitra App Peers Discovered</p>
           <button class="btn btn-sm btn-secondary" onclick="openManualPairModal()">+ Pair IP</button>
         </div>
       `;
     } else {
       peers.forEach((p) => {
-        const isActive = appState.activePeer && (appState.activePeer.id === p.id || appState.activePeer.ip === p.ip);
+        const isActive = appState.activePeer && (NearMitraChat.canonical(appState.activePeer.internet_device_id || appState.activePeer.id,chatDeviceLinks) === NearMitraChat.canonical(p.internet_device_id || p.id,chatDeviceLinks));
         const isTyping = isChatPeerTyping(p);
         const peerRoute = resolveChatRoute(p);
         const isOnline = peerRoute.mode !== 'offline';
@@ -618,7 +622,7 @@ function renderMasterList() {
               </div>
               <div class="card-sub-row">
                 <span class="card-snippet highlight">${isTyping ? '💬 Typing message...' : (isOnline ? (peerRoute.mode === 'nearby' ? p.ip + ' • Nearby ready' : 'Internet ready') : 'Offline • Messages queued')}</span>
-                <span class="card-badge-pill bg-emerald-dim">${peerRoute.mode === 'nearby' ? 'P2P Mesh' : peerRoute.mode === 'wan' ? 'Internet' : 'Offline'}</span>
+                <span class="card-badge-pill bg-emerald-dim">${peerRoute.mode === 'nearby' ? NearMitraChat.presenceLabel(p) : peerRoute.mode === 'wan' ? 'Internet' : 'Offline'}</span>
               </div>
             </div>
           </div>
@@ -696,7 +700,7 @@ function renderMasterList() {
         const avatarEmoji = (matchedPeer && matchedPeer.avatar_emoji) ? matchedPeer.avatar_emoji : dev.avatar_emoji;
         const isRouter = dev.device_type === "router" || dev.ip.endsWith(".1");
 
-        let devBadge = isNearMitra ? (isOnline ? (statusRoute.mode === 'nearby' ? 'P2P Ready' : 'Internet') : 'Offline') : "LAN Host";
+        let devBadge = isNearMitra ? (isOnline ? (statusRoute.mode === 'nearby' ? NearMitraChat.presenceLabel(matchedPeer) : 'Internet') : 'Offline') : "LAN Host";
         if (isRouter) {
           devBadge = "Gateway";
         } else if (dev.device_type === "printer") {
@@ -808,7 +812,7 @@ function updateDetailViewForPeer(peer) {
   // Radar / Hero
   document.getElementById("heroPeerName").innerText = peer.name;
   document.getElementById("heroPeerStatus").innerText = chatRoute.mode === "offline" ? "Offline" : "Online • " + (isWan ? "Internet" : "Nearby");
-  document.getElementById("heroPeerType").innerText = isWan ? "NearMitra Internet WAN" : "NearMitra Direct P2P";
+  document.getElementById("heroPeerType").innerText = isWan ? "NearMitra Internet WAN" : "NearMitra Nearby (route unverified)";
   document.getElementById("heroPeerIP").innerText = isWan ? "Internet Peer" : (chatRoute.nearby?.ip || peer.ip || "—");
   const heroAvatar = document.getElementById("heroPeerAvatar");
   if (heroAvatar) heroAvatar.innerText = avatarDisplay;
@@ -817,7 +821,7 @@ function updateDetailViewForPeer(peer) {
   document.getElementById("chatHeaderTitle").innerText = peer.name;
   const chatInitials = document.getElementById("chatHeaderInitials");
   if (chatInitials) chatInitials.innerText = avatarDisplay;
-  document.getElementById("chatHeaderStatus").innerText = chatRoute.mode === "offline" ? "Offline • Messages queued" : isWan ? "Online • Internet" : `Online • Nearby (${chatRoute.nearby.ip})`;
+  document.getElementById("chatHeaderStatus").innerText = chatRoute.mode === "offline" ? "Offline • Messages queued" : isWan ? "Online • Internet" : `Online • Nearby (${chatRoute.nearby.ip}) · ${NearMitraChat.presenceLabel(chatRoute.nearby)}`;
   const dropLabel = document.getElementById("dropTargetLabel");
   if (dropLabel) dropLabel.innerText = isWan ? `Transfer to ${peer.name} (WAN Mesh)` : `Transfer to ${peer.name} (${chatRoute.nearby?.ip || peer.ip})`;
 
@@ -836,7 +840,7 @@ function updateDetailViewForLAN(dev) {
   const avatarInitials = getInitials(name);
 
   document.getElementById("heroPeerName").innerText = name;
-  document.getElementById("heroPeerStatus").innerText = `Active • ${dev.ping_ms || 2}ms Ping`;
+  document.getElementById("heroPeerStatus").innerText = "Discovered host (app reachability unconfirmed)";
   document.getElementById("heroPeerType").innerText = `Subnet ${dev.device_type || 'LAN Host'}`;
   document.getElementById("heroPeerIP").innerText = dev.ip;
 
@@ -1429,7 +1433,7 @@ async function triggerSendFile(category) {
  const route=resolveChatRoute(peer);
  if(!route.nearby) {showToast('Select an available Nearby device');return}
  try {
-  const response=await fetch('/api/send-file?ip='+encodeURIComponent(route.nearby.ip)+'&type='+encodeURIComponent(category || 'file'));
+  const response=await fetch('/api/send-file?ip='+encodeURIComponent(route.nearby.ip)+'&peer_id='+encodeURIComponent(route.nearby.id)+'&type='+encodeURIComponent(category || 'file'));
   const text=await response.text();if(!response.ok) throw new Error(text);
   if(!text) return;
   const data=JSON.parse(text);if(data.error) throw new Error(data.error);
@@ -1460,7 +1464,7 @@ async function triggerSendFolder() {
   const targetPeer = appState.activePeer;
   const targetIP = targetPeer ? (resolveChatRoute(targetPeer).nearby?.ip || "") : "";
   try {
-    const response=await fetch('/api/send-folder?ip='+encodeURIComponent(targetIP));
+    const response=await fetch('/api/send-folder?ip='+encodeURIComponent(targetIP)+'&peer_id='+encodeURIComponent(resolveChatRoute(targetPeer).nearby.id));
     const text=await response.text();if(!response.ok) throw new Error(text);
     if(!text) return;
     const data=JSON.parse(text);if(data.error) throw new Error(data.error);
@@ -1628,6 +1632,7 @@ function getActiveCctvVideoElement() {
 
 function renderCctvVisionLoop(now) {
   cvAnimationFrameHandle = requestAnimationFrame(renderCctvVisionLoop);
+  if (typeof boxPilot !== 'undefined') boxPilot.observe(document.getElementById('remoteCctvVideo'), now);
   cvFrameCounter++;
 
   if (now - cvFpsTimer >= 1000) {
@@ -2285,6 +2290,7 @@ let remoteCctvStream = null;
 let currentVideoDeviceIndex = 0;
 
 function setStreamerRole(role) {
+  if (role !== cctvStreamRole && typeof boxPilot !== 'undefined') boxPilot.lose('CCTV viewing role changed');
   cctvStreamRole = role;
   const btnHost = document.getElementById("btnRoleHost");
   const btnRemote = document.getElementById("btnRoleRemote");
@@ -2497,20 +2503,29 @@ function populateCctvPeerSelect() {
   const sel = document.getElementById("cctvPeerSelect");
   if (!sel) return;
   const peers = appState.peers || [];
-  const activeIP = sel.value || (appState.activePeer ? appState.activePeer.ip : "");
+  const activeIP = sel.value;
 
   if (peers.length === 0) {
+    if (remoteCctvSession) disconnectRemoteCctv('Selected peer disappeared');
     sel.innerHTML = `<option value="">No peers discovered yet (Broadcasting UDP...)</option>`;
     return;
   }
 
-  sel.innerHTML = peers.map(p => {
+  sel.innerHTML = '<option value="">Select a Nearby phone</option>' + peers.map(p => {
     const isSelected = p.ip === activeIP;
     return `<option value="${escapeHTML(p.ip)}" ${isSelected ? 'selected' : ''}>${escapeHTML(p.name)} (${escapeHTML(p.ip)})</option>`;
   }).join("");
+  if (remoteCctvSession) {
+    const current = peers.find(p => p.ip === remoteCctvSession.ip && p.id === remoteCctvSession.peerID);
+    if (!current || current.is_online === false || (current.internet_device_id || '') !== remoteCctvSession.identityID) disconnectRemoteCctv('Selected peer disconnected or changed');
+  }
 }
 
 function onCctvTargetPeerChanged(ip) {
+  if (remoteCctvSession && remoteCctvSession.ip !== ip) {
+    sendWebRTCSignalToTarget(remoteCctvSession.ip, { type: 'stream_stopped', reason: 'Selected phone changed' });
+    disconnectRemoteCctv('Selected phone changed');
+  }
   const matched = (appState.peers || []).find(p => p.ip === ip);
   if (matched) {
     appState.activePeer = matched;
@@ -2522,6 +2537,7 @@ function onCctvTargetPeerChanged(ip) {
 // WEBRTC STREAMING & SIGNALING CLIENT (CCTV & Live Audio Relay)
 // -----------------------------------------------------------------------------
 let remotePeerConnection = null;
+let remoteCctvSession = null; // Local identity for one explicit offer/PC/decoded track.
 let hostPeerConnection = null;
 let pendingRemoteCandidates = [];
 let isRemoteCctvConnected = false;
@@ -2575,7 +2591,19 @@ async function handleIncomingStreamSignal(sig) {
   }
   console.log("📥 [WebRTC Signal Received]", hdr.type, hdr);
 
+  // The companion has no echoed camera session ID. Bind replies to the explicit
+  // route and fresh local PC; only its negotiated, connected video track is eligible.
+  if (['stream_answer', 'stream_ice', 'stream_rejected', 'stream_stopped', 'stream_reset', 'stream_ended', 'stream_control'].includes(hdr.type)) {
+    const source = sig.peer_ip || sig.sender_ip;
+    if (remoteCctvSession) {
+      if (source !== remoteCctvSession.ip || remoteCctvSession.pc !== remotePeerConnection ||
+          sig.received && Date.parse(sig.received) < remoteCctvSession.startedAt) return;
+    } else if (!hostPeerConnection || source !== hostPeerConnection.nearmitraPeerIP || hdr.type !== 'stream_ice') return;
+  }
+
   if (hdr.type === 'stream_answer') {
+    const session = remoteCctvSession, pc = session?.pc;
+    if (!pc || !hdr.sdp || pc.signalingState !== 'have-local-offer') return;
     isRemoteCctvConnected = true;
 
     const statusBadge = document.getElementById("cctvStatusBadge");
@@ -2595,25 +2623,30 @@ async function handleIncomingStreamSignal(sig) {
     if (placeholder) placeholder.style.display = "none";
     if (remoteVid) remoteVid.style.display = "block";
 
-    if (remotePeerConnection && hdr.sdp) {
+    if (pc && hdr.sdp) {
       try {
-        if (remotePeerConnection.signalingState === "have-local-offer") {
-          await remotePeerConnection.setRemoteDescription(new RTCSessionDescription({
+        if (pc.signalingState === "have-local-offer") {
+          await pc.setRemoteDescription(new RTCSessionDescription({
             type: hdr.sdp_type || 'answer',
             sdp: hdr.sdp
           }));
+          if (remoteCctvSession !== session || remotePeerConnection !== pc) return;
+          session.accepted = true;
+          if (typeof boxPilot !== 'undefined') boxPilot.attach(session);
           console.log("✅ Set Remote Description successfully");
         } else {
           console.log("ℹ️ remotePeerConnection signalingState is:", remotePeerConnection.signalingState);
         }
       } catch (err) {
         console.error("❌ Error setting remote stream description:", err);
+        if (remoteCctvSession === session) disconnectRemoteCctv('Invalid camera answer');
+        return;
       }
 
       if (pendingRemoteCandidates && pendingRemoteCandidates.length > 0) {
         for (const cand of pendingRemoteCandidates) {
           try {
-            await remotePeerConnection.addIceCandidate(new RTCIceCandidate(cand));
+            await pc.addIceCandidate(new RTCIceCandidate(cand));
           } catch (e) {
             console.warn("Error adding pending ice candidate:", e);
           }
@@ -2630,9 +2663,10 @@ async function handleIncomingStreamSignal(sig) {
         sdpMid: hdr.sdp_mid || hdr.sdpMid || "0",
         sdpMLineIndex: (hdr.sdp_mline_index !== undefined) ? parseInt(hdr.sdp_mline_index) : ((hdr.sdpMLineIndex !== undefined) ? parseInt(hdr.sdpMLineIndex) : 0)
       };
-      if (remotePeerConnection && remotePeerConnection.remoteDescription && remotePeerConnection.remoteDescription.type) {
+      const icePC = remoteCctvSession?.pc || hostPeerConnection;
+      if (icePC && icePC.remoteDescription && icePC.remoteDescription.type) {
         try {
-          await remotePeerConnection.addIceCandidate(new RTCIceCandidate(candidateInit));
+          await icePC.addIceCandidate(new RTCIceCandidate(candidateInit));
         } catch (e) {
           console.warn("Error adding ice candidate:", e);
         }
@@ -2661,7 +2695,7 @@ async function handleIncomingStreamSignal(sig) {
 async function handleIncomingStreamOffer(sig) {
  if(wirelessAudio?.session){await sendWebRTCSignalToTarget(sig.peer_ip || sig.sender_ip,{type:'stream_rejected',reason:'Wireless audio is active'});return;}
   const hdr = sig.header;
-  const senderIP = sig.sender_ip;
+  const senderIP = sig.peer_ip || sig.sender_ip;
   if (!hdr || !hdr.sdp || !senderIP) return;
 
   try {
@@ -2682,6 +2716,7 @@ async function handleIncomingStreamOffer(sig) {
         { urls: 'stun:stun1.l.google.com:19302' }
       ]
     });
+    hostPeerConnection.nearmitraPeerIP = senderIP;
 
     if (localHostCameraStream) {
       localHostCameraStream.getTracks().forEach(track => {
@@ -2730,6 +2765,8 @@ async function handleIncomingStreamOffer(sig) {
 }
 
 function disconnectRemoteCctv(reason = "") {
+  if (typeof boxPilot !== 'undefined') boxPilot.lose(reason || 'CCTV stopped');
+  remoteCctvSession = null;
   isRemoteCctvConnected = false;
   if (remotePeerConnection) {
     try { remotePeerConnection.close(); } catch (e) { }
@@ -2773,11 +2810,11 @@ async function toggleRemoteCctvConnection() {
 
   const sel = document.getElementById("cctvPeerSelect");
   const selectedIP = sel ? sel.value : "";
-  const targetPeer = (appState.peers || []).find(p => p.ip === selectedIP) || appState.activePeer || (appState.peers && appState.peers[0]);
+  const targetPeer = (appState.peers || []).find(p => p.ip === selectedIP);
 
   if (isRemoteCctvConnected) {
-    if (targetPeer && targetPeer.ip) {
-      sendWebRTCSignalToTarget(targetPeer.ip, {
+    if (remoteCctvSession) {
+      sendWebRTCSignalToTarget(remoteCctvSession.ip, {
         type: "stream_stopped",
         reason: "Disconnected by user"
       });
@@ -2799,6 +2836,7 @@ async function toggleRemoteCctvConnection() {
 
     showToast(`Sending Stream Offer to ${targetPeer.name}. Check phone screen for permission prompt.`);
 
+    let requestedSession = null;
     try {
       if (remotePeerConnection) {
         try { remotePeerConnection.close(); } catch (e) { }
@@ -2811,11 +2849,22 @@ async function toggleRemoteCctvConnection() {
           { urls: 'stun:stun1.l.google.com:19302' }
         ]
       });
+      const pc = remotePeerConnection;
+      const session = { id: crypto.randomUUID(), peerID: targetPeer.id, identityID: targetPeer.internet_device_id || '', name: targetPeer.name, ip: targetPeer.ip, pc, accepted: false, track: null, startedAt: Date.now() };
+      remoteCctvSession = session;
+      requestedSession = session;
 
       remotePeerConnection.addTransceiver('video', { direction: 'recvonly' });
       remotePeerConnection.addTransceiver('audio', { direction: 'recvonly' });
 
       remotePeerConnection.ontrack = (event) => {
+        if (remoteCctvSession !== session || remotePeerConnection !== pc) return;
+        if (event.track?.kind === 'video') {
+          session.track = event.track;
+          event.track.addEventListener('ended', () => { if (remoteCctvSession === session) disconnectRemoteCctv('Video track ended'); });
+          event.track.addEventListener('mute', () => { if (remoteCctvSession === session && typeof boxPilot !== 'undefined') boxPilot.lose('Video track interrupted'); });
+          if (session.accepted && typeof boxPilot !== 'undefined') boxPilot.attach(session);
+        }
         console.log("WebRTC Remote Stream ontrack received:", event);
         const remoteVid = document.getElementById("remoteCctvVideo");
         const placeholder = document.getElementById("cctvPlaceholder");
@@ -2841,7 +2890,7 @@ async function toggleRemoteCctvConnection() {
             remoteVid.style.display = "block";
             remoteVid.muted = true;
             remoteVid.play().then(() => {
-              setTimeout(() => { remoteVid.muted = false; }, 300);
+              setTimeout(() => { if (remoteCctvSession === session) remoteVid.muted = false; }, 300);
             }).catch(e => {
               console.warn("Autoplay fallback to muted play:", e);
               remoteVid.muted = true;
@@ -2856,6 +2905,7 @@ async function toggleRemoteCctvConnection() {
       };
 
       remotePeerConnection.onconnectionstatechange = () => {
+        if (remoteCctvSession !== session || remotePeerConnection !== pc) return;
         console.log("Remote WebRTC connection state:", remotePeerConnection.connectionState);
         if (remotePeerConnection.connectionState === "connected") {
           const statusBadge = document.getElementById("cctvStatusBadge");
@@ -2864,10 +2914,12 @@ async function toggleRemoteCctvConnection() {
           if (liveDot) liveDot.classList.add("active");
         } else if (remotePeerConnection.connectionState === "disconnected" || remotePeerConnection.connectionState === "failed") {
           showToast("Remote CCTV stream connection lost or ended.");
+          disconnectRemoteCctv('Connection lost');
         }
       };
 
       remotePeerConnection.onicecandidate = (event) => {
+        if (remoteCctvSession !== session || remotePeerConnection !== pc) return;
         if (event.candidate && targetPeer && targetPeer.ip) {
           sendWebRTCSignalToTarget(targetPeer.ip, {
             type: "stream_ice",
@@ -2882,19 +2934,22 @@ async function toggleRemoteCctvConnection() {
         offerToReceiveVideo: true,
         offerToReceiveAudio: true
       });
-      await remotePeerConnection.setLocalDescription(offer);
+      if (remoteCctvSession !== session) return;
+      await pc.setLocalDescription(offer);
+      if (remoteCctvSession !== session) return;
 
       sendWebRTCSignalToTarget(targetPeer.ip, {
         type: "stream_offer",
         sender: appState.localNodeName || "DESKTOP-NAFH7L0",
         sender_id: appState.localNodeID || "28993748",
-        sdp: offer.sdp,
+        sdp: pc.localDescription.sdp,
         sdp_type: "offer",
         stream_type: "camera",
         audio_mode: "listen"
       });
 
     } catch (err) {
+      if (remoteCctvSession !== requestedSession) return;
       console.error("toggleRemoteCctvConnection error:", err);
       showToast(`Stream negotiation error: ${err.message}`);
       disconnectRemoteCctv("Error");
@@ -2905,8 +2960,7 @@ async function toggleRemoteCctvConnection() {
 async function triggerRemoteHardware(action) {
   const sel = document.getElementById("cctvPeerSelect");
   const selectedIP = sel ? sel.value : "";
-  const targetPeer = (appState.peers || []).find(p => p.ip === selectedIP) || appState.activePeer || (appState.peers && appState.peers[0]);
-  const ip = targetPeer ? targetPeer.ip : "";
+  const ip = remoteCctvSession && remoteCctvSession.ip === selectedIP ? remoteCctvSession.ip : '';
 
   if (!ip) {
     showToast("No active peer selected for remote hardware commands.");
@@ -2924,6 +2978,7 @@ async function triggerRemoteHardware(action) {
     });
     showToast(isRemoteTorchActive ? "[Hardware] Turned Remote Flashlight ON" : "[Hardware] Turned Remote Flashlight OFF");
   } else if (action === 'switch_camera') {
+    if (typeof boxPilot !== 'undefined') boxPilot.lose('Camera lens changed; reset and recalibrate');
     await fetch("/api/cctv/remote-ctrl", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -4483,6 +4538,24 @@ async function saveAIConfig() {
   }
 }
 
+async function checkLocalOllama() {
+  const button = document.getElementById('checkLocalOllamaButton');
+  const output = document.getElementById('localOllamaObservation');
+  if (button) button.disabled = true;
+  if (output) output.textContent = 'Checking saved local Ollama settings…';
+  try {
+    const response = await fetch('/api/ai/get-config?check_local_ollama=1');
+    if (!response.ok) throw new Error('The local availability check failed.');
+    const data = await response.json(), observation = data.local_ollama_capability;
+    if (!observation) throw new Error('No availability observation was returned.');
+    if (output) output.textContent = `${observation.status} • ${observation.model || 'No model selected'} • ${observation.reason} Checked ${new Date(observation.observed_at).toLocaleTimeString()}.`;
+  } catch (error) {
+    if (output) output.textContent = 'Unknown: ' + error.message;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 async function testAIConnection() {
   const msgEl = document.getElementById("aiSaveMsg");
   if (msgEl) {
@@ -5027,7 +5100,7 @@ async function loadIotConfiguration() {
 }
 async function saveIotConfiguration() {
  const cfg={relays:[1,2,3,4].map(ch=>callElement('iotRelayURL'+ch)?.value.trim() || ''),sensor_url:callElement('iotSensorURL')?.value.trim() || '',nfc_url:callElement('iotNFCURL')?.value.trim() || '',scale_url:callElement('iotScaleURL')?.value.trim() || ''};
- try {await iotRequest('/api/iot/config',cfg);callText('iotConfigStatus','Device connections saved');await loadIotConfiguration();}
+ try {await iotRequest('/api/iot/config',cfg);callText('iotConfigStatus','Device connections saved');await loadIotConfiguration();await loadResourceWorkspace();}
  catch(error){callText('iotConfigStatus',error.message);}
 }
 async function addRelaySchedule() {
@@ -5608,7 +5681,7 @@ function toggleCctvFitMode() {
   const canvas = document.getElementById("cctvProcessedCanvas");
   const localVid = document.getElementById("localCctvVideo");
   const remoteVid = document.getElementById("remoteCctvVideo");
-  [canvas, localVid, remoteVid].forEach(el => {
+  [canvas, localVid, remoteVid, document.getElementById('boxPilotOverlay')].forEach(el => {
     if (el) {
       if (cctvFitMode === 'cover') {
         el.classList.add("fit-cover");
@@ -7145,12 +7218,12 @@ async function handleChatDrop(e) {
     if (route.mode === 'wan') {
       await streamFileOverWan(file, route.id, targetPeer.name);
     } else {
-      await uploadDroppedFileToPeer(file, route.nearby.ip);
+      await uploadDroppedFileToPeer(file, route.nearby.ip, route.nearby.id);
     }
   }
 }
 
-async function uploadDroppedFileToPeer(file, targetIP) {
+async function uploadDroppedFileToPeer(file, targetIP, peerID = '') {
   if (!targetIP) {
     showToast('Selected device is offline. Reconnect before sending files.');
     return;
@@ -7159,7 +7232,7 @@ async function uploadDroppedFileToPeer(file, targetIP) {
   form.append('file', file, file.name);
   showToast(`Sending "${file.name}"...`);
   try {
-    const response = await fetch('/api/send-file-upload?ip=' + encodeURIComponent(targetIP), {method:'POST', body:form});
+    const response = await fetch('/api/send-file-upload?ip=' + encodeURIComponent(targetIP)+'&peer_id='+encodeURIComponent(peerID), {method:'POST', body:form});
     if (!response.ok) throw new Error(await response.text());
     const data = await response.json();
     if (data.error) throw new Error(data.error);
@@ -7353,6 +7426,20 @@ const nativeSystemAudio = typeof NearMitraNativeAudio === 'undefined' ? null : n
  createWorklet:(context,name,options)=>new AudioWorkletNode(context,name,options),
  onEnded:(message,stream)=>{const s=wirelessAudio?.session;if(s?.local?.getAudioTracks().some(t=>stream.getAudioTracks().includes(t)))wirelessAudio.stop(true,message);}
 });
+async function loadAudioActivityWorkflow(enabled){
+ const checkbox=callElement('audioActivityWorkflowEnabled'),status=callElement('audioActivityWorkflowStatus');
+ if(checkbox)checkbox.disabled=true;
+ try{
+  const options=typeof enabled==='boolean'?{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workflow':'local-ollama'},body:JSON.stringify({enabled})}:{};
+  const response=await fetch('/api/audio/activity-workflow',options);
+  if(!response.ok)throw new Error('Could not update the local workflow');
+  const data=await response.json();if(checkbox)checkbox.checked=!!data.enabled;
+  if(status)status.textContent=data.enabled?'ON — activity checks saved local Ollama metadata. Decisions appear in Activity Logs; inference is not tested.':'OFF — no automatic readiness checks. Resets to OFF when NearMitra restarts.';
+ }catch(error){if(status)status.textContent='Workflow state unknown: '+error.message;}
+ finally{if(checkbox)checkbox.disabled=false;}
+}
+function setAudioActivityWorkflow(enabled){return loadAudioActivityWorkflow(enabled);}
+
 async function loadWirelessOutputs(){
  const el=callElement('wirelessOutputDevice');if(!el || wirelessAudio?.session)return;
  try{
@@ -7485,7 +7572,7 @@ function openChatForward(ids=[...chatSelection]) {
  const messages=appState.messages.filter(m=>ids.includes(m.id) && chatCanAct(m)).sort((a,b)=>new Date(a.at)-new Date(b.at));
  if(!messages.length) return;
  const targets=chatForwardTargets(),dialog=document.createElement('dialog');dialog.id='chatForwardDialog';dialog.className='chat-forward-dialog';
- dialog.innerHTML=`<div class="chat-forward-heading"><h3>Forward ${messages.length===1?'message':messages.length+' messages'}</h3><button data-close aria-label="Close">✕</button></div><p>Choose a connected device</p><input type="search" placeholder="Search devices" aria-label="Search recipients"><div class="chat-forward-targets">${targets.length?targets.map((p,i)=>`<button data-target="${i}"><strong>${escapeHTML(p.name || 'Device')}</strong><span>${resolveChatRoute(p).mode==='nearby'?'Nearby / P2P':'Internet / WAN'}</span></button>`).join(''):'<p>No connected devices available.</p>'}</div><p class="chat-forward-status" role="status"></p>`;
+ dialog.innerHTML=`<div class="chat-forward-heading"><h3>Forward ${messages.length===1?'message':messages.length+' messages'}</h3><button data-close aria-label="Close">✕</button></div><p>Choose a connected device</p><input type="search" placeholder="Search devices" aria-label="Search recipients"><div class="chat-forward-targets">${targets.length?targets.map((p,i)=>`<button data-target="${i}"><strong>${escapeHTML(p.name || 'Device')}</strong><span>${resolveChatRoute(p).mode==='nearby'?'Nearby (route unverified)':'Internet / WAN'}</span></button>`).join(''):'<p>No connected devices available.</p>'}</div><p class="chat-forward-status" role="status"></p>`;
  document.body.appendChild(dialog);
  const close=()=>{if(!chatForwardBusy){dialog.close();dialog.remove();}};
  dialog.querySelector('[data-close]').onclick=close;

@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "annotation_method": "Manual visual inspection of nine sampled frames per existing clip before detector edits; no labels inferred from detector output. These are short end-of-test recordings, not the requested full positive protocol.",
+  "counting_direction": "left_to_right",
+  "requested_targets": [
+    "round_translucent_container",
+    "rectangular_carton"
+  ],
+  "required_cases": [
+    {
+      "id": "three_separated_boxes",
+      "expected_crossings": 3,
+      "status": "NOT RUN",
+      "reason": "No suitable clip; operator says new recording unavailable."
+    },
+    {
+      "id": "hand_or_shadow_only",
+      "expected_crossings": 0,
+      "status": "NOT RUN",
+      "reason": "No unambiguous standalone pass in available clips."
+    },
+    {
+      "id": "brief_hand_box_overlap",
+      "expected_crossings": 1,
+      "status": "NOT RUN",
+      "reason": "Available round target is continuously held/overlapped, not a fully labeled crossing with brief occlusion."
+    },
+    {
+      "id": "pause_on_line",
+      "expected_crossings": 1,
+      "status": "NOT RUN",
+      "reason": "No labeled complete entry and crossing with a pause."
+    }
+  ],
+  "clips": [
+    {
+      "file": "CCTV_Rec_20261205_142141.webm",
+      "duration_seconds": 2.292,
+      "scene": "Round translucent container held in hand, moving mostly down; target starts visible and to the right of the configured line.",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 0.65,
+        "height": 1
+      },
+      "expected_crossings": 0,
+      "expected_guard": "unknown",
+      "calibration_seconds": null,
+      "eligible_for_scored_replay": false,
+      "reason": "No empty calibrated lane frame. Partial overlap example only; not evidence of successful box recognition.",
+      "sha256": "0ebe8b84fe49c07bbfb27db42a6758f12aff381a0f4964b47730c9985e86e031"
+    },
+    {
+      "file": "CCTV_Rec_20261205_141411.webm",
+      "duration_seconds": 2.166,
+      "scene": "Side view of round translucent container continuously held/overlapped by hand; target already present at start.",
+      "region": {
+        "x": 0.05,
+        "y": 0.2,
+        "width": 0.6,
+        "height": 0.6
+      },
+      "expected_crossings": 0,
+      "expected_guard": "unknown",
+      "calibration_seconds": null,
+      "eligible_for_scored_replay": false,
+      "reason": "No empty-lane reference or complete source-to-destination entry.",
+      "sha256": "b589e53c0cb0641ae71e6874f6ee0d263f55e630dc742e2bf1f9db0535045cbd"
+    },
+    {
+      "file": "CCTV_Rec_20261205_140810.webm",
+      "duration_seconds": 2.19,
+      "scene": "Hand with an unidentified dark object exits toward the left, then desk/wall; camera pose varies.",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "expected_crossings": 0,
+      "expected_guard": "unknown",
+      "calibration_seconds": null,
+      "eligible_for_scored_replay": false,
+      "reason": "Object class is not reliably identified and no stable empty pre-entry reference is present.",
+      "sha256": "b4ac07e729cb7dfcb03d556b86993f38b878e8b0803543ad5d915291e9a00990"
+    },
+    {
+      "file": "CCTV_Rec_20261205_140210.webm",
+      "duration_seconds": 2.126,
+      "scene": "Desk, laptop, keys; no moving target box crossing. Static clutter negative only.",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "expected_crossings": 0,
+      "expected_guard": false,
+      "calibration_seconds": 0.05,
+      "eligible_for_scored_replay": true,
+      "sha256": "64326e9f93742cb13ccb09a271c80894a20c2b16709a83ad7d61c69a7b7c27cb"
+    },
+    {
+      "file": "CCTV_Rec_20261205_135412.webm",
+      "duration_seconds": 2.171,
+      "scene": "Camera pans/tilts over stationary desk objects; no legitimate object crossing in the world.",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "expected_crossings": 0,
+      "expected_guard": true,
+      "calibration_seconds": 0.05,
+      "eligible_for_scored_replay": true,
+      "sha256": "0a0f69da71468cccbc7a0a0d212f7a2034b6e41ed33c063c461e8a32bdd707e8"
+    },
+    {
+      "file": "CCTV_Rec_20261205_134026.webm",
+      "duration_seconds": 2.155,
+      "scene": "Large camera pan across stationary desk/laptop; not a physical box crossing.",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "expected_crossings": 0,
+      "expected_guard": true,
+      "calibration_seconds": 0.05,
+      "eligible_for_scored_replay": true,
+      "sha256": "da7f6bc20c02b10a61c1fc3fde030af95f7152c533a767d9707fc0e84cc52142"
+    }
+  ],
+  "labeled_before_detector_change": true,
+  "baseline_detector_sha256": "b19ea74d5064f5549589f21d579c0d40c580d666191db71a371434ee507a8500"
+}

@@ -63,17 +63,7 @@ func Get() *ConfigManager {
 				AutoStart:            false,
 				MinimizeTray:         true,
 				NotificationsEnabled: true,
-				AIConfig: models.AIConfig{
-					Enabled:      true,
-					ShareAI:      false,
-					Provider:     "gemini",
-					GeminiModel:  "gemini-2.0-flash",
-					OpenAIModel:  "gpt-4o-mini",
-					OllamaURL:    "http://127.0.0.1:11434",
-					OllamaModel:  "qwen2.5:latest",
-					Temperature:  0.7,
-					SystemPrompt: "You are NearMitra AI on Windows, a helpful and fast local assistant.",
-				},
+				AIConfig:             defaultAIConfig(),
 				StreamingSecurity: models.StreamingSecurityConfig{
 					AllowCamera:    true,
 					AllowAudio:     true,

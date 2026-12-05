@@ -22,9 +22,11 @@ import (
 	"unsafe"
 
 	"nearmitra-windows-app/internal/ai"
+	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/calling"
 	"nearmitra-windows-app/internal/chat"
 	"nearmitra-windows-app/internal/config"
+	"nearmitra-windows-app/internal/extensions"
 	"nearmitra-windows-app/internal/iot"
 	"nearmitra-windows-app/internal/models"
 	"nearmitra-windows-app/internal/network"
@@ -38,23 +40,35 @@ var webFS embed.FS
 
 // HTTPServer manages local embedded web GUI server.
 type HTTPServer struct {
-	mu            sync.RWMutex
-	port          int
-	cfgMgr        *config.ConfigManager
-	discovery     *network.DiscoveryService
-	server        *transfer.TransferServer
-	chatMgr       *chat.HistoryManager
-	aiService     *ai.AIService
-	cctv          *streaming.StreamState
-	signaling     *calling.CallState
-	iotMgr        *iot.Manager
-	iotAuto       *iot.AutomationEngine
-	logs          []string
-	transfers     []models.TransferProgress
-	streamSignals []StreamSignalEvent
-	signalMu      sync.Mutex
-	typingPeers   map[string]time.Time
-	typingMu      sync.RWMutex
+	mu                     sync.RWMutex
+	port                   int
+	cfgMgr                 *config.ConfigManager
+	discovery              *network.DiscoveryService
+	server                 *transfer.TransferServer
+	chatMgr                *chat.HistoryManager
+	aiService              *ai.AIService
+	cctv                   *streaming.StreamState
+	signaling              *calling.CallState
+	iotMgr                 *iot.Manager
+	iotAuto                *iot.AutomationEngine
+	logs                   []string
+	transfers              []models.TransferProgress
+	streamSignals          []StreamSignalEvent
+	signalMu               sync.Mutex
+	typingPeers            map[string]time.Time
+	typingMu               sync.RWMutex
+	audioState             audioipc.State
+	replayState            audioipc.ReplayState
+	audioWorkflowOnce      sync.Once
+	audioWorkflow          *audioReadinessWorkflow
+	resourceWorkspaceOnce  sync.Once
+	workspace              *resourceWorkspace
+	extensionCenterOnce    sync.Once
+	extensionManager       *extensions.Manager
+	extensionDiscoveryOnce sync.Once
+	extensionDiscovery     *network.ExtensionDiscovery
+	agentConnectionsOnce   sync.Once
+	agents                 *agentConnections
 }
 
 // StreamSignalEvent represents incoming WebRTC stream signals from network peers.
@@ -176,7 +190,7 @@ func serveEmbeddedUI(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write(data)
 			return
 		}
-	} else if path == "app.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
+	} else if path == "app.js" || path == "box-counter.js" || path == "box-pilot.js" || path == "resource-workspace.js" || path == "extension-center.js" || path == "agent-connections.js" || path == "pilot-replay-inputs.js" || path == "replay-experiment.js" || path == "replay-publication.js" || path == "replay-comparison.js" || path == "replay-comparison-ui.js" || path == "batch-replay.js" || path == "batch-replay-fixtures.js" || path == "batch-replay-ui.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
 		data, err := fs.ReadFile(webFS, "web/"+path)
 		if err == nil {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -210,6 +224,28 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 	// API Endpoints
 	mux.HandleFunc("/api/audio/devices", hs.handleAudioDevices)
 	mux.HandleFunc("/api/audio/loopback", hs.handleAudioLoopback)
+	mux.HandleFunc("/api/audio/activity-workflow", hs.handleAudioActivityWorkflow)
+	mux.HandleFunc("/api/resources/workspace", hs.handleResourceWorkspace)
+	mux.HandleFunc("/api/resources/select", hs.handleResourceSelect)
+	mux.HandleFunc("/api/resources/check", hs.handleResourceCheck)
+	mux.HandleFunc("/api/resources/replay-result", hs.handleReplayResult)
+	mux.HandleFunc("/api/extensions", hs.handleExtensions)
+	mux.HandleFunc("/api/extensions/external", hs.handleExternalExtension)
+	mux.HandleFunc("/api/extensions/external/", hs.handleExternalExtension)
+	mux.HandleFunc("/api/extensions/nearby", hs.handleNearbyExtensions)
+	mux.HandleFunc("/api/extensions/nearby/find", hs.handleNearbyExtensions)
+	mux.HandleFunc("/api/extensions/enabled", hs.handleExtensionEnabled)
+	mux.HandleFunc("/api/extensions/mode", hs.handleExtensionMode)
+	mux.HandleFunc("/api/extensions/test", hs.handleExtensionTest)
+	mux.HandleFunc("/api/agents/settings", hs.handleAgentSettings)
+	mux.HandleFunc("/api/agents/pick-mcp", hs.handleAgentPickMCP)
+	mux.HandleFunc("/api/agents/test-mcp", hs.handleAgentTestMCP)
+	mux.HandleFunc("/api/agents/context", hs.handleAgentContext)
+	mux.HandleFunc("/api/agents/ask", hs.handleAgentAsk)
+	mux.HandleFunc("/api/agents/job-read/prepare", hs.handleAgentJobRead)
+	mux.HandleFunc("/api/agents/job-read/cancel", hs.handleAgentJobRead)
+	mux.HandleFunc("/api/agents/job-read/execute", hs.handleAgentJobRead)
+	mux.HandleFunc("/api/resources/scale/read", hs.handleResourceScaleRead)
 	mux.HandleFunc("/api/state", hs.handleState)
 	mux.HandleFunc("/api/discovery/rescan", hs.handleDiscoveryRescan)
 	mux.HandleFunc("/api/lan/scan", hs.handleLANScan)
@@ -229,6 +265,7 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 	mux.HandleFunc("/api/chat/typing", hs.handleChatTyping)
 	mux.HandleFunc("/api/chat/clear", hs.handleChatClear)
 	mux.HandleFunc("/api/cctv/filter", hs.handleCCTVFilter)
+	mux.HandleFunc("/api/cctv/box-crossing", hs.handleBoxCrossing)
 	mux.HandleFunc("/api/cctv/record", hs.handleCCTVRecord)
 	mux.HandleFunc("/api/cctv/upload-recording", hs.handleUploadRecording)
 	mux.HandleFunc("/api/cctv/upload-snapshot", hs.handleUploadSnapshot)
@@ -414,6 +451,10 @@ func (hs *HTTPServer) handleManualPair(w http.ResponseWriter, r *http.Request) {
 
 func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
 	targetIP := r.URL.Query().Get("ip")
+	if _, err := nearbyRecipient(hs.discovery.GetPeers(), r.URL.Query().Get("peer_id"), targetIP); err != nil {
+		http.Error(w, err.Error(), 503)
+		return
+	}
 	directPath := r.URL.Query().Get("path") // direct path from drag-drop (no dialog)
 
 	var filePath string
@@ -440,7 +481,7 @@ func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Select an available Nearby device", 400)
 		return
 	}
-	sent, err := hs.sendChatAttachment(targetIP, filePath, false)
+	sent, err := hs.sendChatAttachment(targetIP, filePath, false, r.URL.Query().Get("peer_id"))
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(502)
@@ -461,6 +502,10 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 	targetIP := r.URL.Query().Get("ip")
 	if targetIP == "" {
 		http.Error(w, "Selected device is offline or unavailable. Reconnect before sending files.", http.StatusBadRequest)
+		return
+	}
+	if _, err := nearbyRecipient(hs.discovery.GetPeers(), r.URL.Query().Get("peer_id"), targetIP); err != nil {
+		http.Error(w, err.Error(), 503)
 		return
 	}
 
@@ -485,7 +530,7 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	sent, err := hs.sendChatAttachment(targetIP, path, false)
+	sent, err := hs.sendChatAttachment(targetIP, path, false, r.URL.Query().Get("peer_id"))
 	if err != nil {
 		http.Error(w, err.Error(), 502)
 		return
@@ -496,13 +541,17 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 
 func (hs *HTTPServer) handleSendFolder(w http.ResponseWriter, r *http.Request) {
 	targetIP := r.URL.Query().Get("ip")
+	if _, err := nearbyRecipient(hs.discovery.GetPeers(), r.URL.Query().Get("peer_id"), targetIP); err != nil {
+		http.Error(w, err.Error(), 503)
+		return
+	}
 	folder, err := SelectFolderDialog(hs.cfgMgr.GetConfig().SaveDirectory)
 	if err == nil && folder != "" {
 		if targetIP == "" {
 			http.Error(w, "Select an available Nearby device", 400)
 			return
 		}
-		sent, err := hs.sendChatAttachment(targetIP, folder, true)
+		sent, err := hs.sendChatAttachment(targetIP, folder, true, r.URL.Query().Get("peer_id"))
 		if err != nil {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(502)
@@ -529,19 +578,13 @@ func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
 		msg.At = time.Now()
 	}
 	if msg.Mine && !msg.IsWan && msg.Kind != "file" && msg.Kind != "folder" {
-		ip := msg.PeerIP
-		for _, peer := range hs.discovery.GetPeers() {
-			if peer.ID == msg.PeerID || peer.InternetDeviceID == msg.PeerID {
-				if peer.IsOnline {
-					ip = peer.IP
-				}
-				break
-			}
-		}
-		if ip == "" || strings.HasPrefix(ip, "wan") {
-			http.Error(w, "Nearby device unavailable", 503)
+		peer, routeErr := nearbyRecipient(hs.discovery.GetPeers(), msg.PeerID, msg.PeerIP)
+		if routeErr != nil {
+			http.Error(w, routeErr.Error(), 503)
 			return
 		}
+		ip := peer.IP
+		msg.PeerIP = ip
 		if err := transfer.SendTextMessage(ip, msg.ID, msg.Text, msg); err != nil {
 			msg.Status = "Queued"
 			_ = hs.chatMgr.AddMessage(msg)
@@ -1172,7 +1215,7 @@ func (hs *HTTPServer) handleAIGetConfig(w http.ResponseWriter, r *http.Request) 
 		return ""
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+	response := map[string]interface{}{
 		"provider":      cfg.Provider,
 		"gemini_model":  cfg.GeminiModel,
 		"gemini_key":    maskKey(cfg.GeminiAPIKey),
@@ -1188,7 +1231,13 @@ func (hs *HTTPServer) handleAIGetConfig(w http.ResponseWriter, r *http.Request) 
 		"temperature":   cfg.Temperature,
 		"system_prompt": cfg.SystemPrompt,
 		"share_ai":      cfg.ShareAI,
-	})
+	}
+	// Ordinary config/status reads never probe. The explicit My AI action uses
+	// the same snapshot for both the saved settings and the checked model.
+	if r.Method == http.MethodGet && r.URL.Query().Get("check_local_ollama") == "1" {
+		response["local_ollama_capability"] = ai.DiscoverLocalOllama(r.Context(), cfg)
+	}
+	_ = json.NewEncoder(w).Encode(response)
 }
 
 func (hs *HTTPServer) handleAIQuery(w http.ResponseWriter, r *http.Request) {

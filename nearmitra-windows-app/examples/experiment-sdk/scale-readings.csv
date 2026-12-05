@@ -1,0 +1,3 @@
+observation,batch_id,at_ms,weight_kg
+baseline,college-lab-001,0,0
+final,college-lab-001,5000,12.75

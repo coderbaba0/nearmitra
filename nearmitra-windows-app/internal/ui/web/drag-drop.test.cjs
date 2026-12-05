@@ -10,13 +10,13 @@ function browser(response={ok:true,json:async()=>({file:'a.txt',message:{id:'sen
  return {run,requests,toasts,wan,overlay,event,drop:async(e,home=false)=>{ctx.dropEvent=e;await run((home?'handleDropFile':'handleChatDrop')+'(dropEvent)')}};
 }
 test('chat and home drops upload to selected LAN peer and use server message',async()=>{
- for(const home of [false,true]){const b=browser(),e=b.event();await b.drop(e,home);assert.ok(e.prevented&&e.stopped);assert.equal(b.overlay.style.display,'none');assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'/api/send-file-upload?ip=192.168.1.6');assert.equal(await b.requests[0].options.body.get('file').text(),'hello');assert.equal(b.run('appState.messages.length'),1);assert.equal(b.run('appState.messages[0].id'),'sent-1');assert.equal(b.run('appState.messages[0].status'),'Sent');}
+ for(const home of [false,true]){const b=browser(),e=b.event();await b.drop(e,home);assert.ok(e.prevented&&e.stopped);assert.equal(b.overlay.style.display,'none');assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'/api/send-file-upload?ip=192.168.1.6&peer_id=phone');assert.equal(await b.requests[0].options.body.get('file').text(),'hello');assert.equal(b.run('appState.messages.length'),1);assert.equal(b.run('appState.messages[0].id'),'sent-1');assert.equal(b.run('appState.messages[0].status'),'Sent');}
 });
 test('offline device never uploads and clearly reports offline',async()=>{
  const b=browser();b.run('appState.peers[0].is_online=false');await b.drop(b.event());assert.equal(b.requests.length,0);assert.equal(b.wan.length,0);assert.match(b.toasts.at(-1),/Phone is offline/);assert.equal(b.run('appState.messages.length'),0);
 });
 test('all dropped files stay targeted to initial peer if chat changes',async()=>{
- let b;b=browser(()=>{b.run("appState.activePeer={id:'other',ip:'192.168.1.8'}");return {ok:true,json:async()=>({})}});await b.drop(b.event([new File(['a'],'a.txt'),new File(['b'],'b.txt')]));assert.equal(b.requests.length,2);assert.ok(b.requests.every(r=>r.url.endsWith('ip=192.168.1.6')));assert.deepEqual(b.requests.map(r=>r.options.body.get('file').name),['a.txt','b.txt']);
+ let b;b=browser(()=>{b.run("appState.activePeer={id:'other',ip:'192.168.1.8'}");return {ok:true,json:async()=>({})}});await b.drop(b.event([new File(['a'],'a.txt'),new File(['b'],'b.txt')]));assert.equal(b.requests.length,2);assert.ok(b.requests.every(r=>r.url.endsWith('ip=192.168.1.6&peer_id=phone')));assert.deepEqual(b.requests.map(r=>r.options.body.get('file').name),['a.txt','b.txt']);
 });
 test('local route preferred; WAN drop streams every file when LAN unavailable',async()=>{
  const b=browser();b.run("appState.wanState={internet_mode_enabled:true,trusted_devices:[{id:'wan-phone',is_online:true}]};appState.activePeer={id:'wan-phone',is_wan:true,name:'Phone'}");await b.drop(b.event());assert.equal(b.requests.length,1);assert.equal(b.wan.length,0);b.requests.length=0;b.run('appState.peers=[]');await b.drop(b.event([new File(['a'],'a.txt'),new File(['b'],'b.txt')]));assert.equal(b.requests.length,0);assert.equal(b.wan.length,2);assert.ok(b.wan.every(item=>item.id==='wan-phone'));

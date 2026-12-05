@@ -39,22 +39,25 @@ type LANDevice struct {
 
 // Peer represents a discovered nearby network node.
 type Peer struct {
-	InternetDeviceID    string              `json:"internet_device_id,omitempty"`
-	SupportsDeliveryAck bool                `json:"delivery_ack,omitempty"`
-	ID                  string              `json:"id"`
-	Name                string              `json:"name"`
-	IP                  string              `json:"ip,omitempty"`
-	Port                int                 `json:"port,omitempty"`
-	LastSeen            time.Time           `json:"-"`
-	IsOnline            bool                `json:"is_online"`
-	AvatarEmoji         string              `json:"avatar_emoji,omitempty"`
-	IsAiHost            bool                `json:"ai_host,omitempty"`
-	AIProvider          string              `json:"ai_provider,omitempty"`
-	AIModel             string              `json:"ai_model,omitempty"`
-	ComputeInfo         HardwareComputeInfo `json:"compute_info,omitempty"`
-	IsTyping            bool                `json:"-"`
-	UnreadCount         int                 `json:"-"`
-	IsAiAllowed         bool                `json:"-"`
+	NearbyState           string              `json:"nearby_state,omitempty"` // discovered, reachable (matching TCP hello), disconnected
+	ReachabilityCheckedAt time.Time           `json:"reachability_checked_at,omitempty"`
+	DiscoverySession      uint64              `json:"-"` // Process-local continuity marker, never an authenticated identity.
+	InternetDeviceID      string              `json:"internet_device_id,omitempty"`
+	SupportsDeliveryAck   bool                `json:"delivery_ack,omitempty"`
+	ID                    string              `json:"id"`
+	Name                  string              `json:"name"`
+	IP                    string              `json:"ip,omitempty"`
+	Port                  int                 `json:"port,omitempty"`
+	LastSeen              time.Time           `json:"-"`
+	IsOnline              bool                `json:"is_online"`
+	AvatarEmoji           string              `json:"avatar_emoji,omitempty"`
+	IsAiHost              bool                `json:"ai_host,omitempty"`
+	AIProvider            string              `json:"ai_provider,omitempty"`
+	AIModel               string              `json:"ai_model,omitempty"`
+	ComputeInfo           HardwareComputeInfo `json:"compute_info,omitempty"`
+	IsTyping              bool                `json:"-"`
+	UnreadCount           int                 `json:"-"`
+	IsAiAllowed           bool                `json:"-"`
 }
 
 // WireHeader represents standard protocol packet header for TCP & UDP exchanges.

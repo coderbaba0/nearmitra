@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -18,6 +19,9 @@ import (
 
 // SendTextMessage transmits chat text over TCP port 43889 to peer.
 func SendTextMessage(targetIP string, msgID string, text string, metadata ...models.ChatMessage) error {
+	if err := confirmMessageRecipient(targetIP, metadata); err != nil {
+		return err
+	}
 	cfg := config.Get().GetConfig()
 	header := models.WireHeader{
 		Type:        "chat",
@@ -129,6 +133,9 @@ func SendCctvCommand(targetIP string, action string, value interface{}) error {
 
 // SendFile streams a local file to remote peer with live progress updates.
 func SendFile(targetIP string, filePath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
+	if err := confirmMessageRecipient(targetIP, metadata); err != nil {
+		return err
+	}
 	file, err := os.Open(filePath)
 	if err != nil {
 		return err
@@ -222,6 +229,9 @@ func SendFile(targetIP string, filePath string, onProgress func(models.TransferP
 
 // SendFolder archives a folder to temporary zip and streams it.
 func SendFolder(targetIP string, folderPath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
+	if err := confirmMessageRecipient(targetIP, metadata); err != nil {
+		return err
+	}
 	tempZip := filepath.Join(os.TempDir(), filepath.Base(folderPath)+".zip")
 	defer os.Remove(tempZip)
 
@@ -398,8 +408,18 @@ func configureDelivery(header *models.WireHeader, ip string) {
 		}
 	}
 }
+
+func confirmMessageRecipient(ip string, metadata []models.ChatMessage) error {
+	if len(metadata) == 0 || metadata[0].PeerID == "" {
+		return nil
+	}
+	return network.GetDiscovery().ConfirmTransferPeer(metadata[0].PeerID, ip)
+}
 func awaitDelivery(conn net.Conn, header models.WireHeader) error {
 	if !header.RequireAck {
+		if header.Type == "chat" || header.Type == "file" {
+			log.Printf("[NearbyRoute] transport=tcp operation=%s id=%s local=%s remote=%s result=written_unconfirmed", header.Type, header.MsgID, conn.LocalAddr(), conn.RemoteAddr())
+		}
 		return nil
 	}
 	_ = conn.SetReadDeadline(time.Now().Add(60 * time.Second))
@@ -410,6 +430,7 @@ func awaitDelivery(conn net.Conn, header models.WireHeader) error {
 	if reply.Type != "delivery_ack" || reply.Status != "delivered" {
 		return fmt.Errorf("receiver could not save transfer: %s", reply.Error)
 	}
+	log.Printf("[NearbyRoute] transport=tcp operation=%s id=%s local=%s remote=%s result=receiver_acknowledged", header.Type, header.MsgID, conn.LocalAddr(), conn.RemoteAddr())
 	return nil
 }
 

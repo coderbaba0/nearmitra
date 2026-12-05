@@ -241,6 +241,7 @@ type nativeLoopback struct {
 	device, client, capture *audioCOM
 	format                  loopbackFormat
 	name                    string
+	endpointID              string
 	started                 bool
 }
 
@@ -268,6 +269,10 @@ func openNativeLoopback(id string) (*nativeLoopback, error) {
 	}
 	if err != nil {
 		return nil, fmt.Errorf("%w. Select or connect a Windows playback output. Without speakers/headphones, a virtual playback device is required for Chrome and desktop players. Browser-tab audio remains available", err)
+	}
+	n.endpointID = audioDeviceID(n.device)
+	if n.endpointID == "" {
+		return nil, fmt.Errorf("Could not identify the selected Windows playback endpoint")
 	}
 	n.name = audioDeviceName(n.device)
 	if err = audioCheck(n.device.call(3, uintptr(unsafe.Pointer(&audioClientIID)), 23, 0, uintptr(unsafe.Pointer(&n.client))), "Activate system audio capture"); err != nil {
@@ -304,11 +309,16 @@ func openNativeLoopback(id string) (*nativeLoopback, error) {
 func (n *nativeLoopback) close() {
 	if n.started {
 		n.client.call(11)
+		n.started = false
 	}
 	audioRelease(n.capture)
 	audioRelease(n.client)
 	audioRelease(n.device)
 }
+func (n *nativeLoopback) endpoint() renderDevice {
+	return renderDevice{ID: n.endpointID, Name: n.name}
+}
+func (n *nativeLoopback) mixFormat() loopbackFormat { return n.format }
 func (n *nativeLoopback) packet() ([]byte, error) {
 	var next uint32
 	if err := audioCheck(n.capture.call(5, uintptr(unsafe.Pointer(&next))), "Read loopback packet size"); err != nil {
@@ -351,15 +361,14 @@ func (hs *HTTPServer) handleAudioDevices(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(405)
 		return
 	}
-	var devices []renderDevice
-	err := withAudioCOM(func() error { var err error; devices, err = listRenderDevices(); return err })
-	if err != nil {
-		http.Error(w, err.Error(), 503)
+	discovery := discoverSystemAudio(enumerateSystemAudioEndpoints)
+	if discovery.Err != nil {
+		http.Error(w, discovery.Err.Error(), 503)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(map[string]interface{}{"devices": devices})
+	json.NewEncoder(w).Encode(map[string]interface{}{"devices": discovery.legacyDevices()})
 }
 func allowLoopbackRequest(r *http.Request) bool {
 	if r.Method != http.MethodPost || r.Header.Get("X-NearMitra-Audio") != "loopback" {
@@ -384,17 +393,27 @@ func (hs *HTTPServer) handleAudioLoopback(w http.ResponseWriter, r *http.Request
 	}
 	defer loopbackMu.Unlock()
 	err := withAudioCOM(func() error {
-		n, err := openNativeLoopback(r.URL.Query().Get("device"))
+		session, err := startSystemAudioCapture(r.URL.Query().Get("device"))
 		if err != nil {
 			return err
 		}
-		defer n.close()
+		session.liveState = &hs.audioState
+		session.liveToken = hs.audioState.Start(session.ResourceID, session.StartedAt)
+		session.workflow = hs.activityWorkflow()
+		session.workflowSession = audioWorkflowSessionID(session.liveToken, session.StartedAt)
+		session.workflow.startSession(session.workflowSession)
+		defer func() {
+			session.close()
+			hs.AddLog(fmt.Sprintf("[AUDIO] Native capture inactive: endpoint=%s, started=%s", session.ResourceID, session.StartedAt.Format(time.RFC3339Nano)))
+		}()
+		n := session.source
+		format := n.mixFormat()
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Audio-Sample-Rate", fmt.Sprint(n.format.rate))
+		w.Header().Set("X-Audio-Sample-Rate", fmt.Sprint(format.rate))
 		w.Header().Set("X-Audio-Channels", "2")
-		w.Header().Set("X-Audio-Device", url.QueryEscape(n.name))
-		hs.AddLog(fmt.Sprintf("[AUDIO] Native playback capture: %s, %d Hz, %d input channels", n.name, n.format.rate, n.format.channels))
+		w.Header().Set("X-Audio-Device", url.QueryEscape(session.DisplayName))
+		hs.AddLog(fmt.Sprintf("[AUDIO] Native playback capture: %s, %d Hz, %d input channels; active endpoint=%s, started=%s (audibility unknown)", session.DisplayName, format.rate, format.channels, session.ResourceID, session.StartedAt.Format(time.RFC3339Nano)))
 		w.WriteHeader(200)
 		flusher, ok := w.(http.Flusher)
 		if !ok {
@@ -417,6 +436,8 @@ func (hs *HTTPServer) handleAudioLoopback(w http.ResponseWriter, r *http.Request
 					if len(packet) == 0 {
 						break
 					}
+					// Observe the converted native PCM; no additional capture or buffering.
+					session.observeAudio(packet, hs.AddLog)
 					if _, e = w.Write(packet); e != nil {
 						return nil
 					}
