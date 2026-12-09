@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"nearmitra-windows-app/internal/config"
+	"nearmitra-windows-app/internal/credentials"
+	"nearmitra-windows-app/internal/models"
 )
 
 // AIPresetPrompt represents one-click agricultural & engineering prompt templates.
@@ -133,9 +135,25 @@ func (s *AIService) generate(prompt string, local bool) (string, error) {
 		return res, nil
 	}
 
-	var res string
-	var err error
+	res, err := s.generateConfigured(prompt, cfg)
 
+	if err == nil {
+		if local {
+			s.setResponse(res)
+		}
+		s.mu.Lock()
+		s.promptsServed++
+		s.mu.Unlock()
+	}
+	return res, err
+}
+
+// A missing authoritative record is different from a legacy absent key. Check
+// before the legacy Gemini demo path, including its default-provider branch.
+func (s *AIService) generateConfigured(prompt string, cfg models.AIConfig) (res string, err error) {
+	if cfg.CredentialUnavailable {
+		return "", credentials.ErrUnavailable
+	}
 	switch cfg.Provider {
 	case "gemini":
 		res, err = s.queryGemini(prompt, cfg.GeminiModel, cfg.GeminiAPIKey, cfg.SystemPrompt, cfg.Temperature)
@@ -148,14 +166,10 @@ func (s *AIService) generate(prompt string, local bool) (string, error) {
 	default:
 		res, err = s.queryGemini(prompt, cfg.GeminiModel, cfg.GeminiAPIKey, cfg.SystemPrompt, cfg.Temperature)
 	}
-
-	if err == nil {
-		if local {
-			s.setResponse(res)
-		}
-		s.mu.Lock()
-		s.promptsServed++
-		s.mu.Unlock()
+	if err != nil && cfg.CredentialRevision != "" {
+		// Legacy provider errors can contain request URLs/body text. Protected
+		// credentials must not reappear in UI diagnostics through those errors.
+		return "", fmt.Errorf("The selected model provider request failed; no answer was accepted.")
 	}
 	return res, err
 }

@@ -1,0 +1,67 @@
+{
+  "kind": "nearmitra.replay.experiment",
+  "schema_version": 1,
+  "mode": "replay",
+  "units": {
+    "weight": "kg",
+    "time": "ms"
+  },
+  "source": {
+    "label": "College lab editable synthetic batch",
+    "verification_note": "Camera verified=true is a declaration by this experiment author, not independent NearMitra verification. Replace the labeled events and scale readings for your replay."
+  },
+  "batch": {
+    "batch_id": "college-lab-001",
+    "item_weight_kg": 4.25,
+    "tolerance_kg": 0.1,
+    "direction": "right",
+    "max_age_ms": 60000,
+    "clock_ms": 6000,
+    "baseline": {
+      "batch_id": "college-lab-001",
+      "at_ms": 0,
+      "weight_kg": 0
+    },
+    "final": {
+      "batch_id": "college-lab-001",
+      "at_ms": 5000,
+      "weight_kg": 12.75
+    },
+    "camera": {
+      "batch_id": "college-lab-001",
+      "at_ms": 4500,
+      "complete": true,
+      "verified": true,
+      "crossings": [
+        {
+          "id": "forward-1",
+          "batch_id": "college-lab-001",
+          "at_ms": 1000,
+          "direction": "right",
+          "eligible": true
+        },
+        {
+          "id": "reverse",
+          "batch_id": "college-lab-001",
+          "at_ms": 2000,
+          "direction": "left",
+          "eligible": false
+        },
+        {
+          "id": "pause-2",
+          "batch_id": "college-lab-001",
+          "at_ms": 3000,
+          "direction": "right",
+          "eligible": true
+        },
+        {
+          "id": "linger-3",
+          "batch_id": "college-lab-001",
+          "at_ms": 4000,
+          "direction": "right",
+          "eligible": true
+        }
+      ]
+    }
+  }
+}

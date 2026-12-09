@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -26,37 +26,54 @@ type GatewayConfig struct {
 
 var gatewayState = struct {
 	sync.RWMutex
-	Config GatewayConfig
-	Path   string
+	Config        GatewayConfig
+	Path          string
+	ScaleRevision uint64
+	Storage       StorageObservation
+	Repository    gatewayConfigRepository
+	Used          bool
 }{}
 var hardwareHTTP = &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 var relayOperations sync.Mutex
 
 func LoadGatewayConfig(path string) error {
+	return loadGatewayConfigWithRepository(path, fileGatewayConfigRepository{})
+}
+
+func loadGatewayConfigWithRepository(path string, repository gatewayConfigRepository) error {
 	gatewayState.Lock()
 	defer gatewayState.Unlock()
+	return loadGatewayConfigLocked(path, repository)
+}
+
+func loadGatewayConfigLocked(path string, candidate gatewayConfigRepository) error {
+	repository := gatewayRepositoryLocked(candidate)
+	if guarded, ok := repository.(*guardedGatewayRepository); ok && (guarded.loaded || path != guarded.path) {
+		// A rejected late/mismatched load cannot damage an active file owner.
+		return errGatewayStorage
+	}
+	gatewayState.Used = true
 	gatewayState.Path = path
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil
+	cfg, found, err := repository.Load(path)
+	if err == nil && found {
+		err = validateGateway(cfg)
 	}
-	if err != nil {
+	gatewayState.Storage = observeStorage("gateway", "load", found, err)
+	if err != nil || !found {
 		return err
 	}
-	var cfg GatewayConfig
-	if err = json.Unmarshal(data, &cfg); err != nil {
-		return err
-	}
-	if err = validateGateway(cfg); err != nil {
-		return err
-	}
-	gatewayState.Config = cfg
+	setGatewayConfigLocked(cfg)
 	return nil
 }
 func GetGatewayConfig() GatewayConfig {
+	cfg, _ := GetGatewayConfigWithStorageObservation()
+	return cfg
+}
+
+func GetGatewayConfigWithStorageObservation() (GatewayConfig, StorageObservation) {
 	gatewayState.RLock()
 	defer gatewayState.RUnlock()
-	return gatewayState.Config
+	return gatewayState.Config, storageNotice("gateway", gatewayState.Storage)
 }
 func validateGateway(cfg GatewayConfig) error {
 	endpoints := append(cfg.Relays[:], cfg.SensorURL, cfg.NFCURL, cfg.ScaleURL)
@@ -72,27 +89,78 @@ func validateGateway(cfg GatewayConfig) error {
 	return nil
 }
 func SaveGatewayConfig(cfg GatewayConfig) error {
+	return saveGatewayConfigWithRepository(cfg, fileGatewayConfigRepository{})
+}
+
+func saveGatewayConfigWithRepository(cfg GatewayConfig, repository gatewayConfigRepository) error {
+	_, err := saveGatewayConfigWithObservation(cfg, repository)
+	return err
+}
+
+// Capture file health under the operation's existing lock. Invalid input does
+// not acquire it just to produce an optional diagnostic.
+func SaveGatewayConfigWithStorageObservation(cfg GatewayConfig) (StorageObservation, error) {
+	return saveGatewayConfigWithObservation(cfg, nil)
+}
+
+func saveGatewayConfigWithObservation(cfg GatewayConfig, repository gatewayConfigRepository) (StorageObservation, error) {
 	if err := validateGateway(cfg); err != nil {
-		return err
+		return StorageObservation{}, err
 	}
 	gatewayState.Lock()
 	defer gatewayState.Unlock()
+	gatewayState.Used = true
+	repository = gatewayRepositoryLocked(repository)
 	if gatewayState.Path == "" {
-		return fmt.Errorf("hardware configuration storage is unavailable")
+		err := fmt.Errorf("hardware configuration storage is unavailable")
+		if guarded, ok := repository.(*guardedGatewayRepository); ok {
+			err = guarded.Save("", cfg)
+		}
+		gatewayState.Storage = observeStorage("gateway", "save", false, err)
+		return gatewayState.Storage, err
 	}
-	if err := os.MkdirAll(filepath.Dir(gatewayState.Path), 0700); err != nil {
-		return err
+	err := repository.Save(gatewayState.Path, cfg)
+	gatewayState.Storage = observeStorage("gateway", "save", false, err)
+	if _, guarded := repository.(*guardedGatewayRepository); guarded && err == errGatewayCommittedWarning {
+		gatewayState.Storage.Outcome = "warning"
+		gatewayState.Storage = storageNotice("gateway", gatewayState.Storage)
+		setGatewayConfigLocked(cfg)
+		return gatewayState.Storage, nil
 	}
-	data, _ := json.MarshalIndent(cfg, "", "  ")
-	tmp := gatewayState.Path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0600); err != nil {
-		return err
+	if err != nil {
+		return gatewayState.Storage, err
 	}
-	if err := os.Rename(tmp, gatewayState.Path); err != nil {
-		return err
+	setGatewayConfigLocked(cfg)
+	return gatewayState.Storage, nil
+}
+
+func setGatewayConfigLocked(cfg GatewayConfig) {
+	if gatewayState.Config.ScaleURL != cfg.ScaleURL {
+		gatewayState.ScaleRevision++
 	}
 	gatewayState.Config = cfg
-	return nil
+}
+
+// ScaleConfiguration is an internal request identity; never serialize Endpoint.
+// Revision also detects an A -> B -> A configuration change during a read.
+type ScaleConfiguration struct {
+	Endpoint string `json:"-"`
+	Revision uint64 `json:"-"`
+}
+
+func GetScaleConfiguration() ScaleConfiguration {
+	gatewayState.RLock()
+	defer gatewayState.RUnlock()
+	return ScaleConfiguration{gatewayState.Config.ScaleURL, gatewayState.ScaleRevision}
+}
+
+type invalidGatewayData struct{ error }
+
+func (e invalidGatewayData) Unwrap() error { return e.error }
+
+func IsInvalidGatewayData(err error) bool {
+	var invalid invalidGatewayData
+	return errors.As(err, &invalid)
 }
 func gatewayRequest(ctx context.Context, endpoint string, body interface{}) (map[string]interface{}, error) {
 	if endpoint == "" {
@@ -123,10 +191,10 @@ func gatewayRequest(ctx context.Context, endpoint string, body interface{}) (map
 	}
 	var state map[string]interface{}
 	if err = json.NewDecoder(io.LimitReader(response.Body, 64*1024)).Decode(&state); err != nil {
-		return nil, fmt.Errorf("device did not return a JSON acknowledgement: %w", err)
+		return nil, invalidGatewayData{fmt.Errorf("device did not return a JSON acknowledgement: %w", err)}
 	}
 	if state == nil {
-		return nil, fmt.Errorf("device returned an empty acknowledgement")
+		return nil, invalidGatewayData{fmt.Errorf("device returned an empty acknowledgement")}
 	}
 	return state, nil
 }
@@ -158,7 +226,7 @@ func ReadGateway(ctx context.Context, kind string) (map[string]interface{}, erro
 	case "nfc":
 		endpoint = cfg.NFCURL
 	case "scale":
-		endpoint = cfg.ScaleURL
+		return ReadScale(ctx, ScaleConfiguration{Endpoint: cfg.ScaleURL})
 	default:
 		return nil, fmt.Errorf("unknown hardware kind")
 	}
@@ -177,11 +245,20 @@ func ReadGateway(ctx context.Context, kind string) (map[string]interface{}, erro
 		if !ok || strings.TrimSpace(uid) == "" {
 			return nil, fmt.Errorf("no NFC tag is present")
 		}
-	case "scale":
-		v, ok := state["weight_kg"].(float64)
-		if !ok || v < 0 {
-			return nil, fmt.Errorf("scale response requires a non-negative weight_kg")
-		}
+	}
+	return state, nil
+}
+
+// ReadScale uses a captured configuration and can only issue a telemetry GET.
+// The legacy IoT handler and Workspace share this validation and HTTP client.
+func ReadScale(ctx context.Context, cfg ScaleConfiguration) (map[string]interface{}, error) {
+	state, err := gatewayRequest(ctx, cfg.Endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := state["weight_kg"].(float64)
+	if !ok || v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return nil, invalidGatewayData{fmt.Errorf("scale response requires a non-negative weight_kg")}
 	}
 	return state, nil
 }

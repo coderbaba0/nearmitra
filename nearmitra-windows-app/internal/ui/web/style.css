@@ -5391,3 +5391,49 @@ body.light-theme #tab-iot input[type="datetime-local"] {color-scheme:light;}
 #aiChatStream .msg-text {white-space:pre-wrap;overflow-wrap:anywhere;}
 
 #nearbyAIStop[hidden] {display:none!important;}
+
+/* Resource Workspace: scoped to preserve the existing shell and hardware UI. */
+.workspace { padding:24px; margin-bottom:20px; min-width:0; color:var(--text-body); }
+.workspace h3 { font-size:22px; color:var(--text-title); margin:0 0 8px; }
+.workspace h4 { color:var(--text-title); font-size:16px; margin:0 0 12px; }
+.workspace p { line-height:1.6; margin:10px 0; overflow-wrap:anywhere; }
+.workspace [hidden] { display:none!important; }
+.workspace-tabs { display:flex; gap:8px; border-bottom:1px solid var(--border-color); padding:16px 0; margin-bottom:20px; flex-wrap:wrap; }
+.workspace-tabs [aria-pressed=true] { border-color:var(--primary-emerald); box-shadow:inset 0 -3px var(--primary-emerald); color:var(--text-title); }
+.workspace-toolbar { display:flex; gap:12px; align-items:end; flex-wrap:wrap; margin:16px 0; }
+.workspace-field { flex:1 1 240px; min-width:0; display:grid; gap:8px; }
+.workspace label { font-size:13px; font-weight:600; color:var(--text-body); }
+.workspace select,.workspace input { max-width:100%; min-width:0; width:100%; box-sizing:border-box; }
+.workspace input[type=file] { padding:10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-input); color:var(--text-body); }
+.workspace-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:20px 0; }
+.workspace-card,.workspace-result { min-width:0; padding:18px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-input); }
+.workspace-eyebrow,.workspace-note { color:var(--text-muted); font-size:12px; }
+.workspace-eyebrow { text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+.workspace-review { white-space:pre-line; }
+.workspace-result { margin:18px 0; border-left:4px solid var(--accent-blue); }
+.workspace-result h4 { font-size:28px; letter-spacing:.02em; }
+.workspace-result[data-outcome=MATCH] { border-color:var(--primary-emerald); }
+.workspace-result[data-outcome=MISMATCH] { border-color:var(--accent-cctv); }
+.workspace-result[data-outcome=INCONCLUSIVE] { border-color:var(--accent-amber); }
+.workspace-timeline { display:grid; gap:8px; padding-left:24px; font-size:13px; }
+.workspace-details { margin:16px 0; padding:12px 0; border-top:1px solid var(--border-color); }
+.workspace summary { cursor:pointer; line-height:1.6; }
+.workspace pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; max-height:360px; overflow:auto; margin:12px 0; }
+.workspace :is(button,select,input,summary):focus-visible { outline:3px solid var(--accent-blue); outline-offset:3px; }
+.workspace-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.workspace-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:16px 0; }
+@media(max-width:1100px) { .workspace-cards { grid-template-columns:1fr; } }
+@media(max-width:760px) { .workspace { padding:16px; } .workspace-comparison { grid-template-columns:1fr; } .workspace-toolbar>.btn { flex:1 1 auto; } }
+#agentConnectionsRoot input[type=checkbox] { width:auto; margin-right:6px; }
+#agentConnectionsRoot textarea { width:100%; min-width:0; resize:vertical; box-sizing:border-box; margin:10px 0; }
+#agentConnectionsRoot fieldset { border:1px solid var(--border-color); border-radius:8px; padding:12px; margin:16px 0; }
+
+#agentConnectionsRoot input[type=text], #agentConnectionsRoot textarea { background:var(--bg-input); color:var(--text-body); border:1px solid var(--border-color); border-radius:8px; padding:10px; font:inherit; }
+
+#externalExtensionRoot input[type="checkbox"] { width:auto; }
+#externalExtensionRoot > input { width:100%; margin:6px 0 12px; }
+.external-approval { display:flex; gap:8px; align-items:flex-start; margin:12px 0; }
+#externalExtensionRoot p { overflow-wrap:anywhere; }
+#externalExtensionRoot button:disabled { opacity:.5; cursor:not-allowed; }
+#externalDiscoveryPanel { margin:16px 0; padding:12px; border:1px solid var(--border-color); border-radius:8px; }
+.external-candidate { padding:10px 0; border-bottom:1px solid var(--border-color); overflow-wrap:anywhere; }

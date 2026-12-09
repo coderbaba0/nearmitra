@@ -287,9 +287,9 @@ func writeCallPacket(conn net.Conn, targetIP string, header models.WireHeader) e
 			if response.Status == "busy" {
 				return fmt.Errorf("the Nearby phone is already in a call")
 			}
-			log.Printf("[CALL] Phone %s acknowledged incoming call UI", targetIP)
+			log.Printf("[CALL] operation=call_invite local=%s remote=%s result=ringing_acknowledged", conn.LocalAddr(), conn.RemoteAddr())
 		} else {
-			log.Printf("[CALL] Invitation sent to %s; no incoming-UI acknowledgement from this mobile version: %v", targetIP, err)
+			log.Printf("[CALL] operation=call_invite local=%s remote=%s result=written_unconfirmed", conn.LocalAddr(), conn.RemoteAddr())
 		}
 	}
 	return nil

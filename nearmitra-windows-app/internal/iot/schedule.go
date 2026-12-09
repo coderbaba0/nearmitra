@@ -2,10 +2,7 @@ package iot
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -24,51 +21,63 @@ type RelaySchedule struct {
 
 var scheduleState = struct {
 	sync.Mutex
-	Path  string
-	Items []RelaySchedule
+	Path    string
+	Items   []RelaySchedule
+	Storage StorageObservation
 }{}
 
 func LoadRelaySchedules(path string) error {
+	return loadRelaySchedulesWithRepository(path, fileRelayScheduleRepository{})
+}
+
+func loadRelaySchedulesWithRepository(path string, repository relayScheduleRepository) error {
 	scheduleState.Lock()
 	defer scheduleState.Unlock()
 	scheduleState.Path = path
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
+	loaded, found, err := repository.Load(path, scheduleState.Items)
+	scheduleState.Storage = observeStorage("schedules", "load", found, err)
+	if err != nil || !found {
 		return err
 	}
-	return json.Unmarshal(data, &scheduleState.Items)
+	scheduleState.Items = loaded
+	return nil
 }
 func persistSchedules() error {
+	return persistSchedulesWithRepository(fileRelayScheduleRepository{})
+}
+
+// The existing callers hold scheduleState's lock for this synchronous save.
+func persistSchedulesWithRepository(repository relayScheduleRepository) error {
 	if scheduleState.Path == "" {
-		return fmt.Errorf("schedule storage unavailable")
-	}
-	data, err := json.MarshalIndent(scheduleState.Items, "", "  ")
-	if err != nil {
+		err := fmt.Errorf("schedule storage unavailable")
+		scheduleState.Storage = observeStorage("schedules", "save", false, err)
 		return err
 	}
-	if err = os.MkdirAll(filepath.Dir(scheduleState.Path), 0700); err != nil {
-		return err
-	}
-	tmp := scheduleState.Path + ".tmp"
-	if err = os.WriteFile(tmp, data, 0600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, scheduleState.Path)
+	err := repository.Save(scheduleState.Path, scheduleState.Items)
+	scheduleState.Storage = observeStorage("schedules", "save", false, err)
+	return err
 }
 func GetRelaySchedules() []RelaySchedule {
+	items, _ := GetRelaySchedulesWithStorageObservation()
+	return items
+}
+
+func GetRelaySchedulesWithStorageObservation() ([]RelaySchedule, StorageObservation) {
 	scheduleState.Lock()
 	defer scheduleState.Unlock()
-	return append([]RelaySchedule{}, scheduleState.Items...)
+	return append([]RelaySchedule{}, scheduleState.Items...), storageNotice("schedules", scheduleState.Storage)
 }
 func AddRelaySchedule(s RelaySchedule) error {
+	_, err := AddRelayScheduleWithStorageObservation(s)
+	return err
+}
+
+func AddRelayScheduleWithStorageObservation(s RelaySchedule) (StorageObservation, error) {
 	if s.Channel < 1 || s.Channel > 4 || GetGatewayConfig().Relays[s.Channel-1] == "" {
-		return fmt.Errorf("configure a relay channel first")
+		return StorageObservation{}, fmt.Errorf("configure a relay channel first")
 	}
 	if !s.At.After(time.Now()) || s.At.After(time.Now().Add(365*24*time.Hour)) || s.DurationSeconds < 1 || s.DurationSeconds > 86400 {
-		return fmt.Errorf("choose a future time within one year and duration of 1–86400 seconds")
+		return StorageObservation{}, fmt.Errorf("choose a future time within one year and duration of 1–86400 seconds")
 	}
 	s.Endpoint = GetGatewayConfig().Relays[s.Channel-1]
 	s.ID = strconv.FormatInt(time.Now().UnixNano(), 10)
@@ -87,16 +96,16 @@ func AddRelaySchedule(s RelaySchedule) error {
 	}
 	for _, existing := range scheduleState.Items {
 		if existing.Power && existing.Endpoint == s.Endpoint && pendingOff[existing.ID+"_off"] && existing.Status != "cancelled" && existing.Status != "skipped" && s.At.Before(existing.At.Add(time.Duration(existing.DurationSeconds)*time.Second)) && existing.At.Before(off.At) {
-			return fmt.Errorf("this relay already has an overlapping timer")
+			return StorageObservation{}, fmt.Errorf("this relay already has an overlapping timer")
 		}
 	}
 	old := scheduleState.Items
 	scheduleState.Items = append(append([]RelaySchedule{}, old...), s, off)
 	if err := persistSchedules(); err != nil {
 		scheduleState.Items = old
-		return err
+		return scheduleState.Storage, err
 	}
-	return nil
+	return scheduleState.Storage, nil
 }
 func RunRelaySchedules(now time.Time) {
 	scheduleState.Lock()
@@ -136,6 +145,11 @@ func RunRelaySchedules(now time.Time) {
 // CancelRelaySchedule cancels a timer pair. If its ON was acknowledged, OFF must
 // be acknowledged before the recovery operation can be removed.
 func CancelRelaySchedule(id string) error {
+	_, err := CancelRelayScheduleWithStorageObservation(id)
+	return err
+}
+
+func CancelRelayScheduleWithStorageObservation(id string) (StorageObservation, error) {
 	scheduleState.Lock()
 	defer scheduleState.Unlock()
 	index := -1
@@ -146,7 +160,7 @@ func CancelRelaySchedule(id string) error {
 		}
 	}
 	if index < 0 {
-		return fmt.Errorf("timer not found")
+		return StorageObservation{}, fmt.Errorf("timer not found")
 	}
 	start := scheduleState.Items[index]
 	if start.Status == "completed" || start.Status == "failed" {
@@ -154,7 +168,7 @@ func CancelRelaySchedule(id string) error {
 		_, err := setRelayEndpoint(context.Background(), start.Endpoint, false)
 		relayOperations.Unlock()
 		if err != nil {
-			return fmt.Errorf("could not confirm OFF; recovery timer retained: %w", err)
+			return StorageObservation{}, fmt.Errorf("could not confirm OFF; recovery timer retained: %w", err)
 		}
 	}
 	for i := range scheduleState.Items {
@@ -162,5 +176,6 @@ func CancelRelaySchedule(id string) error {
 			scheduleState.Items[i].Status = "cancelled"
 		}
 	}
-	return persistSchedules()
+	err := persistSchedules()
+	return scheduleState.Storage, err
 }

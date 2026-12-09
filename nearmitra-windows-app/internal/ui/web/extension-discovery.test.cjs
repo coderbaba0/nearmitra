@@ -1,0 +1,19 @@
+﻿const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+function env(fetch){const nodes=new Map();function element(){return {textContent:'',value:'',checked:false,disabled:false,children:[],setAttribute(){},appendChild(e){this.children.push(e);},replaceChildren(){this.children=[];},focus(){this.focused=true;}};}const el=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)};const ctx=vm.createContext({fetch,document:{getElementById:el,createElement:element},Date,setTimeout:()=>1,clearTimeout(){}});vm.runInContext(fs.readFileSync(__dirname+'/extension-center.js','utf8'),ctx);return {ctx,el};}
+function candidate(id,name='Same name'){return {candidate_id:id,name,host:'192.168.1.6',port:id==='one'?43917:43918,instance_claim:'simulator.unverified-'+id,expires_at:new Date(Date.now()+15000).toISOString()};}
+test('status is passive; Find requires a selected interface and explicit POST',async()=>{
+ const calls=[],{ctx,el}=env(async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>({version:1,interfaces:[{ip:'192.168.1.2',name:'Ethernet'}],discovery:{interface_ip:'',candidates:[],reason:'Not started'}})};});
+ await vm.runInContext('loadExternalDiscovery()',ctx);assert.equal(calls.length,1);assert.equal(calls[0].options,undefined);await vm.runInContext('findNearbyExtensions()',ctx);assert.equal(calls.length,1);
+ el('externalDiscoveryInterface').value='192.168.1.2';await vm.runInContext('findNearbyExtensions()',ctx);assert.equal(calls.length,2);assert.equal(calls[1].url,'/api/extensions/nearby/find');assert.equal(calls[1].options.method,'POST');
+});
+test('same names remain distinct and all candidate strings render as text',()=>{
+ const {ctx,el}=env(()=>{throw Error('render must not network')});el('externalDiscoveryInterface').value='192.168.1.2';ctx.view={interface_ip:'192.168.1.2',reason:'Unverified',candidates:[candidate('one','<img src=x onerror=evil()>'),candidate('two','<img src=x onerror=evil()>')]};vm.runInContext('renderExternalCandidates(view)',ctx);
+ const rows=el('externalDiscoveryCandidates').children;assert.equal(rows.length,2);assert.match(rows[0].children[0].textContent,/<img/);assert.notEqual(rows[0].children[0].textContent,rows[1].children[0].textContent);assert.equal(rows[0].innerHTML,undefined);
+});
+test('selection changes only locator, clears prior bootstrap data and never pairs/reads',()=>{
+ const {ctx,el}=env(()=>{throw Error('selection must not network')});el('externalDiscoveryInterface').value='192.168.1.2';el('externalFingerprint').value='previous pin';el('externalPairingCode').value='secret';el('externalApproved').checked=true;ctx.view={interface_ip:'192.168.1.2',candidates:[candidate('one')]};vm.runInContext("renderExternalCandidates(view);selectExternalCandidate('one')",ctx);
+ assert.equal(el('externalHost').value,'192.168.1.6');assert.equal(el('externalPort').value,43917);assert.equal(el('externalFingerprint').value,'');assert.equal(el('externalPairingCode').value,'');assert.equal(el('externalApproved').checked,false);assert.equal(vm.runInContext('externalExtensionView',ctx),null);
+});
+test('expiry/interface changes do not grant access or alter saved readings',()=>{
+ const {ctx,el}=env(()=>{throw Error('expiry must not network')});el('externalDiscoveryInterface').value='192.168.1.2';ctx.saved={enabled:true,pairing:'paired',last_observation:{value:22.5}};ctx.view={interface_ip:'192.168.1.2',candidates:[{...candidate('one'),expires_at:'2000-01-01T00:00:00Z'}]};vm.runInContext('externalExtensionView=saved;renderExternalCandidates(view)',ctx);assert.equal(el('externalDiscoveryCandidates').children.length,0);vm.runInContext("selectExternalCandidate('one')",ctx);assert.equal(vm.runInContext('externalExtensionView.last_observation.value',ctx),22.5);assert.match(el('externalCandidateSelection').textContent,/Remove/);
+});

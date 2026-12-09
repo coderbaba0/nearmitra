@@ -75,6 +75,39 @@ func TestRecentBeaconNeedsNoTCPProbe(t *testing.T) {
 	})
 }
 
+func TestPresenceProbeCannotOverwriteANewerSelection(t *testing.T) {
+	for _, change := range []string{"alias", "port", "claimed ID"} {
+		t.Run(change, func(t *testing.T) {
+			ds := presenceDiscovery(t, peerProbeAfter+time.Second)
+			before := *ds.peers["pc"]
+			ds.refreshPeerPresence(time.Now(), func(selected models.Peer) (models.WireHeader, error) {
+				if selected.Port != before.Port {
+					t.Error("general presence probe changed the advertised route")
+				}
+				ds.mu.Lock()
+				current := ds.peers["pc"]
+				switch change {
+				case "alias":
+					current.InternetDeviceID = "newer-claimed-alias"
+				case "port":
+					current.Port = models.TransferPort + 1
+				case "claimed ID":
+					current.ID = "replacement-claim"
+				}
+				ds.mu.Unlock()
+				return models.WireHeader{Type: "hello", SenderID: selected.ID, InternetDeviceID: selected.InternetDeviceID}, nil
+			})
+			current := ds.peers["pc"]
+			if current.NearbyState == "reachable" || !current.LastSeen.Equal(before.LastSeen) || !current.SupportsDeliveryAck {
+				t.Fatal("an old presence result restored or rewrote a changed selection")
+			}
+			if change == "alias" && current.InternetDeviceID != "newer-claimed-alias" {
+				t.Fatal("old hello overwrote newer reported identity metadata")
+			}
+		})
+	}
+}
+
 func TestLegacyBeaconKeepsCloudIdentityLearnedFromHello(t *testing.T) {
 	ds := presenceDiscovery(t, time.Second)
 	packet, err := json.Marshal(models.WireHeader{Type: "discover", SenderID: "pc", Sender: "Office"})

@@ -3,7 +3,6 @@ package transfer
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -35,11 +34,13 @@ type TransferCallbacks struct {
 
 // TransferServer runs the inbound TCP server on port 43889.
 type TransferServer struct {
-	listener  net.Listener
-	callbacks TransferCallbacks
-	stopChan  chan struct{}
-	mu        sync.RWMutex
-	running   bool
+	listener    net.Listener
+	callbacks   TransferCallbacks
+	mu          sync.RWMutex
+	running     bool
+	run         *transferRun
+	connections map[net.Conn]*transferRun
+	limits      transferLimits
 }
 
 var (
@@ -50,9 +51,7 @@ var (
 // GetServer returns the singleton TransferServer.
 func GetServer() *TransferServer {
 	serverOnce.Do(func() {
-		serverInstance = &TransferServer{
-			stopChan: make(chan struct{}),
-		}
+		serverInstance = &TransferServer{}
 	})
 	return serverInstance
 }
@@ -64,85 +63,37 @@ func (ts *TransferServer) SetCallbacks(cb TransferCallbacks) {
 	ts.mu.Unlock()
 }
 
-// Start launches the TCP transfer socket listener.
-func (ts *TransferServer) Start() error {
-	ts.mu.Lock()
-	if ts.running {
-		ts.mu.Unlock()
-		return nil
-	}
-
-	listener, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", models.TransferPort))
-	if err != nil {
-		ts.mu.Unlock()
-		return err
-	}
-
-	ts.listener = listener
-	ts.running = true
-	ts.stopChan = make(chan struct{})
-	ts.mu.Unlock()
-
-	go ts.acceptLoop()
-	return nil
-}
-
-// Stop closes the server socket and terminates connections.
-func (ts *TransferServer) Stop() {
-	ts.mu.Lock()
-	defer ts.mu.Unlock()
-	if !ts.running {
-		return
-	}
-	ts.running = false
-	close(ts.stopChan)
-	if ts.listener != nil {
-		_ = ts.listener.Close()
-	}
-}
-
-func (ts *TransferServer) acceptLoop() {
-	for {
-		conn, err := ts.listener.Accept()
-		if err != nil {
-			select {
-			case <-ts.stopChan:
-				return
-			default:
-				time.Sleep(100 * time.Millisecond)
-				continue
-			}
-		}
-		go ts.handleConnection(conn)
-	}
-}
-
 func (ts *TransferServer) handleConnection(conn net.Conn) {
-	defer conn.Close()
-	reader := bufio.NewReader(conn)
+	ts.handleConnectionContext(context.Background(), conn)
+}
 
-	// Read line containing JSON header
-	line, err := reader.ReadBytes('\n')
-	if err != nil && len(line) == 0 {
+func (ts *TransferServer) handleConnectionContext(parent context.Context, conn net.Conn) {
+	defer conn.Close()
+	if parent.Err() != nil {
 		return
 	}
-	line = bytes.TrimSpace(line)
-	if len(line) == 0 {
-		data, readErr := io.ReadAll(reader)
-		if readErr == nil && len(data) > 0 {
-			line = bytes.TrimSpace(data)
-		} else {
-			return
-		}
+	limits := ts.ingressLimits()
+	_ = conn.SetReadDeadline(time.Now().Add(limits.headerTimeout))
+	transportReader := &transferReader{conn: conn}
+	reader := bufio.NewReader(transportReader)
+	line, err := readTransferHeaderLimit(reader, limits.headerBytes)
+	if err != nil || parent.Err() != nil {
+		return
 	}
+	_ = conn.SetReadDeadline(time.Time{})
+	_ = conn.SetWriteDeadline(time.Now().Add(limits.writeTimeout))
 
 	var header models.WireHeader
 	if err := json.Unmarshal(line, &header); err != nil {
-		log.Printf("[TransferServer] JSON Unmarshal error from %s: %v | Raw: %s", conn.RemoteAddr(), err, string(line))
+		log.Printf("[TransferServer] Invalid JSON header from %s (payload omitted)", conn.RemoteAddr())
+		return
+	}
+	if parent.Err() != nil {
 		return
 	}
 
-	log.Printf("[TransferServer] Incoming TCP packet from %s: type=%s, sender=%s", conn.RemoteAddr(), header.Type, header.Sender)
+	// Keep socket-derived route evidence; header fields are untrusted payloads.
+	log.Printf("[TransferServer] Incoming TCP packet from %s: operation=header_receive result=decoded", conn.RemoteAddr())
 
 	ts.mu.RLock()
 	cb := ts.callbacks
@@ -178,6 +129,9 @@ func (ts *TransferServer) handleConnection(conn net.Conn) {
 		network.GetDiscovery().SetPeerIdentity(senderID, header.InternetDeviceID, header.SupportsDeliveryAck)
 	}
 
+	if parent.Err() != nil {
+		return
+	}
 	switch header.Type {
 	case "hello":
 		// Respond with hello handshake to confirm presence & device identity
@@ -244,7 +198,15 @@ func (ts *TransferServer) handleConnection(conn net.Conn) {
 		}
 
 	case "file", "folder":
-		ts.writeDeliveryAck(conn, header, ts.receiveFileStream(reader, header, cb, senderID, senderName, peerIP))
+		transportReader.idle = limits.fileIdleTimeout
+		receiveErr := ts.receiveFileStreamContext(parent, reader, header, cb, senderID, senderName, peerIP)
+		if parent.Err() != nil {
+			return // A stopped run must not send a successful delivery ACK.
+		}
+		if receiveErr == nil {
+			log.Printf("[NearbyRoute] transport=tcp operation=file_receive local=%s remote=%s result=saved", conn.LocalAddr(), conn.RemoteAddr())
+		}
+		ts.writeDeliveryAck(conn, header, receiveErr)
 
 	case "ai_request", "ai_prompt", "ai_req", "ai_chat":
 		cfg := config.Get().GetConfig()
@@ -275,7 +237,7 @@ func (ts *TransferServer) handleConnection(conn net.Conn) {
 			cb.OnAIRequest(prompt, senderID, senderName, conn)
 			return
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		ctx, cancel := context.WithTimeout(parent, 5*time.Minute)
 		defer cancel()
 		encoder := json.NewEncoder(conn)
 		var outputMu sync.Mutex
@@ -376,6 +338,7 @@ func (ts *TransferServer) writeDeliveryAck(conn net.Conn, header models.WireHead
 	if !header.RequireAck {
 		return
 	}
+	_ = conn.SetWriteDeadline(time.Now().Add(ts.ingressLimits().writeTimeout))
 	reply := models.WireHeader{Type: "delivery_ack", MsgID: header.MsgID, Status: "delivered"}
 	if err != nil {
 		reply.Status = "failed"
@@ -385,6 +348,13 @@ func (ts *TransferServer) writeDeliveryAck(conn net.Conn, header models.WireHead
 }
 
 func (ts *TransferServer) receiveFileStream(reader *bufio.Reader, header models.WireHeader, cb TransferCallbacks, senderID, senderName, peerIP string) error {
+	return ts.receiveFileStreamContext(context.Background(), reader, header, cb, senderID, senderName, peerIP)
+}
+
+func (ts *TransferServer) receiveFileStreamContext(ctx context.Context, reader *bufio.Reader, header models.WireHeader, cb TransferCallbacks, senderID, senderName, peerIP string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	started := time.Now()
 	id := header.MsgID
 	if id == "" {
@@ -416,9 +386,16 @@ func (ts *TransferServer) receiveFileStream(reader *bufio.Reader, header models.
 			lastReport = time.Now()
 		}
 	}}
-	path, err := StoreReceivedFile(config.Get().GetConfig().SaveDirectory, header.Name, header.Folder || header.Type == "folder", tracked, header.Size)
+	var path string
+	err := ctx.Err()
+	if err == nil {
+		path, err = StoreReceivedFileContext(ctx, config.Get().GetConfig().SaveDirectory, header.Name, header.Folder || header.Type == "folder", tracked, header.Size)
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
 	if err != nil {
-		log.Printf("[TransferServer] Receive failed for %s: %v", header.Name, err)
+		log.Println("[TransferServer] operation=file_receive result=failed (details omitted)")
 		if cb.OnTransferProgress != nil {
 			progress.Active = false
 			progress.Error = err.Error()
@@ -434,6 +411,11 @@ func (ts *TransferServer) receiveFileStream(reader *bufio.Reader, header models.
 	}
 	err = cb.OnIncomingMessage(models.ChatMessage{ID: id, PeerID: senderID, PeerIP: peerIP, Sender: senderName,
 		Mine: false, At: time.Now(), Kind: kind, FileName: header.Name, FileSize: header.Size, FilePath: path, Status: "Delivered", ReplyToID: header.ReplyToID, ReplyToSender: header.ReplyToSender, ReplyToText: header.ReplyToText, IsForwarded: header.IsForwarded})
+	if err == nil {
+		// The callback may already have committed history. Cancellation cannot
+		// undo that work, but must not be projected as completed delivery.
+		err = ctx.Err()
+	}
 	progress.Active = false
 	if err == nil {
 		progress.Complete = true

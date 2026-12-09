@@ -1,5 +1,6 @@
 (function(root){
  'use strict';
+ const chat=typeof module!=='undefined'?require('./chat-routing.js'):root.NearMitraChat;
  function message(t){
   const total=Math.max(0,Number(t.BytesTotal)||0),bytes=Math.max(0,Number(t.BytesSent)||0);
   return {id:t.ID,peer_id:t.PeerID,peer_ip:t.PeerIP,sender:t.PeerName,mine:false,at:t.StartTime,kind:t.Kind || 'file',_liveTransfer:true,
@@ -8,12 +9,14 @@
     status:t.Error?'Failed':t.Complete?'Received':'Downloading',bytes,total,speed:Number(t.SpeedMBps)||0,eta:Number.isFinite(t.ETASeconds)?t.ETASeconds:-1,error:t.Error || ''}};
  }
  function project(messages,transfers){
-  const stored=new Map((messages || []).map(m=>[m.id,m]));
+  const stored=[...(messages || [])];
   for(const t of transfers || []){
-   if(t.Direction!=='download'||!t.ID||(!t.PeerID&&!t.PeerIP)||stored.has(t.ID))continue;
-   stored.set(t.ID,message(t));
+   if(t.Direction!=='download'||!t.ID||(!t.PeerID&&!t.PeerIP))continue;
+   const item=message(t);
+   if(stored.some(m=>m.id===item.id && chat.sameContext(m,item)))continue;
+   stored.push(item);
   }
-  return [...stored.values()];
+  return stored;
  }
  function detail(a,format){
   if(a.error)return 'Transfer failed: '+a.error;

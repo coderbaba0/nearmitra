@@ -1,0 +1,29 @@
+{
+  "kind": "nearmitra.replay.decision",
+  "schema_version": 1,
+  "experiment_schema_version": 1,
+  "mode": "replay",
+  "batch_id": "college-lab-001",
+  "evaluated_at_ms": 6000,
+  "status": "MATCH",
+  "reason": "Measured weight change is within the configured absolute batch tolerance.",
+  "camera_count": 3,
+  "expected_weight_kg": 12.75,
+  "measured_change_kg": 12.75,
+  "difference_kg": 0,
+  "tolerance_kg": 0.1,
+  "units": {
+    "weight": "kg",
+    "time": "ms"
+  },
+  "input_origin": "imported_file",
+  "source": {
+    "label": "College lab editable synthetic batch",
+    "verification_note": "Camera verified=true is a declaration by this experiment author, not independent NearMitra verification. Replace the labeled events and scale readings for your replay."
+  },
+  "verification": {
+    "camera_declared_verified": true,
+    "independently_verified_by_nearmitra": false,
+    "basis": "Input declaration only. Replay does not independently verify camera recognition or physical weight."
+  }
+}

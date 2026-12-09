@@ -10,6 +10,10 @@ import (
 )
 
 func TestSharedPermissionPolicy(t *testing.T) {
+	addressOnly := models.AIConfig{Enabled: true, ShareAI: true, AllowedPeers: []string{"192.0.2.3", "manual_192.0.2.3"}}
+	if ok, _ := SharedAccess(addressOnly, "new-phone", "192.0.2.3", "manual_192.0.2.3"); ok {
+		t.Fatal("IP permission transferred to a new occupant")
+	}
 	cfg := models.AIConfig{Enabled: true, ShareAI: true}
 	if ok, _ := SharedAccess(cfg, "phone"); ok {
 		t.Fatal("ungranted device allowed")
@@ -17,6 +21,10 @@ func TestSharedPermissionPolicy(t *testing.T) {
 	cfg.AllowedPeers = []string{"wan-phone"}
 	if ok, _ := SharedAccess(cfg, "lan-phone", "wan-phone", "192.0.2.3"); !ok {
 		t.Fatal("stable alias grant ignored")
+	}
+	cfg.RevokedPeers = []string{"192.0.2.3"}
+	if ok, _ := SharedAccess(cfg, "lan-phone", "wan-phone", "192.0.2.3"); ok {
+		t.Fatal("legacy address denial ignored")
 	}
 	cfg.RevokedPeers = []string{"lan-phone"}
 	if ok, _ := SharedAccess(cfg, "lan-phone", "wan-phone"); ok {

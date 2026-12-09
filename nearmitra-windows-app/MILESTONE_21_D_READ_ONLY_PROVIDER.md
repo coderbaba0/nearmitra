@@ -1,0 +1,17 @@
+# M21d — Portable read-only provider port
+
+2026-12-06. **PASS for source/automated acceptance.** P1 slice at unchanged `develop` HEAD `c2f026bf9148683ca50de7c4137145319ccef250`, preserving P0/M21a/b/c. No dependency, application build, hardware activation, commit or push.
+
+The existing authenticated `AdapterServer.ServeHTTP -> definition.Provider.Read(ctx)` path now consumes the portable `resource.ReadOnlyProvider` through its legacy `extensions.AdapterProvider` alias. Numeric/job output and function adapter are aliases too. Actual temperature and Windows local status-file providers implement that same interface. It accepts a context and no remote path/command/operation arguments; invoking the interface grants no authority. Existing manifest validation, scoped grant, TLS identity check, provider dispatch, file validation and cancellation behavior are unchanged. R09 provider-under-server-lock remains open.
+
+Owned files: new `internal/resource/provider.go`; three aliases in `internal/extensions/adapter.go`; new `internal/extensions/portable_provider_test.go`; add `context` to the explicit stdlib import guard in `internal/resource/extension_test.go`. M21a's earlier JobStatus alias in adapter.go remains.
+
+Focused command: `go test -count=1 ./internal/resource ./internal/extensions ./internal/agentconnections -run '^(TestPortableProvider|TestPortableResource|TestSavedObservation|TestCloneObservation|TestSnapshot|TestSavedJobContext|TestJob|TestTypedObservation|TestExternal|TestDifferentInstance|TestReusingAnIdentity|TestApprovedRead)' -v` — **PASS**, 27 top-level tests / 25 subcases; resource 0.561s, extensions 1.776s, Agent 0.726s. Uses only fake temperature and a generated local test file. Valid numeric zero, typed source timestamp, cancelled context, M19 identity/replacement/revoke/approved-read lifecycle, no read on metadata, saved zero-provider queries and JSON goldens pass.
+
+Full affected package command: `go test -p 1 -count=1 ./internal/resource ./internal/extensions ./internal/adapterhost ./internal/ui ./internal/capabilities ./internal/agentconnections ./cmd/nearmitra-mcp ./cmd/nearmitra-lab-adapter ./cmd/nearmitra-simulator` — **PASS**, exit 0 / 13.813s. Actual stdio initialize/list/call and all four complete MCP schemas pass. Whole repository Go gate before this port-only extraction passed in M21c (51.291s); latest unchanged JS 312 PASS and Flutter 136 PASS. Offline installed Go 1.27.0/windows/amd64 and isolated test settings.
+
+Resource production imports: **context, encoding/json, time** only. Linux amd64/CGO-disabled `go test -c` of this package passed; no Linux execution or application build. `git diff --check` passed. MCP schema golden SHA256 remains B598EB1E3CDC0242CDACE0F756B1294781299CDD53B63DD26F3DCC4CA2C5068E. Native/deployed/hardware checks NOT RUN; race/full-vet debt unchanged.
+
+Self-review confirmed no handler, grant, factory, validation, lock or transport changes. This is an actual provider contract, not a new registry/runtime or public SDK. P1 remains incomplete: source/receipt freshness, orchestration, real resource-selection namespace and native audio provider boundary remain.
+
+Rollback only these three aliases, provider contract/import-guard addition and its conformance test together; restore the prior interface/value/function adapter declarations. Preserve M21a/b/c and all P0 work, especially mixed adapter.go. No durable state or wire migration. No rollback applied.

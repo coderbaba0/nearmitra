@@ -11,13 +11,22 @@ import (
 	"time"
 
 	"nearmitra-windows-app/internal/config"
+	"nearmitra-windows-app/internal/credentials"
+	"nearmitra-windows-app/internal/models"
 )
 
 // StreamSharedResponse uses only the owner's configured engine and never changes My AI state.
 func (s *AIService) StreamSharedResponse(ctx context.Context, prompt string, emit func(string) error) error {
 	cfg := config.Get().GetConfig().AIConfig
+	return s.streamSharedConfigured(ctx, prompt, emit, cfg)
+}
+
+func (s *AIService) streamSharedConfigured(ctx context.Context, prompt string, emit func(string) error, cfg models.AIConfig) error {
 	if !cfg.Enabled {
 		return fmt.Errorf("AI is disabled on this desktop")
+	}
+	if cfg.CredentialUnavailable {
+		return credentials.ErrUnavailable
 	}
 	if strings.TrimSpace(prompt) == "" {
 		return fmt.Errorf("Prompt is empty")

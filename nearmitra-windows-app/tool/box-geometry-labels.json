@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "method": "Manual boxes marked from decoded original frames, before executing geometry candidate. Bounds are approximate, IoU 0.3 is only a coarse probe.",
+  "clips": [
+    {
+      "file": "CCTV_Rec_20261205_142141.webm",
+      "sha256": "0ebe8b84fe49c07bbfb27db42a6758f12aff381a0f4964b47730c9985e86e031",
+      "region": [
+        0,
+        0,
+        0.65,
+        1
+      ],
+      "samples": [
+        {
+          "time": 0,
+          "target_bbox": [
+            0.11,
+            0.36,
+            0.68,
+            0.4
+          ],
+          "observation": "Front-facing round translucent container, partially overlapped by hand."
+        },
+        {
+          "time": 0.8,
+          "target_bbox": [
+            0.11,
+            0.4,
+            0.67,
+            0.39
+          ],
+          "observation": "Round translucent container with hand covering lower-right rim."
+        }
+      ]
+    },
+    {
+      "file": "CCTV_Rec_20261205_141411.webm",
+      "sha256": "b589e53c0cb0641ae71e6874f6ee0d263f55e630dc742e2bf1f9db0535045cbd",
+      "region": [
+        0,
+        0,
+        0.65,
+        1
+      ],
+      "samples": [
+        {
+          "time": 0,
+          "target_bbox": [
+            0,
+            0.34,
+            0.84,
+            0.28
+          ],
+          "observation": "Same round container seen from side, clipped at left and heavily hand-overlapped."
+        }
+      ]
+    },
+    {
+      "file": "CCTV_Rec_20261205_140210.webm",
+      "sha256": "64326e9f93742cb13ccb09a271c80894a20c2b16709a83ad7d61c69a7b7c27cb",
+      "region": [
+        0,
+        0,
+        0.65,
+        1
+      ],
+      "samples": [
+        {
+          "time": 0,
+          "target_bbox": null,
+          "observation": "No target in counting lane; laptop and keys are background objects."
+        },
+        {
+          "time": 0.8,
+          "target_bbox": null,
+          "observation": "No target in counting lane."
+        },
+        {
+          "time": 1.6,
+          "target_bbox": null,
+          "observation": "No target in counting lane."
+        }
+      ]
+    }
+  ]
+}

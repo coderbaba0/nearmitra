@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="local-session.js"></script>
   <title>NearMitra - Local AI & High-Speed P2P Mesh</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="style.css">
@@ -11,6 +12,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="dark-theme">
+
+  <!-- Incoming PC capture requires one backend-owned authorization decision. -->
+  <div class="modal-overlay" id="incomingMediaDialog" role="dialog" aria-modal="true" aria-labelledby="incomingMediaTitle" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header"><h3 class="modal-title" id="incomingMediaTitle">Incoming camera / microphone request</h3><button class="modal-close-btn" id="incomingMediaCancel" aria-label="Cancel incoming media request">&times;</button></div>
+      <div class="modal-body"><p id="incomingMediaSummary" class="modal-desc" style="white-space:pre-wrap;overflow-wrap:anywhere;"></p></div>
+      <div class="modal-footer"><button class="btn btn-secondary" id="incomingMediaDeny">Deny</button><button class="btn btn-primary" id="incomingMediaAllow">Allow once</button></div>
+    </div>
+  </div>
+  <div id="incomingMediaSession" class="wireless-audio-consent" role="status" aria-live="polite" style="display:none;position:fixed;bottom:24px;right:24px;max-width:360px;z-index:900;">
+    <p id="incomingMediaStatus"></p><button class="btn btn-danger" id="incomingMediaStop">Stop incoming media</button>
+  </div>
 
   <!-- ══════════════ INCOMING CALL RINGING OVERLAY ══════════════ -->
   <div id="incomingCallOverlay" style="display:none;" class="incoming-call-overlay">
@@ -48,6 +61,8 @@
         <span class="menu-item" onclick="switchTab('voice')">Voice</span>
         <span class="menu-item" onclick="switchTab('ai')">AI Hub</span>
         <span class="menu-item" onclick="switchTab('iot')">IoT</span>
+        <button class="menu-item" onclick="switchTab('extensions')" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;" title="Extension Center">Extensions</button>
+        <button class="menu-item" onclick="switchTab('agents')" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;" title="Agent Connections">Agents</button>
       </nav>
     </div>
 
@@ -165,6 +180,10 @@
           </div>
         </button>
 
+        <button class="activity-btn" data-tab="extensions" title="Extension Center" aria-label="Extension Center">
+          <div class="activity-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 17h7m-3.5-3.5v7"/></svg></div>
+        </button>
+        <button class="activity-btn" data-tab="agents" title="Agent Connections" aria-label="Agent Connections"><div class="activity-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M12 2v4M8 11h1m6 0h1m-8 5h8"/></svg></div></button>
         <button class="activity-btn" data-tab="recents" title="Recents & Storage" aria-label="Recents & Storage">
           <div class="activity-icon-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6m3-4v5l3 2"/></svg>
@@ -203,9 +222,9 @@
             <span>Nearby</span>
             <span class="mode-badge" id="modeNearbyBadge">0</span>
           </button>
-          <button class="mode-tab-btn" id="btnModeP2P" onclick="setConnectionMode('p2p')" title="P2P Mesh Peers">
+          <button class="mode-tab-btn" id="btnModeP2P" onclick="setConnectionMode('p2p')" title="NearMitra app peers; transport route is not inferred from discovery">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><circle cx="12" cy="20" r="1.5" fill="currentColor"/></svg>
-            <span>P2P</span>
+            <span>App peers</span>
             <span class="mode-badge" id="modeP2PBadge">0</span>
           </button>
           <button class="mode-tab-btn" id="btnModeWAN" onclick="setConnectionMode('wan')" title="Internet / WAN Gateway">
@@ -254,7 +273,7 @@
         </div>
         <div class="alert-text-block">
           <span class="alert-headline" id="heroAlertTitle">NearMitra Local Network</span>
-          <span class="alert-subline" id="heroAlertSubtitle">50+ MB/s Socket • AES-256 Encrypted • Zero-Data Mesh</span>
+          <span class="alert-subline" id="heroAlertSubtitle">Nearby TCP • Discovery is separate from reachability and transfer delivery</span>
         </div>
         <button class="btn btn-sm btn-primary" onclick="openManualPairModal()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -477,7 +496,7 @@
             </button>
             <div>
               <h2 class="pane-title">CCTV Surveillance & Remote Vision</h2>
-              <p class="pane-subtitle">Host Camera • Remote Peer Monitor • OpenCV Diagnostics • MP4 REC</p>
+              <p class="pane-subtitle">Host Camera • Remote Peer Monitor • SIMULATED demo analytics • REC</p>
             </div>
           </div>
           <div class="pane-actions-group">
@@ -544,6 +563,7 @@
           
           <!-- Real-Time OpenCV & Computer Vision Render Canvas Overlay -->
           <canvas id="cctvProcessedCanvas" class="cctv-video-render" style="display:none; z-index:2; pointer-events:none;"></canvas>
+          <canvas id="boxPilotOverlay" class="cctv-video-render" style="display:none; z-index:4; pointer-events:none;"></canvas>
 
           
           <!-- Click/Pointer Capture Layer for Interactive Object Tagging -->
@@ -632,7 +652,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="hud-live-dot active"></span>
-                <span style="font-size:11.5px; font-weight:800; color:#38BDF8; letter-spacing:0.8px; font-family:'Consolas',monospace;">REAL-TIME TELEMETRY MEASUREMENT SCOPE</span>
+                <span style="font-size:11.5px; font-weight:800; color:#38BDF8; letter-spacing:0.8px; font-family:'Consolas',monospace;">SIMULATED demo scope (not measurements)</span>
               </div>
               <button onclick="toggleCctvGraphHud()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px; padding:0 4px;" title="Hide Scope">&times;</button>
             </div>
@@ -648,13 +668,13 @@
             <!-- Live Measurement HUD Bar -->
             <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:8px; font-family:monospace; font-size:10.5px;">
               <div style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:4px; padding:4px 8px; color:#FCA5A5;">
-                Motion Delta: <strong id="scopeMotionVal">14.2%</strong>
+                Demo Motion: <strong id="scopeMotionVal">SIMULATED</strong>
               </div>
               <div style="background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.3); border-radius:4px; padding:4px 8px; color:#67E8F9;">
-                Active Targets: <strong id="scopeObjectsVal">2 Targets</strong>
+                Demo Targets: <strong id="scopeObjectsVal">SIMULATED</strong>
               </div>
               <div style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); border-radius:4px; padding:4px 8px; color:#86EFAC;">
-                Vigor Index: <strong id="scopeSensorVal">36.8°C</strong>
+                Demo Index: <strong id="scopeSensorVal">SIMULATED</strong>
               </div>
             </div>
 
@@ -703,7 +723,7 @@
 
           <!-- Diagnostic Banner at bottom of viewport -->
           <div class="cctv-diagnostic-banner" id="cctvDiagBanner" style="z-index: 5;">
-            <span id="cctvVisionStatsText">OpenCV Vision Engine: Active • Frame Loop: ~32 FPS • Low-Latency Direct Pipeline</span>
+            <span id="cctvVisionStatsText">SIMULATED demo annotations (not measurements) • Video preview is separate</span>
           </div>
 
           <!-- Host Quick Floating Lens/Flash Toolbar (Visible when local host is streaming) -->
@@ -797,6 +817,36 @@
             </button>
           </div>
 
+          <section class="hw-card" aria-labelledby="boxPilotTitle">
+            <h3 id="boxPilotTitle">Box counting pilot</h3>
+            <p>Fixed camera, steady lighting, contrasting empty background, one separated box at a time. Keep the box, hand and shadow together below one third of the frame. Current counts are unverified foreground crossings: box/hand/shadow recognition is not validated. Do not use them as verified inventory totals.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <label for="boxPilotDirection">Count direction</label>
+              <select id="boxPilotDirection" class="form-select" onchange="boxPilot.preview()">
+                <option value="right">Left → right</option><option value="left">Right → left</option>
+                <option value="down">Top → bottom</option><option value="up">Bottom → top</option>
+              </select>
+              <label for="boxPilotLine">Line position (% of lane)</label>
+              <input id="boxPilotLine" type="range" min="10" max="90" value="50" oninput="document.getElementById('boxPilotLineValue').textContent=this.value+'%';boxPilot.preview()">
+              <output id="boxPilotLineValue" for="boxPilotLine">50%</output>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span>Counting lane (% of frame; blue outline). Keep hands and shadows outside:</span>
+              <label for="boxPilotLaneLeft">Left</label><input id="boxPilotLaneLeft" type="number" min="0" max="90" value="0" style="width:65px" onchange="boxPilot.preview()">
+              <label for="boxPilotLaneTop">Top</label><input id="boxPilotLaneTop" type="number" min="0" max="90" value="0" style="width:65px" onchange="boxPilot.preview()">
+              <label for="boxPilotLaneRight">Right</label><input id="boxPilotLaneRight" type="number" min="10" max="100" value="100" style="width:65px" onchange="boxPilot.preview()">
+              <label for="boxPilotLaneBottom">Bottom</label><input id="boxPilotLaneBottom" type="number" min="10" max="100" value="100" style="width:65px" onchange="boxPilot.preview()">
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary" onclick="boxPilot.calibrate()">Set empty background</button>
+              <button id="boxPilotStart" class="btn btn-primary" onclick="boxPilot.start()">Start counting</button>
+              <button id="boxPilotStop" class="btn btn-secondary" onclick="boxPilot.stop()" disabled>Stop counting</button>
+              <button class="btn btn-secondary" onclick="boxPilot.reset()">Reset for new run</button>
+            </div>
+            <p id="boxPilotStatus" role="status" aria-live="polite" style="overflow-wrap:anywhere;">Waiting • Count 0 • Connect the selected camera, clear the lane, then set its empty background.</p>
+            <details><summary>Numeric counting diagnostics</summary><pre id="boxPilotDiagnostics" style="white-space:pre-wrap;">No analyzed frame yet.</pre></details>
+          </section>
+
           <!-- Remote Hardware Control Triggers (Active when connected to peer) -->
           <div class="remote-hw-triggers-card" id="remoteHwTriggersBox" style="display:none;">
             <span style="font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Remote Hardware Controls</span>
@@ -870,17 +920,17 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--primary-emerald);"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
-              <strong style="font-size:13px; color:var(--text-title);">Live OpenCV Detection Stream & Condition JSON Recording</strong>
-              <span class="badge badge-emerald" id="cctvLiveEventsBadge">Live Stream Active</span>
+              <strong style="font-size:13px; color:var(--text-title);">SIMULATED demo annotation JSON (not measured detections)</strong>
+              <span class="badge badge-emerald" id="cctvLiveEventsBadge">SIMULATED analytics</span>
               <span class="badge badge-purple" id="cctvRecordCountBadge" style="display:none;">REC: 0 Events</span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-sm btn-primary" id="btnToggleRecordJson" onclick="toggleConditionJsonRecording()" style="background:#EF4444; border-color:#DC2626;">
                 <span id="recordJsonBtnText">🔴 Start Condition Recording</span>
               </button>
-              <button class="btn btn-sm btn-secondary" onclick="downloadVisionJsonLog()" title="Export JSON dataset for Vector DB">
+              <button class="btn btn-sm btn-secondary" onclick="downloadVisionJsonLog()" title="Export SIMULATED demo annotations; no verified Vector DB readiness">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                <span>Export JSON Log</span>
+                <span>Export demo JSON</span>
               </button>
               <button class="btn btn-sm btn-secondary" onclick="exportConditionLedgerCsv()" title="Export CSV Table">
                 <span>Export CSV Report</span>
@@ -899,7 +949,7 @@
 
           <!-- Live Event Cards Container -->
           <div id="cctvJsonEventLog" style="background:#090d16; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; font-family:'Consolas','Fira Code',monospace; font-size:11.5px; color:#38BDF8; max-height:180px; overflow-y:auto; line-height:1.45;">
-            <div style="color:var(--text-muted);">// Initializing OpenCV Object Detection Stream... Ready for video feed.</div>
+            <div style="color:var(--text-muted);">// SIMULATED demo annotations only. Not camera measurements or verified detections.</div>
           </div>
         </div>
 
@@ -1068,6 +1118,8 @@
             <button class="btn btn-secondary btn-sm" onclick="loadWirelessOutputs()">Refresh outputs</button>
           </label>
           <p id="nativeAudioDeviceStatus" class="wireless-audio-guide" role="status">Select the Windows output used by Chrome or your music player.</p>
+          <label class="wireless-capture-scope"><input id="audioActivityWorkflowEnabled" type="checkbox" onchange="setAudioActivityWorkflow(this.checked)"> On audio activity, check local Ollama metadata</label>
+          <p id="audioActivityWorkflowStatus" class="wireless-audio-note" role="status">OFF — no automatic readiness checks. This control resets to OFF when NearMitra restarts.</p>
           <p id="nativeAudioOutputHelp" class="wireless-audio-note" hidden>No speakers connected? A virtual playback output is needed for desktop audio. <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener noreferrer">Official VB-CABLE setup</a>. After installing an output, select it in Windows Sound settings and refresh this list.</p>
           <p class="wireless-audio-note">All PC apps captures the selected Windows playback device directly. Chrome and your player must use that output in Windows Sound settings. No screen picker or camera is used. Tab mode captures a tab from this app’s browser.</p>
           <p id="wirelessAudioSignal" class="wireless-audio-guide" role="status" aria-live="polite"></p>
@@ -1603,8 +1655,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                 <span>Test Live Connection</span>
               </button>
+              <button id="checkLocalOllamaButton" class="btn btn-secondary" onclick="checkLocalOllama()">Check local Ollama</button>
               <span id="aiSaveMsg" style="font-size:12px; align-self:center; font-weight:500;"></span>
             </div>
+            <p id="localOllamaObservation" role="status" style="font-size:12px; margin-top:10px;">Local Ollama availability has not been checked. The check uses saved My AI settings.</p>
           </div>
         </div>
 
@@ -1667,6 +1721,87 @@
       </section>
 
       <!-- TAB PANE 5: IOT & WINDOWS HARDWARE VIRTUALIZATION HUB -->
+      <section id="tab-agents" class="tab-pane">
+        <section id="agentConnectionsRoot" class="hw-card workspace" aria-labelledby="agentConnectionsTitle">
+          <h3 id="agentConnectionsTitle">Agent Connections</h3><p class="pane-subtitle">Connect a local MCP client or ask the read-only NearMitra Agent about saved resources.</p>
+          <article class="workspace-card"><h4>External agent setup</h4><p>NearMitra shows setup only; you apply client configuration yourself.</p>
+            <div class="workspace-toolbar"><div class="workspace-field"><label for="agentClient">Client</label><select id="agentClient" class="form-select" onchange="updateAgentSetup()"><option value="codex">Codex CLI</option><option value="gemini">Gemini CLI</option><option value="generic">Generic local MCP client / custom agent</option></select></div>
+            <div class="workspace-field"><label for="agentMCPPath">Actual NearMitra-MCP.exe path</label><input id="agentMCPPath" class="form-control" type="text" oninput="updateAgentSetup()"></div><button class="btn btn-secondary" onclick="pickAgentMCP()">Browse executable</button></div>
+            <p class="workspace-note">Test launches only the selected local NearMitra-MCP.exe. Select your own trusted build. Desktop data requires the app running as the same Windows user.</p>
+            <div class="workspace-toolbar"><button class="btn btn-secondary" onclick="copyAgentSetup()">Copy setup</button><button id="agentMCPTest" class="btn btn-primary" onclick="testLocalAgentMCP()">Test local MCP</button></div>
+            <pre id="agentSetup" tabindex="0">Select an MCP executable.</pre><p id="agentMCPStatus" role="status" aria-live="polite">Actual client verification: NOT RUN.</p><pre id="agentMCPChecks"></pre>
+          </article>
+          <article class="workspace-card" style="margin-top:20px;"><h4>NearMitra Agent · Read-only</h4><p id="agentModel">My AI selection not loaded.</p><button class="btn btn-secondary" onclick="switchTab('ai')">Open My AI</button>
+            <p>Uses the same saved desktop Workspace as MCP. It cannot read sensors, request phone approval, start capture, execute commands or control hardware.</p>
+            <fieldset><legend>Context to include</legend><label><input id="agentIncludeExtensions" type="checkbox" checked onchange="refreshAgentContext()"> Enabled extensions and their saved readings</label><br><label><input id="agentIncludeReadings" type="checkbox" onchange="refreshAgentContext()"> Saved phone battery and scale observations</label><br><label><input id="agentIncludeAudio" type="checkbox" onchange="refreshAgentContext()"> PC audio session status (no audio)</label></fieldset>
+            <button class="btn btn-secondary" onclick="refreshAgentContext()">Refresh saved context</button><p id="agentDisclosure" class="workspace-note"></p>
+            <label id="agentCloudConsentRow" hidden><input id="agentCloudConsent" type="checkbox"> Send my question and the selected context to this remote provider.</label>
+            <fieldset><legend>Fresh reported Job Status (optional)</legend>
+              <label for="agentJobExtension">Paired extension</label><select id="agentJobExtension" class="form-control"><option value="">No paired Lab Job Status extension</option></select>
+              <button id="agentJobPrepare" class="btn btn-secondary" onclick="prepareAgentJobRead()">Request fresh Job Status</button>
+              <p>Saved-status questions below never read the adapter. A fresh read requires separate approval and sends no context to a model.</p>
+              <div id="agentJobConfirmation" hidden><p id="agentJobApprovalSummary" class="workspace-review"></p><button id="agentJobApprove" class="btn btn-primary" onclick="executeAgentJobRead()">Approve one read</button> <button id="agentJobCancel" class="btn btn-secondary" onclick="cancelAgentJobRead()">Cancel</button></div>
+              <p id="agentJobStatus" role="status" aria-live="polite">No fresh read requested.</p><p id="agentJobAnswer" class="workspace-review"></p>
+            </fieldset>
+            <label for="agentQuestion">Question about these saved observations</label><textarea id="agentQuestion" class="form-control" rows="3" maxlength="2000" placeholder="What simulated readings are available?"></textarea>
+            <button id="agentAsk" class="btn btn-primary" onclick="askNearMitraAgent()">Ask NearMitra Agent</button><p id="agentAskStatus" role="status" aria-live="polite">No question sent.</p><p id="agentAnswer" class="workspace-review">No answer yet.</p>
+            <details open class="workspace-details"><summary>Selected context and reading sources · SIMULATED means generated data</summary><pre id="agentContext">No context loaded.</pre></details>
+            <p class="workspace-note">My AI credentials, private URLs, peer names/IPs, raw media and unrelated chat/history are excluded from context. Each question is independent; no agent conversation is saved.</p>
+          </article>
+        </section>
+      </section>
+      <section id="tab-extensions" class="tab-pane">
+        <section id="extensionCenterRoot" class="hw-card workspace" aria-labelledby="extensionCenterTitle">
+          <h3 id="extensionCenterTitle">Extension Center</h3>
+          <p class="pane-subtitle">Bundled Windows extensions. Enabling an extension is separate from connecting to its resource.</p>
+          <p class="workspace-note">Bundled extensions and one authenticated external temperature simulator adapter. No remote installation, marketplace or arbitrary code loading.</p>
+          <p id="extensionCenterStatus" role="status" aria-live="polite">Open this view to load the bundled catalog.</p>
+          <article class="workspace-card" aria-labelledby="extensionName">
+            <p class="workspace-eyebrow">Bundled simulator · SIMULATED DATA ONLY</p>
+            <h4 id="extensionName">Sample Device Simulator</h4>
+            <p id="extensionInstallState">Installed · Enabled preference not loaded</p>
+            <p id="extensionCapability">Read-only simulated temperature</p>
+            <p id="extensionPermissions">Requested access: read generated sensor values. No camera, microphone or network device access.</p>
+            <div class="workspace-toolbar"><button id="extensionToggle" class="btn btn-primary" onclick="toggleBundledExtension()" disabled>Enable</button>
+            <button class="btn btn-secondary" onclick="loadExtensionCenter()">Refresh status</button></div>
+            <details id="extensionDetails" class="workspace-details" open><summary>Extension details and connection test</summary>
+              <p id="extensionManifestInfo"></p>
+              <p id="extensionIdentity"></p>
+              <p id="extensionConnection">Connection unknown · Sensor availability unknown</p>
+              <p id="extensionLastCheck">No check requested.</p>
+              <div class="workspace-toolbar"><div class="workspace-field"><label for="extensionSimulatorMode">Simulator test case</label>
+                <select id="extensionSimulatorMode" class="form-select" onchange="changeExtensionSimulatorMode(this.value)"><option value="online">Online · successful simulated read</option><option value="offline">Offline · no device response</option><option value="read_error">Read error · connected, sensor read fails</option></select>
+              </div><button id="extensionTest" class="btn btn-secondary" onclick="testExtensionConnection()" disabled>Test Connection</button></div>
+              <p id="extensionActionStatus" role="status" aria-live="polite">Enable first, then explicitly test the simulated sensor.</p>
+              <div class="workspace-result"><h4>Simulated sensor observation</h4><p id="extensionObservation">No simulated value observed.</p></div>
+              <p class="workspace-note">Values are generated in this Windows process, not measured by physical hardware. The test case resets to online after restart; only the enabled preference is saved.</p>
+            </details>
+          </article>
+          <article class="workspace-result" id="externalExtensionRoot" aria-labelledby="externalExtensionTitle">
+            <h4 id="externalExtensionTitle">Connect external extension</h4>
+            <p>Temperature simulator or Lab Job Status software adapter. Pair using the identity fingerprint and one-time secret copied from its trusted console. Nearby discovery is not authentication.</p>
+            <details id="externalDiscoveryPanel" open><summary>Find nearby extensions (optional)</summary>
+              <p>Listen on one selected LAN interface for 8 seconds. Candidates are unverified announcements, separate from paired extensions and phone/PC peers.</p>
+              <div class="workspace-toolbar"><div class="workspace-field"><label for="externalDiscoveryInterface">LAN interface</label><select id="externalDiscoveryInterface" class="form-select" onchange="renderExternalCandidates(externalDiscoveryView)"><option value="">Choose a LAN interface</option></select></div><button id="externalDiscoveryFind" class="btn btn-secondary" onclick="findNearbyExtensions()" disabled>Find nearby extensions</button></div>
+              <p id="externalDiscoveryStatus" role="status" aria-live="polite">Not started. Manual host/port setup works without discovery.</p>
+              <div id="externalDiscoveryCandidates" role="list" aria-label="Unverified nearby extension candidates"></div>
+              <p id="externalCandidateSelection" role="status">Choosing a candidate fills only host/port. Verify its fingerprint and enter its secret below; no automatic pairing or read.</p>
+            </details>
+            <h5>Manual host/port and authenticated pairing</h5>
+            <label for="externalOperation">Approve one read-only capability</label><select id="externalOperation" class="form-select"><option value="simulator.external.temperature.read">SIMULATED temperature (sensor.read)</option><option value="software.lab-job.status.read">Lab Job Status (software.status.read)</option></select>
+            <div class="workspace-toolbar">
+              <div class="workspace-field"><label for="externalHost">Host (LAN or loopback IPv4)</label><input id="externalHost" class="form-input" value="127.0.0.1" autocomplete="off"></div>
+              <div class="workspace-field"><label for="externalPort">Port</label><input id="externalPort" class="form-input" type="number" min="1024" max="65535" value="43917"></div>
+            </div>
+            <label for="externalFingerprint">Verified identity fingerprint (SHA-256, 64 hex characters)</label><input id="externalFingerprint" class="form-input" maxlength="64" autocomplete="off" spellcheck="false">
+            <label for="externalPairingCode">One-time pairing secret (trusted console only)</label><input id="externalPairingCode" class="form-input" type="password" maxlength="64" autocomplete="off">
+            <label class="external-approval"><input id="externalApproved" type="checkbox"> I verified this fingerprint through the adapter owner's trusted console and approve only the selected read-only capability.</label>
+            <div class="workspace-toolbar"><button id="externalPair" class="btn btn-primary" onclick="pairExternalExtension()">Pair external extension</button><button id="externalTest" class="btn btn-secondary" onclick="externalExtensionAction('test')" disabled>Test Connection</button><button id="externalRead" class="btn btn-primary" onclick="externalExtensionAction('read')" disabled>Read simulated temperature</button><button id="externalRemove" class="btn btn-secondary" onclick="externalExtensionAction('remove')" disabled>Remove access</button></div>
+            <p id="externalPairingStatus" role="status">Unpaired. Network reads disabled.</p><p id="externalConnectionStatus"></p><p id="externalLatestAttempt" role="status" aria-live="polite"></p><p id="externalObservation">No external observation.</p><p id="externalActionStatus" role="status" aria-live="polite"></p>
+            <p class="workspace-note">Test Connection checks identity and manifest only. Read is explicit. MCP and Agent consume the saved observation; they never contact this simulator. Offline status is established on a failed explicit check; values expire after one minute. Removing access cancels pending reads.</p>
+          </article>
+        </section>
+      </section>
       <section id="tab-iot" class="tab-pane">
         <div class="pane-action-bar">
           <div style="display:flex; align-items:center; gap:12px;">
@@ -1683,6 +1818,79 @@
             <span>Scan Windows Hardware</span>
           </button>
         </div>
+
+        <section id="resourceWorkspaceRoot" class="hw-card workspace" aria-labelledby="resourceWorkspaceTitle">
+          <h3 id="resourceWorkspaceTitle">Resource Workspace</h3>
+          <p class="pane-subtitle">Check real devices, or explore experiments safely in the Replay Lab.</p>
+          <nav class="workspace-tabs" aria-label="Resource Workspace views">
+            <button id="workspaceLiveTab" class="btn btn-secondary" aria-pressed="true" aria-controls="workspaceLivePanel" onclick="showWorkspaceView('live')">Live Resources</button>
+            <button id="workspaceReplayTab" class="btn btn-secondary" aria-pressed="false" aria-controls="workspaceReplayPanel" onclick="showWorkspaceView('replay')">Replay Lab</button>
+          </nav>
+          <div id="workspaceLivePanel">
+          <div class="workspace-toolbar">
+            <div class="workspace-field">
+            <label for="resourceWorkspacePeer">Nearby phone</label>
+            <select id="resourceWorkspacePeer" class="form-select" onchange="selectResourceWorkspacePeer(this.value)"><option value="">Select a discovered peer</option></select>
+            </div>
+            <button id="resourceWorkspaceCheck" class="btn btn-primary" onclick="checkResourceDevices()" disabled>Check devices</button>
+          </div>
+          <p class="workspace-note">Check devices asks the phone owner to approve the existing sensor snapshot. Battery/location may be offered; this view keeps only battery. Local Ollama metadata is checked separately.</p>
+          <div class="workspace-cards">
+          <article class="workspace-card"><p class="workspace-eyebrow">This PC · Windows-owned</p><h4>Local resources</h4>
+          <p id="resourceWorkspaceAudio">Windows — system audio: no observation yet.</p>
+          <p id="resourceWorkspaceOllama">Windows — local Ollama: not checked.</p>
+          <p id="resourceWorkspacePCObserved" class="workspace-note">No local model observation yet.</p>
+          <p class="workspace-note">Audio status comes from the desktop capture session. Model metadata does not prove successful inference.</p></article>
+          <article class="workspace-card"><p class="workspace-eyebrow">Selected phone · Owner-approved snapshot</p><h4>Phone battery</h4>
+          <p id="resourceWorkspacePeerStatus" role="status">Select a Nearby phone. App identities are not cryptographic proof of identity.</p>
+          <p id="resourceWorkspaceBattery">Phone — battery: no observation yet.</p>
+          <p id="resourceWorkspaceStatus" role="status" aria-live="polite">No check requested.</p>
+          <button id="resourceWorkspacePhoneAction" class="btn btn-secondary" onclick="workspacePhoneAction()">Select a phone</button></article>
+          <article class="workspace-card"><p class="workspace-eyebrow">Configured gateway · Windows receives the result</p><h4>Weighing scale</h4>
+          <button id="resourceWorkspaceScaleRead" class="btn btn-secondary" onclick="readResourceScale()" disabled>Read scale</button>
+          <p id="resourceWorkspaceScale" role="status" aria-live="polite">Gateway scale: configuration not observed yet. Read only; measurement time and stability unknown.</p>
+          <button class="btn btn-secondary" onclick="openWorkspaceScaleSettings()">Open scale settings</button>
+          <p class="workspace-note">A read never issues tare. Stability and measurement time are unknown.</p></article>
+          </div>
+          <section class="workspace-card"><h4>Enabled extension resources</h4><p id="resourceWorkspaceExtensions">No enabled extension resources observed.</p><button class="btn btn-secondary" onclick="switchTab('extensions')">Open Extension Center</button></section>
+          <details class="workspace-details"><summary>Device-check technical details</summary><pre id="resourceWorkspaceResult">No check yet.</pre></details>
+          </div>
+          <div id="workspaceReplayPanel" hidden>
+          <details id="batchReplayLab" class="workspace-replay" open>
+            <summary><strong>Replay mode — Camera + Scale Lab</strong></summary>
+            <p class="workspace-note">REPLAY ONLY · No phone, scale or Ollama needed. Live readings stay separate. File verification is a declaration, not independent NearMitra verification.</p>
+            <div class="workspace-toolbar"><div class="workspace-field">
+            <label for="batchReplayScenario">Bundled scenario</label>
+            <select id="batchReplayScenario" class="form-select" onchange="reviewBatchReplaySelection()"></select>
+            </div><div class="workspace-field">
+            <label for="batchReplayImport">Import local replay experiment (.json; max 64 KiB / 256 events)</label>
+            <input id="batchReplayImport" type="file" accept=".json,application/json" onchange="importBatchReplayFile(this)">
+            </div></div>
+            <p id="batchReplayImportStatus" role="status" aria-live="polite">Choose a bundled scenario or a local replay experiment.</p>
+            <div class="workspace-card"><h4>Review before running</h4><p id="batchReplayInputSummary" class="workspace-review"></p></div>
+            <div class="workspace-toolbar">
+            <button id="batchReplayRun" class="btn btn-secondary" onclick="runBatchReplay()">Run replay</button>
+            <button id="batchReplayExportInputs" class="btn btn-secondary" onclick="exportBatchReplay('inputs')" title="Save editable inputs to reproduce this experiment" disabled>Export experiment inputs</button>
+            <button id="batchReplayExportReport" class="btn btn-secondary" onclick="exportBatchReplay('report')" title="Save the completed outcome, numbers and declared provenance" disabled>Export decision report</button>
+            </div>
+            <div class="workspace-result" aria-live="polite"><h4 id="batchReplayOutcome">Ready to run</h4><p id="batchReplayReason">Review the selected inputs, then run the replay.</p><p id="batchReplayNumbers"></p></div>
+            <p id="batchReplaySummary" class="workspace-sr" role="status">No replay run.</p>
+            <p id="replayPublicationStatus" class="workspace-note" role="status">No completed replay published to local MCP in this desktop session.</p>
+            <h4>Observation timeline</h4><ol id="batchReplayTimelineCompact" class="workspace-timeline"><li>No replay run.</li></ol>
+            <details class="workspace-details"><summary>Event IDs, schema and structured result</summary><pre id="batchReplayResult">No replay run.</pre><pre id="batchReplayTimeline">No replay run.</pre></details>
+            <section class="workspace-details" aria-labelledby="replayComparisonTitle"><h4 id="replayComparisonTitle">Compare completed experiments</h4>
+              <div class="workspace-toolbar">
+                <button id="replaySaveA" class="btn btn-secondary" onclick="saveReplayComparison('A')" disabled>Save completed run as A</button>
+                <button id="replaySaveB" class="btn btn-secondary" onclick="saveReplayComparison('B')" disabled>Save completed run as B</button>
+                <button id="replayComparisonExport" class="btn btn-secondary" onclick="exportReplayComparison()" disabled>Export comparison report</button>
+              </div>
+              <p id="replayComparisonStatus" role="status">Save a completed baseline as A and a completed variant as B. Results stay in this app session.</p>
+              <div class="workspace-comparison"><article class="workspace-card"><h4>A · Baseline</h4><p id="replayComparisonA" class="workspace-review">No completed run saved.</p></article><article class="workspace-card"><h4>B · Variant</h4><p id="replayComparisonB" class="workspace-review">No completed run saved.</p></article></div>
+              <details><summary>Comparison provenance and technical details</summary><pre id="replayComparisonDetails">No comparison yet.</pre></details>
+            </section>
+          </details>
+          </div>
+        </section>
 
         <!-- Live Diagnostics Chips Bar -->
         <div class="hw-diag-chips-bar" id="hwDiagChipsBar">
@@ -2386,7 +2594,7 @@ TOTAL:    Rs. 94,325.00
             </div>
             <div>
               <h3 style="font-size:14px; font-weight:700; color:var(--text-title); margin-bottom:2px;">P2P Local Streaming Security Hub</h3>
-              <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">All permissions and stream authorization rules are stored locally on your Windows PC. Unverified peers cannot access camera or mic without explicit permission.</p>
+              <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">Incoming Windows camera/microphone requests require explicit approval for each request. Peer identity remains unverified; saved preferences and browser permissions do not authorize a request.</p>
             </div>
           </div>
 
@@ -2395,7 +2603,7 @@ TOTAL:    Rs. 94,325.00
           <div class="setting-item">
             <div class="setting-text">
               <label class="setting-label">Allow Incoming Camera Access</label>
-              <span class="setting-desc">Allows authorized mobile phones and PCs to request live CCTV stream from this computer's webcam</span>
+              <span class="setting-desc">Enables requests for this PC webcam. Each request still needs explicit Allow once.</span>
             </div>
             <label class="switch-toggle">
               <input type="checkbox" id="chkAllowCamera" checked onchange="updateStreamingSecurity()">
@@ -2406,7 +2614,7 @@ TOTAL:    Rs. 94,325.00
           <div class="setting-item">
             <div class="setting-text">
               <label class="setting-label">Allow Incoming Audio Access</label>
-              <span class="setting-desc">Allows connected peers to stream microphone audio for voice calls and intercom</span>
+              <span class="setting-desc">Enables incoming microphone sharing requests. Each request still needs explicit Allow once.</span>
             </div>
             <label class="switch-toggle">
               <input type="checkbox" id="chkAllowAudio" checked onchange="updateStreamingSecurity()">
@@ -2426,8 +2634,8 @@ TOTAL:    Rs. 94,325.00
           </div>
 
           <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; margin:20px 0 8px 0; display:flex; justify-content:space-between; align-items:center;">
-            <span>Always-Trusted Media Devices</span>
-            <button class="btn btn-sm btn-secondary" onclick="addActivePeerToTrusted()" style="padding:2px 8px; font-size:11px;">+ Trust Active Device</button>
+            <span>Saved media preferences (legacy)</span>
+            <button class="btn btn-sm btn-secondary" onclick="addActivePeerToTrusted()" style="padding:2px 8px; font-size:11px;">+ Save Active Device</button>
           </div>
 
           <div id="trustedDevicesContainer" class="trusted-devices-list">
@@ -2752,10 +2960,25 @@ TOTAL:    Rs. 94,325.00
   <div class="toast-container" id="toastContainer"></div>
   <script src="chat-routing.js"></script>
   <script src="chat-transfers.js"></script>
+  <script src="history-pages.js"></script>
   <script src="nearby-call.js"></script>
   <script src="audio-capture.js"></script>
   <script src="native-audio.js"></script>
   <script src="wireless-audio.js"></script>
+  <script src="incoming-media.js"></script>
+  <script src="resource-workspace.js"></script>
+  <script src="extension-center.js"></script>
+  <script src="agent-connections.js"></script>
+  <script src="batch-replay.js"></script>
+  <script src="pilot-replay-inputs.js"></script>
+  <script src="batch-replay-fixtures.js"></script>
+  <script src="replay-experiment.js"></script>
+  <script src="replay-comparison.js"></script>
+  <script src="replay-comparison-ui.js"></script>
+  <script src="replay-publication.js"></script>
+  <script src="batch-replay-ui.js"></script>
+  <script src="box-counter.js"></script>
+  <script src="box-pilot.js"></script>
   <script src="app.js"></script>
 
   </body>

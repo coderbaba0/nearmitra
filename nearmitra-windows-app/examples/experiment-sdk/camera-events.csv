@@ -1,0 +1,5 @@
+id,batch_id,at_ms,direction,eligible
+forward-1,college-lab-001,1000,right,true
+reverse,college-lab-001,2000,left,false
+pause-2,college-lab-001,3000,right,true
+linger-3,college-lab-001,4000,right,true

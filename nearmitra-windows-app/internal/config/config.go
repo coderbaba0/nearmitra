@@ -2,16 +2,22 @@
 package config
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sync"
 	"syscall"
+	"unicode/utf8"
 
+	"nearmitra-windows-app/internal/credentials"
+	"nearmitra-windows-app/internal/localfile"
 	"nearmitra-windows-app/internal/models"
 )
 
@@ -31,14 +37,28 @@ type AppConfig struct {
 
 // ConfigManager handles thread-safe loading and saving of preferences.
 type ConfigManager struct {
-	mu     sync.RWMutex
-	config AppConfig
-	path   string
+	mu         sync.RWMutex
+	config     AppConfig
+	path       string
+	startupErr error
+	disk       *configDiskStore
+	// Persisted references stay outside AppConfig/public JSON. Resolved values
+	// are runtime-only and never copied back into the persisted preferences.
+	aiCredentialsRaw     json.RawMessage
+	aiCredentialRefs     map[string]credentials.Reference
+	aiCredentialKeys     map[string]string
+	aiCredentialsInvalid bool
+	aiCredentialStore    credentials.Store
+	// A nil callback uses the guarded native writer. This private test seam
+	// preserves exact injected errors without exposing raw native errors.
+	// Configure before use; called under mu, so a writer must not reenter cm.
+	writeFile func(string, []byte, os.FileMode) error
 }
 
 var (
-	instance *ConfigManager
-	once     sync.Once
+	instance         *ConfigManager
+	once             sync.Once
+	errStartupConfig = errors.New("saved configuration is unavailable or invalid; startup refused")
 )
 
 // Get returns the singleton ConfigManager instance.
@@ -49,10 +69,8 @@ func Get() *ConfigManager {
 			appData = "."
 		}
 		dir := filepath.Join(appData, "NearMitra")
-		_ = os.MkdirAll(dir, 0755)
 
 		downloadsDir := filepath.Join(os.Getenv("USERPROFILE"), "Downloads", "NearMitra")
-		_ = os.MkdirAll(downloadsDir, 0755)
 
 		cm := &ConfigManager{
 			path: filepath.Join(dir, "config.json"),
@@ -63,17 +81,7 @@ func Get() *ConfigManager {
 				AutoStart:            false,
 				MinimizeTray:         true,
 				NotificationsEnabled: true,
-				AIConfig: models.AIConfig{
-					Enabled:      true,
-					ShareAI:      false,
-					Provider:     "gemini",
-					GeminiModel:  "gemini-2.0-flash",
-					OpenAIModel:  "gpt-4o-mini",
-					OllamaURL:    "http://127.0.0.1:11434",
-					OllamaModel:  "qwen2.5:latest",
-					Temperature:  0.7,
-					SystemPrompt: "You are NearMitra AI on Windows, a helpful and fast local assistant.",
-				},
+				AIConfig:             defaultAIConfig(),
 				StreamingSecurity: models.StreamingSecurityConfig{
 					AllowCamera:    true,
 					AllowAudio:     true,
@@ -84,21 +92,69 @@ func Get() *ConfigManager {
 			},
 		}
 
+		// Reject unsupported/recovery locations before creating even first-use
+		// profile folders. The loader rechecks under its cooperating-writer lock.
+		path, pathErr := filepath.Abs(cm.path)
+		if pathErr != nil || checkConfigPending(path) != nil {
+			cm.failStartupUnsafe()
+			instance = cm
+			return
+		}
+		if _, err := inspectSettingsFile(path); err != nil {
+			cm.failStartupErrorUnsafe(err)
+			instance = cm
+			return
+		}
+		_ = os.MkdirAll(dir, 0755)
+		_ = os.MkdirAll(downloadsDir, 0755)
 		cm.load()
 		instance = cm
 	})
 	return instance
 }
 
-// load reads config from disk or initializes defaults.
+// load reads config from disk or initializes defaults only for a missing file.
+// An invalid/unreadable existing file is never rewritten or repaired. Failure
+// is latched for this owner; a new process must explicitly retry after repair.
 func (cm *ConfigManager) load() {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
-
-	data, err := os.ReadFile(cm.path)
-	if err == nil {
-		_ = json.Unmarshal(data, &cm.config)
+	if cm.startupErr != nil {
+		return
 	}
+
+	if cm.disk == nil {
+		cm.disk = newSettingsDiskStore(cm.path)
+	}
+	target, err := cm.disk.read()
+	if err != nil {
+		cm.failStartupErrorUnsafe(err)
+		return
+	}
+	if int64(len(target.data)) > localfile.MaxSettingsBytes {
+		cm.failStartupErrorUnsafe(errSettingsSizeLimit)
+		return
+	}
+	candidate := cm.config
+	rawCredentials := bytes.Clone(cm.aiCredentialsRaw)
+	candidate.AIConfig = copyAIConfig(candidate.AIConfig)
+	candidate.StreamingSecurity = copyStreamingSecurity(candidate.StreamingSecurity)
+	if target.exists {
+		trimmed := bytes.TrimSpace(target.data)
+		if len(trimmed) == 0 || trimmed[0] != '{' || !utf8.Valid(target.data) || json.Unmarshal(target.data, &candidate) != nil {
+			cm.failStartupUnsafe()
+			return
+		}
+		var envelope struct {
+			Credentials json.RawMessage `json:"ai_credentials"`
+		}
+		if json.Unmarshal(target.data, &envelope) != nil {
+			cm.failStartupUnsafe()
+			return
+		}
+		rawCredentials = envelope.Credentials
+	}
+	cm.config = candidate
 
 	if cm.config.DeviceID == "" {
 		cm.config.DeviceID = generateRandomID()
@@ -118,11 +174,35 @@ func (cm *ConfigManager) load() {
 		cm.config.SaveDirectory = filepath.Join(os.Getenv("USERPROFILE"), "Downloads", "NearMitra")
 		_ = os.MkdirAll(cm.config.SaveDirectory, 0755)
 	}
+	cm.loadAICredentialsUnsafe(rawCredentials)
 
-	cm.saveUnsafe()
+	if err := cm.saveUnsafe(); err != nil || (cm.disk != nil && cm.disk.blocked != nil) {
+		// A failed first publication must not expose a new, non-durable
+		// identity. Existing-file startup failures also fail closed.
+		cm.failStartupErrorUnsafe(err)
+	}
 }
 
-// Save commits changes to disk safely.
+func (cm *ConfigManager) failStartupUnsafe() {
+	cm.startupErr = errStartupConfig
+	cm.config = AppConfig{}
+	cm.aiCredentialsRaw, cm.aiCredentialRefs, cm.aiCredentialKeys = nil, nil, nil
+	cm.aiCredentialsInvalid = false
+}
+
+// StartupError reports whether this owner refused its saved configuration.
+// It exposes no raw filesystem error, path, settings or credentials.
+func (cm *ConfigManager) StartupError() error {
+	if cm == nil {
+		return errStartupConfig
+	}
+	cm.mu.RLock()
+	defer cm.mu.RUnlock()
+	return cm.startupErr
+}
+
+// Save persists the current RAM settings. Runtime failure never restores old
+// permissions; callers receive the outcome for this exact attempt.
 func (cm *ConfigManager) Save() error {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
@@ -130,60 +210,102 @@ func (cm *ConfigManager) Save() error {
 }
 
 func (cm *ConfigManager) saveUnsafe() error {
-	data, err := json.MarshalIndent(cm.config, "", "  ")
-	if err != nil {
-		return err
+	if cm.startupErr != nil {
+		return cm.startupErr
 	}
-	return os.WriteFile(cm.path, data, 0644)
+	result := cm.persistCandidateUnsafe(cm.config, cm.aiCredentialsRaw)
+	return result.err
 }
 
 // GetConfig returns a copy of current config.
 func (cm *ConfigManager) GetConfig() AppConfig {
 	cm.mu.RLock()
 	defer cm.mu.RUnlock()
-	return cm.config
+	if cm.startupErr != nil {
+		return AppConfig{}
+	}
+	cfg := cm.config
+	cfg.AIConfig = cm.aiConfigForReadUnsafe(cfg.AIConfig)
+	cfg.StreamingSecurity = copyStreamingSecurity(cfg.StreamingSecurity)
+	return cfg
+}
+
+// Permission lists must not share mutable storage across the manager boundary.
+// Clone retains nil versus nonnil empty lists and leaves scalar fields intact.
+func copyAIConfig(ai models.AIConfig) models.AIConfig {
+	ai.AllowedPeers = slices.Clone(ai.AllowedPeers)
+	ai.RevokedPeers = slices.Clone(ai.RevokedPeers)
+	return ai
+}
+
+func copyStreamingSecurity(sec models.StreamingSecurityConfig) models.StreamingSecurityConfig {
+	sec.TrustedDevices = slices.Clone(sec.TrustedDevices)
+	return sec
 }
 
 // SetThemeMode updates the theme preference.
-func (cm *ConfigManager) SetThemeMode(mode string) {
+func (cm *ConfigManager) SetThemeMode(mode string) error {
 	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	cm.config.ThemeMode = mode
-	cm.saveUnsafe()
-	cm.mu.Unlock()
+	return cm.saveUnsafe()
 }
 
 // SetSaveDirectory updates default received files storage folder.
-func (cm *ConfigManager) SetSaveDirectory(dir string) {
+func (cm *ConfigManager) SetSaveDirectory(dir string) error {
 	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	cm.config.SaveDirectory = dir
-	cm.saveUnsafe()
-	cm.mu.Unlock()
+	return cm.saveUnsafe()
 }
 
 // SetDeviceName updates local broadcast node name.
-func (cm *ConfigManager) SetDeviceName(name string) {
+func (cm *ConfigManager) SetDeviceName(name string) error {
 	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	cm.config.DeviceName = name
-	cm.saveUnsafe()
-	cm.mu.Unlock()
+	return cm.saveUnsafe()
 }
 
 // SetDeviceIdentity updates local device name and avatar emoji.
-func (cm *ConfigManager) SetDeviceIdentity(name, emoji string) {
+func (cm *ConfigManager) SetDeviceIdentity(name, emoji string) error {
 	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	if name != "" {
 		cm.config.DeviceName = name
 	}
 	if emoji != "" {
 		cm.config.AvatarEmoji = emoji
 	}
-	cm.saveUnsafe()
-	cm.mu.Unlock()
+	return cm.saveUnsafe()
 }
 
 // ResetDeviceIdentity resets name and emoji to hardware defaults.
 func (cm *ConfigManager) ResetDeviceIdentity() (string, string) {
+	name, emoji, _ := cm.ResetDeviceIdentityWithError()
+	return name, emoji
+}
+
+// ResetDeviceIdentityWithError is the settings consumer's per-attempt result;
+// the existing two-value helper remains compatible for legacy native callers.
+func (cm *ConfigManager) ResetDeviceIdentityWithError() (string, string, error) {
 	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return "", "", cm.startupErr
+	}
 	hostname, err := os.Hostname()
 	if err == nil && hostname != "" {
 		cm.config.DeviceName = hostname
@@ -191,53 +313,67 @@ func (cm *ConfigManager) ResetDeviceIdentity() (string, string) {
 		cm.config.DeviceName = "Windows-PC"
 	}
 	cm.config.AvatarEmoji = "💻"
-	cm.saveUnsafe()
+	saveErr := cm.saveUnsafe()
 	name := cm.config.DeviceName
 	emoji := cm.config.AvatarEmoji
-	cm.mu.Unlock()
-	return name, emoji
+	return name, emoji, saveErr
 }
 
 // SetAIConfig updates AI provider parameters.
-func (cm *ConfigManager) SetAIConfig(ai models.AIConfig) {
+func (cm *ConfigManager) SetAIConfig(ai models.AIConfig) error {
 	cm.mu.Lock()
-	cm.config.AIConfig = ai
-	cm.saveUnsafe()
-	cm.mu.Unlock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
+	cm.config.AIConfig = cm.aiConfigForSaveUnsafe(ai)
+	return cm.saveUnsafe()
 }
 
 // GetStreamingSecurity returns current media stream permissions and trusted devices.
 func (cm *ConfigManager) GetStreamingSecurity() models.StreamingSecurityConfig {
 	cm.mu.RLock()
 	defer cm.mu.RUnlock()
-	return cm.config.StreamingSecurity
+	if cm.startupErr != nil {
+		return models.StreamingSecurityConfig{}
+	}
+	return copyStreamingSecurity(cm.config.StreamingSecurity)
 }
 
 // SetStreamingSecurity updates media stream permissions.
-func (cm *ConfigManager) SetStreamingSecurity(sec models.StreamingSecurityConfig) {
+func (cm *ConfigManager) SetStreamingSecurity(sec models.StreamingSecurityConfig) error {
 	cm.mu.Lock()
-	cm.config.StreamingSecurity = sec
-	cm.saveUnsafe()
-	cm.mu.Unlock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
+	cm.config.StreamingSecurity = copyStreamingSecurity(sec)
+	return cm.saveUnsafe()
 }
 
 // AddTrustedDevice adds a peer ID to always-trusted stream list.
-func (cm *ConfigManager) AddTrustedDevice(peerID string) {
+func (cm *ConfigManager) AddTrustedDevice(peerID string) error {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	for _, id := range cm.config.StreamingSecurity.TrustedDevices {
 		if id == peerID {
-			return
+			return nil
 		}
 	}
 	cm.config.StreamingSecurity.TrustedDevices = append(cm.config.StreamingSecurity.TrustedDevices, peerID)
-	cm.saveUnsafe()
+	return cm.saveUnsafe()
 }
 
 // RemoveTrustedDevice removes a peer ID from always-trusted list.
-func (cm *ConfigManager) RemoveTrustedDevice(peerID string) {
+func (cm *ConfigManager) RemoveTrustedDevice(peerID string) error {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	filtered := make([]string, 0)
 	for _, id := range cm.config.StreamingSecurity.TrustedDevices {
 		if id != peerID {
@@ -245,38 +381,55 @@ func (cm *ConfigManager) RemoveTrustedDevice(peerID string) {
 		}
 	}
 	cm.config.StreamingSecurity.TrustedDevices = filtered
-	cm.saveUnsafe()
+	return cm.saveUnsafe()
 }
 
 // SetNotifications updates the user desktop notifications preference.
-func (cm *ConfigManager) SetNotifications(enabled bool) {
+func (cm *ConfigManager) SetNotifications(enabled bool) error {
 	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.startupErr != nil {
+		return cm.startupErr
+	}
 	cm.config.NotificationsEnabled = enabled
-	_ = cm.saveUnsafe()
-	cm.mu.Unlock()
+	return cm.saveUnsafe()
 }
 
 // IsNotificationsEnabled returns true if desktop notifications are active.
 func (cm *ConfigManager) IsNotificationsEnabled() bool {
 	cm.mu.RLock()
 	defer cm.mu.RUnlock()
-	return cm.config.NotificationsEnabled
+	return cm.startupErr == nil && cm.config.NotificationsEnabled
 }
 
 // SetAutoStart configures Windows Registry Run key for auto-starting NearMitra.
 func (cm *ConfigManager) SetAutoStart(enabled bool) error {
 	cm.mu.Lock()
+	if cm.startupErr != nil {
+		err := cm.startupErr
+		cm.mu.Unlock()
+		return err
+	}
 	cm.config.AutoStart = enabled
-	_ = cm.saveUnsafe()
+	err := cm.saveUnsafe()
 	cm.mu.Unlock()
+	if err != nil {
+		return err
+	}
 
-	return SetWindowsAutoStart(enabled)
+	if SetWindowsAutoStart(enabled) != nil {
+		return errors.New("Windows AutoStart could not be updated")
+	}
+	return nil
 }
 
 // IsAutoStartEnabled returns whether NearMitra is configured to run at startup.
 func (cm *ConfigManager) IsAutoStartEnabled() bool {
 	cm.mu.RLock()
 	defer cm.mu.RUnlock()
+	if cm.startupErr != nil {
+		return false
+	}
 	return cm.config.AutoStart || CheckWindowsAutoStart()
 }
 

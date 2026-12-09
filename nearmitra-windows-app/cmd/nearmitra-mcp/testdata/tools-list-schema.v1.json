@@ -1,0 +1,1090 @@
+[
+  {
+    "name": "get_windows_audio_activity",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "version",
+        "available",
+        "active",
+        "observed_at"
+      ],
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "session": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "required": [
+            "endpoint_id",
+            "started_at",
+            "activity"
+          ],
+          "properties": {
+            "activity": {
+              "type": "string"
+            },
+            "endpoint_id": {
+              "type": "string"
+            },
+            "latest_transition_at": {
+              "type": "string"
+            },
+            "started_at": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_windows_replay_result",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "version",
+        "available",
+        "status"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "result": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "required": [
+            "schema_version",
+            "mode",
+            "batch_id",
+            "outcome",
+            "reason",
+            "camera_count",
+            "expected_weight_kg",
+            "measured_change_kg",
+            "difference_kg",
+            "tolerance_kg",
+            "source",
+            "camera_declared_verified",
+            "independently_verified_by_nearmitra",
+            "verification_basis",
+            "run_time"
+          ],
+          "properties": {
+            "batch_id": {
+              "type": "string"
+            },
+            "camera_count": {
+              "type": [
+                "null",
+                "integer"
+              ]
+            },
+            "camera_declared_verified": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            },
+            "difference_kg": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "expected_weight_kg": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "independently_verified_by_nearmitra": {
+              "type": "boolean"
+            },
+            "measured_change_kg": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "mode": {
+              "type": "string"
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "run_time": {
+              "type": "string"
+            },
+            "schema_version": {
+              "type": "integer"
+            },
+            "source": {
+              "type": "string"
+            },
+            "tolerance_kg": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "verification_basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_windows_resource_workspace",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "version",
+        "available",
+        "observed_at",
+        "battery",
+        "scale",
+        "audio",
+        "ollama",
+        "pending"
+      ],
+      "properties": {
+        "audio": {
+          "type": "object",
+          "required": [
+            "version",
+            "available",
+            "active",
+            "observed_at"
+          ],
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "available": {
+              "type": "boolean"
+            },
+            "observed_at": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "session": {
+              "type": [
+                "null",
+                "object"
+              ],
+              "required": [
+                "endpoint_id",
+                "started_at",
+                "activity"
+              ],
+              "properties": {
+                "activity": {
+                  "type": "string"
+                },
+                "endpoint_id": {
+                  "type": "string"
+                },
+                "latest_transition_at": {
+                  "type": "string"
+                },
+                "started_at": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "version": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "battery": {
+          "type": "object",
+          "required": [
+            "operation_id",
+            "owner",
+            "consumer",
+            "support",
+            "readiness",
+            "latest_attempt",
+            "stale"
+          ],
+          "properties": {
+            "consumer": {
+              "type": "string"
+            },
+            "last_success": {
+              "type": [
+                "null",
+                "object"
+              ],
+              "required": [
+                "percent",
+                "charging",
+                "observed_at",
+                "target_ip"
+              ],
+              "properties": {
+                "charging": {
+                  "type": "boolean"
+                },
+                "observed_at": {
+                  "type": "string"
+                },
+                "percent": {
+                  "type": "integer"
+                },
+                "target_ip": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "latest_attempt": {
+              "type": "object",
+              "required": [
+                "status",
+                "permission",
+                "reason",
+                "started_at",
+                "target_ip"
+              ],
+              "properties": {
+                "completed_at": {
+                  "type": "string"
+                },
+                "permission": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "started_at": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "target_ip": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "operation_id": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "readiness": {
+              "type": "string"
+            },
+            "stale": {
+              "type": "boolean"
+            },
+            "support": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "extension_capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "name",
+              "access",
+              "value_type",
+              "unit",
+              "simulated",
+              "extension_id",
+              "owner",
+              "consumer",
+              "device",
+              "route",
+              "connected",
+              "readiness",
+              "granted_permission",
+              "stale"
+            ],
+            "properties": {
+              "access": {
+                "type": "string"
+              },
+              "connected": {
+                "type": "string"
+              },
+              "consumer": {
+                "type": "string"
+              },
+              "device": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "simulated"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "simulated": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "extension_id": {
+                "type": "string"
+              },
+              "granted_permission": {
+                "type": "string"
+              },
+              "last_observation": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "required": [
+                  "extension_id",
+                  "operation_id",
+                  "device_id",
+                  "source_id",
+                  "value_type",
+                  "unit",
+                  "observed_at",
+                  "simulated"
+                ],
+                "properties": {
+                  "device_id": {
+                    "type": "string"
+                  },
+                  "extension_id": {
+                    "type": "string"
+                  },
+                  "job": {
+                    "type": [
+                      "null",
+                      "object"
+                    ],
+                    "required": [
+                      "job_id",
+                      "status",
+                      "source_timestamp"
+                    ],
+                    "properties": {
+                      "job_id": {
+                        "type": "string"
+                      },
+                      "source_timestamp": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "observed_at": {
+                    "type": "string"
+                  },
+                  "operation_id": {
+                    "type": "string"
+                  },
+                  "simulated": {
+                    "type": "boolean"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "source_kind": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "number",
+                    "description": "Present for number observations including zero; absent for structured job_status observations."
+                  },
+                  "value_type": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "name": {
+                "type": "string"
+              },
+              "operation_id": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "readiness": {
+                "type": "string"
+              },
+              "route": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "simulated": {
+                "type": "boolean"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "value_type": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "ollama": {
+          "type": "object",
+          "required": [
+            "operation_id",
+            "owner",
+            "provider",
+            "model",
+            "observed_at",
+            "status",
+            "reason",
+            "local_endpoint",
+            "runtime_answered",
+            "model_found"
+          ],
+          "properties": {
+            "local_endpoint": {
+              "type": "boolean"
+            },
+            "model": {
+              "type": "string"
+            },
+            "model_found": {
+              "type": "boolean"
+            },
+            "observed_at": {
+              "type": "string"
+            },
+            "operation_id": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "runtime_answered": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "object",
+          "required": [
+            "operation_id",
+            "owner",
+            "consumer",
+            "provider",
+            "configured",
+            "readiness",
+            "pending",
+            "revision",
+            "fresh_for_seconds",
+            "stale",
+            "latest_attempt"
+          ],
+          "properties": {
+            "configured": {
+              "type": "boolean"
+            },
+            "consumer": {
+              "type": "string"
+            },
+            "fresh_for_seconds": {
+              "type": "integer"
+            },
+            "last_success": {
+              "type": [
+                "null",
+                "object"
+              ],
+              "required": [
+                "weight_kg",
+                "received_at"
+              ],
+              "properties": {
+                "received_at": {
+                  "type": "string"
+                },
+                "weight_kg": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "latest_attempt": {
+              "type": "object",
+              "required": [
+                "status",
+                "reason"
+              ],
+              "properties": {
+                "completed_at": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "started_at": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "operation_id": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "pending": {
+              "type": "boolean"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "readiness": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "stale": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "selected_peer": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "required": [
+            "discovery_id",
+            "identity_scope",
+            "discovery_session",
+            "name",
+            "route_ip",
+            "reachable"
+          ],
+          "properties": {
+            "discovery_id": {
+              "type": "string"
+            },
+            "discovery_session": {
+              "type": "integer"
+            },
+            "identity_id": {
+              "type": "string"
+            },
+            "identity_scope": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "reachable": {
+              "type": "boolean"
+            },
+            "route_ip": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "version": {
+          "type": "integer"
+        },
+        "workflow": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "required": [
+            "id",
+            "checked_peer",
+            "started_at",
+            "status",
+            "reason",
+            "ollama",
+            "battery"
+          ],
+          "properties": {
+            "battery": {
+              "type": "object",
+              "required": [
+                "operation_id",
+                "owner",
+                "consumer",
+                "support",
+                "readiness",
+                "latest_attempt",
+                "stale"
+              ],
+              "properties": {
+                "consumer": {
+                  "type": "string"
+                },
+                "last_success": {
+                  "type": [
+                    "null",
+                    "object"
+                  ],
+                  "required": [
+                    "percent",
+                    "charging",
+                    "observed_at",
+                    "target_ip"
+                  ],
+                  "properties": {
+                    "charging": {
+                      "type": "boolean"
+                    },
+                    "observed_at": {
+                      "type": "string"
+                    },
+                    "percent": {
+                      "type": "integer"
+                    },
+                    "target_ip": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "latest_attempt": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "permission",
+                    "reason",
+                    "started_at",
+                    "target_ip"
+                  ],
+                  "properties": {
+                    "completed_at": {
+                      "type": "string"
+                    },
+                    "permission": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "started_at": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "target_ip": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "operation_id": {
+                  "type": "string"
+                },
+                "owner": {
+                  "type": "string"
+                },
+                "readiness": {
+                  "type": "string"
+                },
+                "stale": {
+                  "type": "boolean"
+                },
+                "support": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "checked_peer": {
+              "type": "object",
+              "required": [
+                "discovery_id",
+                "identity_scope",
+                "discovery_session",
+                "name",
+                "route_ip",
+                "reachable"
+              ],
+              "properties": {
+                "discovery_id": {
+                  "type": "string"
+                },
+                "discovery_session": {
+                  "type": "integer"
+                },
+                "identity_id": {
+                  "type": "string"
+                },
+                "identity_scope": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reachable": {
+                  "type": "boolean"
+                },
+                "route_ip": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "completed_at": {
+              "type": "string"
+            },
+            "id": {
+              "type": "integer"
+            },
+            "ollama": {
+              "type": "object",
+              "required": [
+                "operation_id",
+                "owner",
+                "provider",
+                "model",
+                "observed_at",
+                "status",
+                "reason",
+                "local_endpoint",
+                "runtime_answered",
+                "model_found"
+              ],
+              "properties": {
+                "local_endpoint": {
+                  "type": "boolean"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "model_found": {
+                  "type": "boolean"
+                },
+                "observed_at": {
+                  "type": "string"
+                },
+                "operation_id": {
+                  "type": "string"
+                },
+                "owner": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "runtime_answered": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "reason": {
+              "type": "string"
+            },
+            "started_at": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_windows_capabilities",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "observed_at",
+        "audio",
+        "ollama",
+        "desktop_capture_session",
+        "permissions"
+      ],
+      "properties": {
+        "audio": {
+          "type": "object",
+          "required": [
+            "status",
+            "observed_at",
+            "endpoints"
+          ],
+          "properties": {
+            "endpoints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "operation_id",
+                  "owner",
+                  "provider",
+                  "resource_id",
+                  "display_name",
+                  "default_output",
+                  "observed_at",
+                  "presence",
+                  "capture_readiness"
+                ],
+                "properties": {
+                  "capture_readiness": {
+                    "type": "string"
+                  },
+                  "default_output": {
+                    "type": "boolean"
+                  },
+                  "display_name": {
+                    "type": "string"
+                  },
+                  "observed_at": {
+                    "type": "string"
+                  },
+                  "operation_id": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "presence": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  },
+                  "resource_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "observed_at": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "desktop_capture_session": {
+          "type": "object",
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "ollama": {
+          "type": "object",
+          "required": [
+            "operation_id",
+            "owner",
+            "provider",
+            "model",
+            "observed_at",
+            "status",
+            "reason",
+            "local_endpoint",
+            "runtime_answered",
+            "model_found"
+          ],
+          "properties": {
+            "local_endpoint": {
+              "type": "boolean"
+            },
+            "model": {
+              "type": "string"
+            },
+            "model_found": {
+              "type": "boolean"
+            },
+            "observed_at": {
+              "type": "string"
+            },
+            "operation_id": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "runtime_answered": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "permissions": {
+          "type": "object",
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]
