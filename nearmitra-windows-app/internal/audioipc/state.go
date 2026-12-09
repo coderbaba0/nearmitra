@@ -4,31 +4,21 @@ package audioipc
 import (
 	"sync"
 	"time"
+
+	"nearmitra-windows-app/internal/resource"
 )
 
-type Signal string
+type Signal = resource.AudioSignal
 
 const (
-	Unknown Signal = "unknown"
-	Quiet   Signal = "quiet"
-	Active  Signal = "active"
+	Unknown Signal = resource.AudioUnknown
+	Quiet   Signal = resource.AudioQuiet
+	Active  Signal = resource.AudioActive
 )
 
-type Session struct {
-	EndpointID         string     `json:"endpoint_id"`
-	StartedAt          time.Time  `json:"started_at"`
-	Activity           Signal     `json:"activity"`
-	LatestTransitionAt *time.Time `json:"latest_transition_at,omitempty"`
-}
+type Session = resource.AudioSession
 
-type Snapshot struct {
-	Version    int       `json:"version"`
-	Available  bool      `json:"available"`
-	Active     bool      `json:"active"`
-	Session    *Session  `json:"session,omitempty"`
-	ObservedAt time.Time `json:"observed_at"`
-	Reason     string    `json:"reason,omitempty"`
-}
+type Snapshot = resource.AudioSnapshot
 
 // State is owned by the desktop. A monotonic token protects a newer session
 // from delayed transitions/cleanup associated with an earlier capture.

@@ -56,7 +56,7 @@ func Run(defaultProfile, defaultListen string, factory func(Options) (extensions
 			}
 		}
 	}
-	sim, err := extensions.NewAdapterServer(filepath.Join(*profile, "identity.dpapi"), definition, counts)
+	sim, err := newHostedAdapter(filepath.Join(*profile, "identity.dpapi"), definition, counts)
 	if err != nil {
 		return err
 	}
@@ -64,6 +64,9 @@ func Run(defaultProfile, defaultListen string, factory func(Options) (extensions
 		if err := sim.ResetAccess(); err != nil {
 			return err
 		}
+	}
+	if err := checkHostedIdentityStorage(sim); err != nil {
+		return err
 	}
 	host, portText, err := net.SplitHostPort(*listen)
 	port, parseErr := strconv.Atoi(portText)
@@ -88,7 +91,8 @@ func Run(defaultProfile, defaultListen string, factory func(Options) (extensions
 	}
 	fmt.Printf("%s; read-only extension contract v1\nListen: %s\nInstance: %s\nFingerprint: %s\nOne-time pairing secret: %s\n", label, listener.Addr(), sim.Identity(), sim.Fingerprint(), sim.PairingCode())
 	fmt.Printf("Extension: %s\nOperation: %s\nRequested access: %s\n", definition.Manifest.ID, definition.Manifest.Capabilities[0].OperationID, definition.Manifest.RequestedPermissions[0])
-	server := &http.Server{Handler: sim, ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 4 * time.Second, WriteTimeout: 4 * time.Second, IdleTimeout: 4 * time.Second, MaxHeaderBytes: 8192}
+	handler := withIdentityStorageNotice(sim, func(notice string) { fmt.Fprintln(os.Stderr, notice) })
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 4 * time.Second, WriteTimeout: 4 * time.Second, IdleTimeout: 4 * time.Second, MaxHeaderBytes: 8192}
 	server.ConnState = func(_ net.Conn, state http.ConnState) {
 		if state == http.StateNew {
 			sim.ConnectionObserved()

@@ -126,7 +126,7 @@ func TestJobAdapterScopeLifecycleAndNoReadOnMetadata(t *testing.T) {
 	if err != nil || state.Enabled || len(m.Capabilities()) != 0 {
 		t.Fatal(state, err)
 	}
-	if _, err = externalCall(context.Background(), old, "read", nil); err == nil {
+	if _, err = externalCall(context.Background(), newAdapterRequest(old, "read", nil)); err == nil {
 		t.Fatal("revoked grant still authorized")
 	}
 	http.Close()
@@ -169,7 +169,7 @@ func TestReusingAnIdentityProfileDoesNotExpandCapabilityGrant(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "job.json")
 	writeJob(t, file, "running")
 	job, _, _ := startJob(t, file, profile, addr)
-	if _, err := externalCall(context.Background(), old, "read", nil); err == nil || job.Counts().Reads != 0 {
+	if _, err := externalCall(context.Background(), newAdapterRequest(old, "read", nil)); err == nil || job.Counts().Reads != 0 {
 		t.Fatal("temperature token expanded to software file permission")
 	}
 }

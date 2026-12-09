@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="local-session.js"></script>
   <title>NearMitra - Local AI & High-Speed P2P Mesh</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="style.css">
@@ -11,6 +12,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="dark-theme">
+
+  <!-- Incoming PC capture requires one backend-owned authorization decision. -->
+  <div class="modal-overlay" id="incomingMediaDialog" role="dialog" aria-modal="true" aria-labelledby="incomingMediaTitle" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header"><h3 class="modal-title" id="incomingMediaTitle">Incoming camera / microphone request</h3><button class="modal-close-btn" id="incomingMediaCancel" aria-label="Cancel incoming media request">&times;</button></div>
+      <div class="modal-body"><p id="incomingMediaSummary" class="modal-desc" style="white-space:pre-wrap;overflow-wrap:anywhere;"></p></div>
+      <div class="modal-footer"><button class="btn btn-secondary" id="incomingMediaDeny">Deny</button><button class="btn btn-primary" id="incomingMediaAllow">Allow once</button></div>
+    </div>
+  </div>
+  <div id="incomingMediaSession" class="wireless-audio-consent" role="status" aria-live="polite" style="display:none;position:fixed;bottom:24px;right:24px;max-width:360px;z-index:900;">
+    <p id="incomingMediaStatus"></p><button class="btn btn-danger" id="incomingMediaStop">Stop incoming media</button>
+  </div>
 
   <!-- ══════════════ INCOMING CALL RINGING OVERLAY ══════════════ -->
   <div id="incomingCallOverlay" style="display:none;" class="incoming-call-overlay">
@@ -483,7 +496,7 @@
             </button>
             <div>
               <h2 class="pane-title">CCTV Surveillance & Remote Vision</h2>
-              <p class="pane-subtitle">Host Camera • Remote Peer Monitor • OpenCV Diagnostics • MP4 REC</p>
+              <p class="pane-subtitle">Host Camera • Remote Peer Monitor • SIMULATED demo analytics • REC</p>
             </div>
           </div>
           <div class="pane-actions-group">
@@ -639,7 +652,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="hud-live-dot active"></span>
-                <span style="font-size:11.5px; font-weight:800; color:#38BDF8; letter-spacing:0.8px; font-family:'Consolas',monospace;">REAL-TIME TELEMETRY MEASUREMENT SCOPE</span>
+                <span style="font-size:11.5px; font-weight:800; color:#38BDF8; letter-spacing:0.8px; font-family:'Consolas',monospace;">SIMULATED demo scope (not measurements)</span>
               </div>
               <button onclick="toggleCctvGraphHud()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px; padding:0 4px;" title="Hide Scope">&times;</button>
             </div>
@@ -655,13 +668,13 @@
             <!-- Live Measurement HUD Bar -->
             <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:8px; font-family:monospace; font-size:10.5px;">
               <div style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:4px; padding:4px 8px; color:#FCA5A5;">
-                Motion Delta: <strong id="scopeMotionVal">14.2%</strong>
+                Demo Motion: <strong id="scopeMotionVal">SIMULATED</strong>
               </div>
               <div style="background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.3); border-radius:4px; padding:4px 8px; color:#67E8F9;">
-                Active Targets: <strong id="scopeObjectsVal">2 Targets</strong>
+                Demo Targets: <strong id="scopeObjectsVal">SIMULATED</strong>
               </div>
               <div style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); border-radius:4px; padding:4px 8px; color:#86EFAC;">
-                Vigor Index: <strong id="scopeSensorVal">36.8°C</strong>
+                Demo Index: <strong id="scopeSensorVal">SIMULATED</strong>
               </div>
             </div>
 
@@ -710,7 +723,7 @@
 
           <!-- Diagnostic Banner at bottom of viewport -->
           <div class="cctv-diagnostic-banner" id="cctvDiagBanner" style="z-index: 5;">
-            <span id="cctvVisionStatsText">OpenCV Vision Engine: Active • Frame Loop: ~32 FPS • Low-Latency Direct Pipeline</span>
+            <span id="cctvVisionStatsText">SIMULATED demo annotations (not measurements) • Video preview is separate</span>
           </div>
 
           <!-- Host Quick Floating Lens/Flash Toolbar (Visible when local host is streaming) -->
@@ -907,17 +920,17 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--primary-emerald);"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
-              <strong style="font-size:13px; color:var(--text-title);">Live OpenCV Detection Stream & Condition JSON Recording</strong>
-              <span class="badge badge-emerald" id="cctvLiveEventsBadge">Live Stream Active</span>
+              <strong style="font-size:13px; color:var(--text-title);">SIMULATED demo annotation JSON (not measured detections)</strong>
+              <span class="badge badge-emerald" id="cctvLiveEventsBadge">SIMULATED analytics</span>
               <span class="badge badge-purple" id="cctvRecordCountBadge" style="display:none;">REC: 0 Events</span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-sm btn-primary" id="btnToggleRecordJson" onclick="toggleConditionJsonRecording()" style="background:#EF4444; border-color:#DC2626;">
                 <span id="recordJsonBtnText">🔴 Start Condition Recording</span>
               </button>
-              <button class="btn btn-sm btn-secondary" onclick="downloadVisionJsonLog()" title="Export JSON dataset for Vector DB">
+              <button class="btn btn-sm btn-secondary" onclick="downloadVisionJsonLog()" title="Export SIMULATED demo annotations; no verified Vector DB readiness">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                <span>Export JSON Log</span>
+                <span>Export demo JSON</span>
               </button>
               <button class="btn btn-sm btn-secondary" onclick="exportConditionLedgerCsv()" title="Export CSV Table">
                 <span>Export CSV Report</span>
@@ -936,7 +949,7 @@
 
           <!-- Live Event Cards Container -->
           <div id="cctvJsonEventLog" style="background:#090d16; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; font-family:'Consolas','Fira Code',monospace; font-size:11.5px; color:#38BDF8; max-height:180px; overflow-y:auto; line-height:1.45;">
-            <div style="color:var(--text-muted);">// Initializing OpenCV Object Detection Stream... Ready for video feed.</div>
+            <div style="color:var(--text-muted);">// SIMULATED demo annotations only. Not camera measurements or verified detections.</div>
           </div>
         </div>
 
@@ -2581,7 +2594,7 @@ TOTAL:    Rs. 94,325.00
             </div>
             <div>
               <h3 style="font-size:14px; font-weight:700; color:var(--text-title); margin-bottom:2px;">P2P Local Streaming Security Hub</h3>
-              <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">All permissions and stream authorization rules are stored locally on your Windows PC. Unverified peers cannot access camera or mic without explicit permission.</p>
+              <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">Incoming Windows camera/microphone requests require explicit approval for each request. Peer identity remains unverified; saved preferences and browser permissions do not authorize a request.</p>
             </div>
           </div>
 
@@ -2590,7 +2603,7 @@ TOTAL:    Rs. 94,325.00
           <div class="setting-item">
             <div class="setting-text">
               <label class="setting-label">Allow Incoming Camera Access</label>
-              <span class="setting-desc">Allows authorized mobile phones and PCs to request live CCTV stream from this computer's webcam</span>
+              <span class="setting-desc">Enables requests for this PC webcam. Each request still needs explicit Allow once.</span>
             </div>
             <label class="switch-toggle">
               <input type="checkbox" id="chkAllowCamera" checked onchange="updateStreamingSecurity()">
@@ -2601,7 +2614,7 @@ TOTAL:    Rs. 94,325.00
           <div class="setting-item">
             <div class="setting-text">
               <label class="setting-label">Allow Incoming Audio Access</label>
-              <span class="setting-desc">Allows connected peers to stream microphone audio for voice calls and intercom</span>
+              <span class="setting-desc">Enables incoming microphone sharing requests. Each request still needs explicit Allow once.</span>
             </div>
             <label class="switch-toggle">
               <input type="checkbox" id="chkAllowAudio" checked onchange="updateStreamingSecurity()">
@@ -2621,8 +2634,8 @@ TOTAL:    Rs. 94,325.00
           </div>
 
           <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; margin:20px 0 8px 0; display:flex; justify-content:space-between; align-items:center;">
-            <span>Always-Trusted Media Devices</span>
-            <button class="btn btn-sm btn-secondary" onclick="addActivePeerToTrusted()" style="padding:2px 8px; font-size:11px;">+ Trust Active Device</button>
+            <span>Saved media preferences (legacy)</span>
+            <button class="btn btn-sm btn-secondary" onclick="addActivePeerToTrusted()" style="padding:2px 8px; font-size:11px;">+ Save Active Device</button>
           </div>
 
           <div id="trustedDevicesContainer" class="trusted-devices-list">
@@ -2947,10 +2960,12 @@ TOTAL:    Rs. 94,325.00
   <div class="toast-container" id="toastContainer"></div>
   <script src="chat-routing.js"></script>
   <script src="chat-transfers.js"></script>
+  <script src="history-pages.js"></script>
   <script src="nearby-call.js"></script>
   <script src="audio-capture.js"></script>
   <script src="native-audio.js"></script>
   <script src="wireless-audio.js"></script>
+  <script src="incoming-media.js"></script>
   <script src="resource-workspace.js"></script>
   <script src="extension-center.js"></script>
   <script src="agent-connections.js"></script>

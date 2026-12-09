@@ -59,15 +59,19 @@ type WanConfig struct {
 
 // WanState represents the complete runtime snapshot returned to the frontend.
 type WanState struct {
-	InternetModeEnabled bool              `json:"internet_mode_enabled"`
-	DiscoveryMode       WanDiscoveryMode  `json:"discovery_mode"`
-	IsFirebaseConnected bool              `json:"is_firebase_connected"`
-	IsPresenceOnline    bool              `json:"is_presence_online"`
-	MyDeviceID          string            `json:"my_device_id"`
-	MyDeviceName        string            `json:"my_device_name"`
-	MyAvatarEmoji       string            `json:"my_avatar_emoji"`
-	PublicDevices       []*WanDevice      `json:"public_devices"`
-	TrustedDevices      []*WanDevice      `json:"trusted_devices"`
-	ActivePairCode      *WanPairCode      `json:"active_pair_code,omitempty"`
-	PendingRequests     []*WanPairRequest `json:"pending_requests"`
+	TrustedStorageError   string            `json:"trusted_storage_error,omitempty"`
+	TrustedStorageWarning string            `json:"trusted_storage_warning,omitempty"`
+	PreferenceError       string            `json:"preference_error,omitempty"`
+	PreferenceWarning     string            `json:"preference_warning,omitempty"`
+	InternetModeEnabled   bool              `json:"internet_mode_enabled"`
+	DiscoveryMode         WanDiscoveryMode  `json:"discovery_mode"`
+	IsFirebaseConnected   bool              `json:"is_firebase_connected"`
+	IsPresenceOnline      bool              `json:"is_presence_online"`
+	MyDeviceID            string            `json:"my_device_id"`
+	MyDeviceName          string            `json:"my_device_name"`
+	MyAvatarEmoji         string            `json:"my_avatar_emoji"`
+	PublicDevices         []*WanDevice      `json:"public_devices"`
+	TrustedDevices        []*WanDevice      `json:"trusted_devices"`
+	ActivePairCode        *WanPairCode      `json:"active_pair_code,omitempty"`
+	PendingRequests       []*WanPairRequest `json:"pending_requests"`
 }

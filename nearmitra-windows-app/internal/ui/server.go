@@ -2,6 +2,7 @@
 package ui
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -30,6 +31,7 @@ import (
 	"nearmitra-windows-app/internal/iot"
 	"nearmitra-windows-app/internal/models"
 	"nearmitra-windows-app/internal/network"
+	"nearmitra-windows-app/internal/resource"
 	"nearmitra-windows-app/internal/streaming"
 	"nearmitra-windows-app/internal/transfer"
 	"nearmitra-windows-app/internal/wan"
@@ -62,13 +64,20 @@ type HTTPServer struct {
 	audioWorkflowOnce      sync.Once
 	audioWorkflow          *audioReadinessWorkflow
 	resourceWorkspaceOnce  sync.Once
-	workspace              *resourceWorkspace
+	workspace              *resource.Workspace
+	resourceScaleOnce      sync.Once
+	resourceScaleState     *workspaceScale
 	extensionCenterOnce    sync.Once
 	extensionManager       *extensions.Manager
 	extensionDiscoveryOnce sync.Once
 	extensionDiscovery     *network.ExtensionDiscovery
 	agentConnectionsOnce   sync.Once
 	agents                 *agentConnections
+	incomingMediaOnce      sync.Once
+	mediaAuthorization     *incomingMediaManager
+	incomingMediaSend      func(context.Context, string, map[string]any) error
+	localAuthorityOnce     sync.Once
+	localAccess            *localAuthority
 }
 
 // StreamSignalEvent represents incoming WebRTC stream signals from network peers.
@@ -142,8 +151,27 @@ func (hs *HTTPServer) GetTypingPeers() []string {
 	return active
 }
 
+// mediaSignalAuditType bounds diagnostics without changing the wire signal or
+// authorizing its claimed type. Unknown/future types stay intact for consumers.
+func mediaSignalAuditType(kind string) string {
+	switch kind {
+	case "stream_offer", "stream_answer", "stream_ice", "stream_control",
+		"stream_rejected", "stream_stopped", "stream_ended", "stream_reset",
+		"webrtc_offer", "webrtc_answer", "webrtc_ice",
+		"wireless_audio_pending", "wireless_audio_request", "wireless_audio_offer",
+		"wireless_audio_answer", "wireless_audio_ice", "wireless_audio_stop", "wireless_audio_reject",
+		"call_invite", "call_accepted", "call_declined", "call_ended", "call_video_toggle":
+		return kind
+	default:
+		return "unrecognized"
+	}
+}
+
 // PushStreamSignal stores incoming WebRTC signaling message for web UI polling.
 func (hs *HTTPServer) PushStreamSignal(peerIP string, header models.WireHeader) {
+	if hs.interceptIncomingMedia(peerIP, header) {
+		return
+	}
 	hs.signalMu.Lock()
 	defer hs.signalMu.Unlock()
 	hs.streamSignals = append(hs.streamSignals, StreamSignalEvent{
@@ -151,10 +179,10 @@ func (hs *HTTPServer) PushStreamSignal(peerIP string, header models.WireHeader) 
 		Header:   header,
 		Received: time.Now(),
 	})
-	hs.AddLog(fmt.Sprintf("[SIGNAL] WebRTC Stream Signal [%s] received from %s", header.Type, peerIP))
+	hs.AddLog(fmt.Sprintf("[SIGNAL] WebRTC Stream Signal [%s] received from %s", mediaSignalAuditType(header.Type), peerIP))
 	if strings.HasPrefix(header.Type, "wireless_audio_") && header.Reason != "" {
-		hs.AddLog(fmt.Sprintf("[AUDIO] %s from %s: %s", header.Type, peerIP, header.Reason))
-		log.Printf("[AUDIO] %s from %s: %s", header.Type, peerIP, header.Reason)
+		hs.AddLog(fmt.Sprintf("[AUDIO] %s from %s (peer details omitted)", mediaSignalAuditType(header.Type), peerIP))
+		log.Printf("[AUDIO] %s from %s (peer details omitted)", mediaSignalAuditType(header.Type), peerIP)
 	}
 }
 
@@ -190,7 +218,7 @@ func serveEmbeddedUI(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write(data)
 			return
 		}
-	} else if path == "app.js" || path == "box-counter.js" || path == "box-pilot.js" || path == "resource-workspace.js" || path == "extension-center.js" || path == "agent-connections.js" || path == "pilot-replay-inputs.js" || path == "replay-experiment.js" || path == "replay-publication.js" || path == "replay-comparison.js" || path == "replay-comparison-ui.js" || path == "batch-replay.js" || path == "batch-replay-fixtures.js" || path == "batch-replay-ui.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
+	} else if path == "app.js" || path == "local-session.js" || path == "box-counter.js" || path == "box-pilot.js" || path == "resource-workspace.js" || path == "extension-center.js" || path == "agent-connections.js" || path == "incoming-media.js" || path == "pilot-replay-inputs.js" || path == "replay-experiment.js" || path == "replay-publication.js" || path == "replay-comparison.js" || path == "replay-comparison-ui.js" || path == "batch-replay.js" || path == "batch-replay-fixtures.js" || path == "batch-replay-ui.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "history-pages.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
 		data, err := fs.ReadFile(webFS, "web/"+path)
 		if err == nil {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -222,6 +250,7 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 	mux.HandleFunc("/", serveEmbeddedUI)
 
 	// API Endpoints
+	mux.HandleFunc("/api/local/session", hs.handleLocalSession)
 	mux.HandleFunc("/api/audio/devices", hs.handleAudioDevices)
 	mux.HandleFunc("/api/audio/loopback", hs.handleAudioLoopback)
 	mux.HandleFunc("/api/audio/activity-workflow", hs.handleAudioActivityWorkflow)
@@ -273,6 +302,7 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 	mux.HandleFunc("/api/open-recordings", hs.handleOpenRecordings)
 	mux.HandleFunc("/api/cctv/remote-ctrl", hs.handleCCTVRemoteCtrl)
 	mux.HandleFunc("/api/cctv/signal", hs.handleCCTVSignal)
+	mux.HandleFunc("/api/cctv/incoming-media", hs.handleIncomingMedia)
 	mux.HandleFunc("/api/cctv/poll-signals", hs.handleCCTVPollSignals)
 	mux.HandleFunc("/api/streaming/security", hs.handleStreamingSecurity)
 	mux.HandleFunc("/api/streaming/trust-device", hs.handleStreamingTrustDevice)
@@ -340,7 +370,7 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 
 // Start launches embedded web server.
 func (hs *HTTPServer) Start() error {
-	mux := hs.routes()
+	server := hs.localHTTPServer()
 	var listener net.Listener
 	var err error
 	for i := 0; i < 10; i++ {
@@ -355,7 +385,7 @@ func (hs *HTTPServer) Start() error {
 	}
 
 	go func() {
-		_ = http.Serve(listener, mux)
+		_ = server.Serve(listener)
 	}()
 
 	hs.AddLog(fmt.Sprintf("NearMitra Windows 11 Fluent Engine online on port %d.", hs.port))
@@ -363,6 +393,9 @@ func (hs *HTTPServer) Start() error {
 }
 
 func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
+	if hs.handleHistoryContinuation(w, r) {
+		return
+	}
 	hs.mu.RLock()
 	peers := hs.discovery.GetPeers()
 	lanDevs := hs.discovery.GetLANDevices()
@@ -374,9 +407,6 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 
 	lastQ, lastR, isBusy := hs.aiService.GetLastState()
 
-	// Fetch persisted chat messages from disk (all peers)
-	chatMessages := hs.chatMgr.GetMessages()
-
 	// Pending incoming call info from signaling
 	pendingCall := hs.signaling.Snapshot()
 
@@ -387,10 +417,9 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 			"avatar_emoji": hs.cfgMgr.GetConfig().AvatarEmoji,
 			"ip":           router.IPv4,
 		},
-		"peers":         peers,
-		"lan_devices":   lanDevs,
-		"typing_peers":  hs.GetTypingPeers(),
-		"chat_messages": chatMessages,
+		"peers":        peers,
+		"lan_devices":  lanDevs,
+		"typing_peers": hs.GetTypingPeers(),
 		"router": map[string]interface{}{
 			"ssid":      router.SSID,
 			"ip":        router.IPv4,
@@ -421,6 +450,7 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
+	hs.addChatState(resp, r)
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
 }
@@ -444,12 +474,15 @@ func (hs *HTTPServer) handleManualPair(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	err := hs.discovery.ManualPair(body.IP)
-	hs.AddLog(fmt.Sprintf("Manual Pair beacon sent to %s", body.IP))
+	hs.AddLog("[NEARBY] Manual pairing attempted.")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": err == nil})
 }
 
 func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
+	if !hs.requireChatStorage(w) {
+		return
+	}
 	targetIP := r.URL.Query().Get("ip")
 	if _, err := nearbyRecipient(hs.discovery.GetPeers(), r.URL.Query().Get("peer_id"), targetIP); err != nil {
 		http.Error(w, err.Error(), 503)
@@ -476,7 +509,7 @@ func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
 		filePath = path
 	}
 
-	hs.AddLog(fmt.Sprintf("Sending file %s...", filepath.Base(filePath)))
+	hs.AddLog("[TRANSFER] File send requested.")
 	if targetIP == "" {
 		http.Error(w, "Select an available Nearby device", 400)
 		return
@@ -492,6 +525,25 @@ func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"file": filepath.Base(filePath), "message": sent})
 }
 
+// receiveContextBody checks cancellation between reads without a goroutine.
+// It cannot interrupt an already-blocked underlying Read; net/http owns that
+// request transport. The embedded Close still releases the original body.
+type receiveContextBody struct {
+	io.ReadCloser
+	ctx context.Context
+}
+
+func (b *receiveContextBody) Read(data []byte) (int, error) {
+	if err := b.ctx.Err(); err != nil {
+		return 0, err
+	}
+	n, err := b.ReadCloser.Read(data)
+	if cancelled := b.ctx.Err(); cancelled != nil {
+		return n, cancelled
+	}
+	return n, err
+}
+
 // handleSendFileUpload receives drag-dropped file bytes from the browser,
 // saves them to a temp file, and sends to the target peer.
 func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Request) {
@@ -504,15 +556,29 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Selected device is offline or unavailable. Reconnect before sending files.", http.StatusBadRequest)
 		return
 	}
+	if !hs.requireChatStorage(w) {
+		return
+	}
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
 	if _, err := nearbyRecipient(hs.discovery.GetPeers(), r.URL.Query().Get("peer_id"), targetIP); err != nil {
 		http.Error(w, err.Error(), 503)
 		return
 	}
 
-	// 200 MB max
-	if err := r.ParseMultipartForm(200 << 20); err != nil {
+	if err := parseTransferMultipart(w, r, 200<<20); err != nil {
+		if writeTransferQuotaError(w, err) {
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"error": err.Error()})
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), 500)
 		return
 	}
 
@@ -523,10 +589,16 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	defer file.Close()
-	defer r.MultipartForm.RemoveAll()
 
-	path, err := transfer.StoreReceivedFile(hs.chatMgr.AttachmentDirectory(), header.Filename, false, file, header.Size)
+	path, err := transfer.StoreReceivedFileContext(r.Context(), hs.chatMgr.AttachmentDirectory(), header.Filename, false, file, header.Size)
 	if err != nil {
+		if writeTransferQuotaError(w, err) {
+			return
+		}
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if err := r.Context().Err(); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -535,11 +607,18 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 		http.Error(w, err.Error(), 502)
 		return
 	}
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"file": header.Filename, "size": header.Size, "message": sent})
 }
 
 func (hs *HTTPServer) handleSendFolder(w http.ResponseWriter, r *http.Request) {
+	if !hs.requireChatStorage(w) {
+		return
+	}
 	targetIP := r.URL.Query().Get("ip")
 	if _, err := nearbyRecipient(hs.discovery.GetPeers(), r.URL.Query().Get("peer_id"), targetIP); err != nil {
 		http.Error(w, err.Error(), 503)
@@ -565,7 +644,26 @@ func (hs *HTTPServer) handleSendFolder(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// addChatSnapshot keeps the cached rows and health coherent without any file
+// reads, repairs or provider calls. Healthy state retains its existing shape.
+func (hs *HTTPServer) addChatSnapshot(state map[string]interface{}) {
+	messages, err := hs.chatMgr.Snapshot()
+	state["chat_messages"] = messages
+	addChatHistoryHealth(state, err)
+}
+
+func (hs *HTTPServer) requireChatStorage(w http.ResponseWriter) bool {
+	if err := hs.chatMgr.StorageError(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return false
+	}
+	return true
+}
+
 func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
+	if !hs.requireChatStorage(w) {
+		return
+	}
 	var msg models.ChatMessage
 	if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
 		http.Error(w, "invalid message", 400)
@@ -585,13 +683,16 @@ func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
 		}
 		ip := peer.IP
 		msg.PeerIP = ip
-		if err := transfer.SendTextMessage(ip, msg.ID, msg.Text, msg); err != nil {
-			msg.Status = "Queued"
-			_ = hs.chatMgr.AddMessage(msg)
-			http.Error(w, err.Error(), 502)
+		stored, status, err := hs.persistChatSend(msg, func(pending models.ChatMessage) error {
+			return transfer.SendTextMessage(ip, pending.ID, pending.Text, pending)
+		})
+		if err != nil {
+			http.Error(w, err.Error(), status)
 			return
 		}
-		msg.Status = "Sent"
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(stored)
+		return
 	}
 	if err := hs.chatMgr.AddMessage(msg); err != nil {
 		http.Error(w, err.Error(), 500)
@@ -612,11 +713,25 @@ func (hs *HTTPServer) handleChatFileStorage(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "POST required", 405)
 		return
 	}
-	if err := r.ParseMultipartForm(16 << 20); err != nil {
+	if !hs.requireChatStorage(w) {
+		return
+	}
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if err := parseTransferMultipart(w, r, 16<<20); err != nil {
+		if writeTransferQuotaError(w, err) {
+			return
+		}
 		http.Error(w, err.Error(), 400)
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
 	var msg models.ChatMessage
 	if err := json.Unmarshal([]byte(r.FormValue("message")), &msg); err != nil {
 		http.Error(w, "invalid metadata", 400)
@@ -636,21 +751,41 @@ func (hs *HTTPServer) handleChatFileStorage(w http.ResponseWriter, r *http.Reque
 	if !outgoing {
 		directory = hs.cfgMgr.GetConfig().SaveDirectory
 	}
-	msg.FilePath, err = transfer.StoreReceivedFile(directory, msg.FileName, msg.Kind == "folder", input, header.Size)
+	msg.FilePath, err = transfer.StoreReceivedFileContext(r.Context(), directory, msg.FileName, msg.Kind == "folder", input, header.Size)
 	if err != nil {
+		if writeTransferQuotaError(w, err) {
+			return
+		}
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if err := r.Context().Err(); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
 	msg.Mine = outgoing
 	msg.IsWan = true
-	msg.Status = "Delivered"
 	if outgoing {
-		msg.Status = "Sent"
+		if msg.Status != "Sending" {
+			msg.Status = "Sent"
+		}
+	} else {
+		msg.Status = "Delivered"
 	}
 	if msg.Kind == "" {
 		msg.Kind = "file"
 	}
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
 	if err := hs.chatMgr.AddMessage(msg); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if err := r.Context().Err(); err != nil {
+		// History may already be committed. Keep it, but don't project a
+		// cancelled request as a fresh successful receive/cache response.
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -661,6 +796,9 @@ func (hs *HTTPServer) handleChatFileStorage(w http.ResponseWriter, r *http.Reque
 func (hs *HTTPServer) handleChatReact(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST required", 405)
+		return
+	}
+	if !hs.requireChatStorage(w) {
 		return
 	}
 	var body struct {
@@ -675,20 +813,37 @@ func (hs *HTTPServer) handleChatReact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Incoming {
-		if !hs.chatMgr.SetPeerReaction(body.MsgID, body.Emoji, hs.reactionPeerAliases(body.PeerID)...) {
+		found, err := hs.chatMgr.SetPeerReactionWithError(body.MsgID, body.Emoji, hs.reactionPeerAliases(body.PeerID)...)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if !found {
 			http.Error(w, "Message not found for peer", 404)
 			return
 		}
 	} else {
+		message, found := hs.chatMgr.FindMessageByID(body.MsgID)
+		if !found {
+			http.Error(w, "Message not found or ambiguous", 404)
+			return
+		}
+		// Persist the operator's local choice before transport. This field is
+		// not evidence of remote delivery, and no history lock spans the send.
+		found, err := hs.chatMgr.SetLocalReactionForMessageWithError(message, body.Emoji)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if !found {
+			http.Error(w, "Message not found", http.StatusNotFound)
+			return
+		}
 		if body.TargetIP != "" {
 			if err := transfer.SendReaction(body.TargetIP, body.MsgID, body.Emoji); err != nil {
 				http.Error(w, err.Error(), 502)
 				return
 			}
-		}
-		if !hs.chatMgr.SetLocalReaction(body.MsgID, body.Emoji) {
-			http.Error(w, "Message not found", 404)
-			return
 		}
 	}
 	w.WriteHeader(http.StatusOK)
@@ -722,6 +877,9 @@ func (hs *HTTPServer) handleChatClear(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if !hs.requireChatStorage(w) {
+		return
+	}
 	var body struct {
 		PeerID   string `json:"peer_id"`
 		PeerIP   string `json:"peer_ip"`
@@ -731,11 +889,17 @@ func (hs *HTTPServer) handleChatClear(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&body)
 
 	if body.ClearAll {
-		hs.chatMgr.ClearAllChat()
+		if err := hs.chatMgr.ClearAllChat(); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		hs.AddLog("[CHAT] All conversation history deleted permanently.")
 	} else {
-		hs.chatMgr.ClearChat(body.PeerID, body.PeerIP, body.Sender)
-		hs.AddLog(fmt.Sprintf("[CHAT] Cleared chat history for peer [%s / %s / %s]", body.PeerID, body.PeerIP, body.Sender))
+		if err := hs.chatMgr.ClearChat(body.PeerID, body.PeerIP, body.Sender); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		hs.AddLog("[CHAT] Selected conversation history cleared.")
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -743,6 +907,10 @@ func (hs *HTTPServer) handleChatClear(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleProfileUpdate(w http.ResponseWriter, r *http.Request) {
+	hs.handleProfileUpdateWithRescan(w, r, hs.discovery.ScanLANNow)
+}
+
+func (hs *HTTPServer) handleProfileUpdateWithRescan(w http.ResponseWriter, r *http.Request, rescan func()) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -753,9 +921,12 @@ func (hs *HTTPServer) handleProfileUpdate(w http.ResponseWriter, r *http.Request
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	if body.Name != "" || body.Emoji != "" {
-		hs.cfgMgr.SetDeviceIdentity(body.Name, body.Emoji)
-		hs.AddLog(fmt.Sprintf("[PROFILE] Updated device identity: name='%s', emoji='%s'", body.Name, body.Emoji))
-		go hs.discovery.ScanLANNow()
+		if err := hs.cfgMgr.SetDeviceIdentity(body.Name, body.Emoji); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		hs.AddLog("[PROFILE] Device identity updated.")
+		go rescan()
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -766,13 +937,21 @@ func (hs *HTTPServer) handleProfileUpdate(w http.ResponseWriter, r *http.Request
 }
 
 func (hs *HTTPServer) handleProfileReset(w http.ResponseWriter, r *http.Request) {
+	hs.handleProfileResetWithRescan(w, r, hs.discovery.ScanLANNow)
+}
+
+func (hs *HTTPServer) handleProfileResetWithRescan(w http.ResponseWriter, r *http.Request, rescan func()) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	name, emoji := hs.cfgMgr.ResetDeviceIdentity()
-	hs.AddLog(fmt.Sprintf("[PROFILE] Reset device identity to hardware defaults: '%s' (%s)", name, emoji))
-	go hs.discovery.ScanLANNow()
+	name, emoji, err := hs.cfgMgr.ResetDeviceIdentityWithError()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	hs.AddLog("[PROFILE] Device identity reset to hardware defaults.")
+	go rescan()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":      true,
@@ -787,7 +966,7 @@ func (hs *HTTPServer) handleCCTVFilter(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	hs.cctv.SetFilter(streaming.CVFilter(body.Filter))
-	hs.AddLog(fmt.Sprintf("CV Filter set to %s", body.Filter))
+	hs.AddLog("[CCTV] Filter setting updated.")
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -797,11 +976,11 @@ func (hs *HTTPServer) handleCCTVRecord(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	if body.Recording {
-		path, _ := hs.cctv.StartRecording()
-		hs.AddLog(fmt.Sprintf("[CCTV] Live Recording Started: %s", path))
+		_, _ = hs.cctv.StartRecording()
+		hs.AddLog("[CCTV] Recording started.")
 	} else {
-		path, dur := hs.cctv.StopRecording()
-		hs.AddLog(fmt.Sprintf("⏹ CCTV Recording Finalizing: %s (Duration: %v)", path, dur.Round(time.Second)))
+		_, dur := hs.cctv.StopRecording()
+		hs.AddLog(fmt.Sprintf("[CCTV] Recording finalizing; duration=%v.", dur.Round(time.Second)))
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -831,12 +1010,7 @@ func (hs *HTTPServer) handleUploadRecording(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	durStr := r.URL.Query().Get("dur")
-	if durStr != "" {
-		hs.AddLog(fmt.Sprintf("⏹ CCTV Recording Saved: %s (Duration: %s, Size: %s)", filePath, durStr, formatStorageBytes(int64(len(data)))))
-	} else {
-		hs.AddLog(fmt.Sprintf("⏹ CCTV Recording Saved: %s (Size: %s)", filePath, formatStorageBytes(int64(len(data)))))
-	}
+	hs.AddLog(fmt.Sprintf("[CCTV] Recording saved; bytes=%d.", len(data)))
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "path": filePath})
@@ -863,7 +1037,7 @@ func (hs *HTTPServer) handleUploadSnapshot(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	hs.AddLog(fmt.Sprintf("[SNAPSHOT] Snapshot saved: %s (Size: %s)", filePath, formatStorageBytes(int64(len(data)))))
+	hs.AddLog(fmt.Sprintf("[SNAPSHOT] Snapshot saved; bytes=%d.", len(data)))
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "path": filePath})
@@ -883,8 +1057,8 @@ func formatStorageBytes(b int64) string {
 }
 
 func (hs *HTTPServer) handleCCTVSnapshot(w http.ResponseWriter, r *http.Request) {
-	path, _ := hs.cctv.SaveSnapshot()
-	hs.AddLog(fmt.Sprintf("[SNAPSHOT] Snapshot saved: %s", path))
+	_, _ = hs.cctv.SaveSnapshot()
+	hs.AddLog("[SNAPSHOT] Snapshot save attempted.")
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -902,28 +1076,41 @@ func (hs *HTTPServer) handleCCTVFlip(w http.ResponseWriter, r *http.Request) {
 
 // handleCCTVRemoteCtrl sends remote hardware commands to the selected mobile or PC peer
 func (hs *HTTPServer) handleCCTVRemoteCtrl(w http.ResponseWriter, r *http.Request) {
+	hs.handleCCTVRemoteCtrlWithSender(w, r, transfer.SendCctvCommand)
+}
+
+func (hs *HTTPServer) handleCCTVRemoteCtrlWithSender(w http.ResponseWriter, r *http.Request, send func(string, string, interface{}) error) {
 	var body struct {
 		TargetIP string      `json:"target_ip"`
 		Action   string      `json:"action"` // "toggle_torch", "torch_on", "torch_off", "switch_camera", "toggle_mic", "reset"
 		Value    interface{} `json:"value"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
-	if body.TargetIP == "" {
-		peers := hs.discovery.GetPeers()
-		if len(peers) > 0 {
-			body.TargetIP = peers[0].IP
-		}
+	decoder := json.NewDecoder(r.Body)
+	if err := decoder.Decode(&body); err != nil {
+		http.Error(w, "Invalid remote control request", http.StatusBadRequest)
+		return
 	}
-	if body.TargetIP != "" {
-		_ = transfer.SendCctvCommand(body.TargetIP, body.Action, body.Value)
-		hs.AddLog(fmt.Sprintf("[HARDWARE] Remote Command [%s] sent to %s", body.Action, body.TargetIP))
+	var extra interface{}
+	if err := decoder.Decode(&extra); err != io.EOF {
+		http.Error(w, "Invalid remote control request", http.StatusBadRequest)
+		return
 	}
+	if net.ParseIP(body.TargetIP) == nil {
+		http.Error(w, "Select a Nearby device", http.StatusBadRequest)
+		return
+	}
+	_ = send(body.TargetIP, body.Action, body.Value)
+	hs.AddLog(fmt.Sprintf("[HARDWARE] Remote control request attempted for %s.", body.TargetIP))
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "action": body.Action})
 }
 
 // handleCCTVSignal handles sending WebRTC offers, answers, ICE candidates to peer
 func (hs *HTTPServer) handleCCTVSignal(w http.ResponseWriter, r *http.Request) {
+	hs.handleCCTVSignalWithSender(w, r, transfer.SendWebRTCSignal)
+}
+
+func (hs *HTTPServer) handleCCTVSignalWithSender(w http.ResponseWriter, r *http.Request, send func(string, map[string]interface{}) error) {
 	var rawMap map[string]interface{}
 	if err := json.NewDecoder(r.Body).Decode(&rawMap); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -931,13 +1118,6 @@ func (hs *HTTPServer) handleCCTVSignal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	targetIP, _ := rawMap["target_ip"].(string)
-	if targetIP == "" {
-		peers := hs.discovery.GetPeers()
-		if len(peers) > 0 {
-			targetIP = peers[0].IP
-		}
-	}
-
 	if net.ParseIP(targetIP) == nil {
 		http.Error(w, "Select a Nearby device", 400)
 		return
@@ -962,10 +1142,15 @@ func (hs *HTTPServer) handleCCTVSignal(w http.ResponseWriter, r *http.Request) {
 	signalPayload["id"] = cfg.DeviceID
 
 	sigType, _ := signalPayload["type"].(string)
+	// Incoming host answers use only the backend-owned authorization path.
+	if hs.incomingMedia().blocksLegacySignal(targetIP, sigType) {
+		http.Error(w, "Use the owner-authorized incoming media session", 403)
+		return
+	}
 	if strings.HasPrefix(sigType, "wireless_audio_") {
 		if reason, ok := signalPayload["reason"].(string); ok && reason != "" {
-			hs.AddLog(fmt.Sprintf("[AUDIO] %s to %s: %s", sigType, targetIP, reason))
-			log.Printf("[AUDIO] %s to %s: %s", sigType, targetIP, reason)
+			hs.AddLog(fmt.Sprintf("[AUDIO] %s to %s (signal details omitted)", mediaSignalAuditType(sigType), targetIP))
+			log.Printf("[AUDIO] %s to %s (signal details omitted)", mediaSignalAuditType(sigType), targetIP)
 		}
 	}
 	if sigType == "" {
@@ -974,13 +1159,13 @@ func (hs *HTTPServer) handleCCTVSignal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if targetIP != "" {
-		err := transfer.SendWebRTCSignal(targetIP, signalPayload)
+		err := send(targetIP, signalPayload)
 		if err != nil {
-			hs.AddLog(fmt.Sprintf("[WARN] Failed to send [%s] stream signal to %s: %v", sigType, targetIP, err))
+			hs.AddLog(fmt.Sprintf("[WARN] Failed to send [%s] stream signal to %s (provider details omitted)", mediaSignalAuditType(sigType), targetIP))
 			http.Error(w, err.Error(), 502)
 			return
 		} else {
-			hs.AddLog(fmt.Sprintf("[SIGNAL] Sent [%s] stream signal to %s (as %s / %s)", sigType, targetIP, cfg.DeviceName, cfg.DeviceID))
+			hs.AddLog(fmt.Sprintf("[SIGNAL] Sent [%s] stream signal to %s", mediaSignalAuditType(sigType), targetIP))
 		}
 	}
 
@@ -1016,7 +1201,12 @@ func (hs *HTTPServer) handleStreamingSecurity(w http.ResponseWriter, r *http.Req
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		hs.cfgMgr.SetStreamingSecurity(sec)
+		err := hs.cfgMgr.SetStreamingSecurity(sec)
+		hs.incomingMedia().revoke("Streaming permissions changed; request fresh owner approval.")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		hs.AddLog(fmt.Sprintf("[SECURITY] Streaming Security updated: camera=%v, audio=%v, screen=%v", sec.AllowCamera, sec.AllowAudio, sec.AllowScreen))
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
 	}
@@ -1031,10 +1221,18 @@ func (hs *HTTPServer) handleStreamingTrustDevice(w http.ResponseWriter, r *http.
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	if body.DeviceID != "" {
 		if body.Action == "remove" {
-			hs.cfgMgr.RemoveTrustedDevice(body.DeviceID)
+			err := hs.cfgMgr.RemoveTrustedDevice(body.DeviceID)
+			hs.incomingMedia().revoke("Streaming trust revoked; incoming media stopped.")
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 			hs.AddLog(fmt.Sprintf("Revoked always-trusted status for %s", body.DeviceID))
 		} else {
-			hs.cfgMgr.AddTrustedDevice(body.DeviceID)
+			if err := hs.cfgMgr.AddTrustedDevice(body.DeviceID); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 			hs.AddLog(fmt.Sprintf("Added %s to always-trusted devices", body.DeviceID))
 		}
 	}
@@ -1076,6 +1274,10 @@ func (hs *HTTPServer) handleVoiceEnd(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleCallInvite(w http.ResponseWriter, r *http.Request) {
+	hs.handleCallInviteWithProvider(w, r, hs.signaling.InviteCall)
+}
+
+func (hs *HTTPServer) handleCallInviteWithProvider(w http.ResponseWriter, r *http.Request, invite func(string, string, string, bool) error) {
 	var body struct {
 		TargetIP string `json:"target_ip"`
 		PeerID   string `json:"peer_id"`
@@ -1083,7 +1285,7 @@ func (hs *HTTPServer) handleCallInvite(w http.ResponseWriter, r *http.Request) {
 		IsVideo  bool   `json:"is_video"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	if err := hs.signaling.InviteCall(body.TargetIP, body.PeerID, body.PeerName, body.IsVideo); err != nil {
+	if err := invite(body.TargetIP, body.PeerID, body.PeerName, body.IsVideo); err != nil {
 		http.Error(w, err.Error(), 502)
 		return
 	}
@@ -1091,17 +1293,21 @@ func (hs *HTTPServer) handleCallInvite(w http.ResponseWriter, r *http.Request) {
 	if body.IsVideo {
 		callType = "HD Video"
 	}
-	hs.AddLog(fmt.Sprintf("[CALL] WebRTC %s Call initiated with %s (%s)", callType, body.PeerName, body.TargetIP))
+	hs.AddLog(fmt.Sprintf("[CALL] WebRTC %s Call initiated to %s", callType, body.TargetIP))
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "is_video": body.IsVideo})
 }
 
 func (hs *HTTPServer) handleCallAnswer(w http.ResponseWriter, r *http.Request) {
-	if err := hs.signaling.AnswerCall(); err != nil {
+	hs.handleCallAnswerWithProvider(w, r, hs.signaling.AnswerCall)
+}
+
+func (hs *HTTPServer) handleCallAnswerWithProvider(w http.ResponseWriter, r *http.Request, answer func() error) {
+	if err := answer(); err != nil {
 		http.Error(w, err.Error(), 502)
 		return
 	}
-	hs.AddLog(fmt.Sprintf("[CALL] Call answered from %s", hs.signaling.PeerName))
+	hs.AddLog("[CALL] Call answered.")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
 }
@@ -1135,9 +1341,13 @@ func (hs *HTTPServer) handleAISetModel(w http.ResponseWriter, r *http.Request) {
 			cfg.OllamaModel = body.Model
 		}
 	}
-	hs.cfgMgr.SetAIConfig(cfg)
+	err := hs.cfgMgr.SetAIConfig(cfg)
 	hs.aiService.ReloadConfig()
-	hs.AddLog(fmt.Sprintf("AI Engine switched to: %s (%s)", body.Provider, body.Model))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	hs.AddLog("[AI] Model settings saved.")
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -1164,20 +1374,24 @@ func (hs *HTTPServer) handleAISetConfig(w http.ResponseWriter, r *http.Request) 
 	if body.Provider != "" {
 		cfg.Provider = body.Provider
 	}
+	keys := make(map[string]string)
 	if body.GeminiKey != "" {
 		cfg.GeminiAPIKey = body.GeminiKey
+		keys["gemini"] = body.GeminiKey
 	}
 	if body.GeminiModel != "" {
 		cfg.GeminiModel = body.GeminiModel
 	}
 	if body.OpenAIKey != "" {
 		cfg.OpenAIAPIKey = body.OpenAIKey
+		keys["openai"] = body.OpenAIKey
 	}
 	if body.OpenAIModel != "" {
 		cfg.OpenAIModel = body.OpenAIModel
 	}
 	if body.GroqKey != "" {
 		cfg.GroqAPIKey = body.GroqKey
+		keys["groq"] = body.GroqKey
 	}
 	if body.GroqModel != "" {
 		cfg.GroqModel = body.GroqModel
@@ -1194,9 +1408,13 @@ func (hs *HTTPServer) handleAISetConfig(w http.ResponseWriter, r *http.Request) 
 	if body.SystemPrompt != "" {
 		cfg.SystemPrompt = body.SystemPrompt
 	}
-	hs.cfgMgr.SetAIConfig(cfg)
+	err := hs.cfgMgr.SetAIConfigWithKeys(cfg, keys)
 	hs.aiService.ReloadConfig()
-	hs.AddLog(fmt.Sprintf("AI Config updated: provider=%s", cfg.Provider))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	hs.AddLog("[AI] Configuration saved.")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "provider": cfg.Provider})
 }
@@ -1263,7 +1481,10 @@ func (hs *HTTPServer) handleAIShareToggle(w http.ResponseWriter, r *http.Request
 	shareAI := body.Share || body.Enabled
 	cfg := hs.cfgMgr.GetConfig().AIConfig
 	cfg.ShareAI = shareAI
-	hs.cfgMgr.SetAIConfig(cfg)
+	if err := hs.cfgMgr.SetAIConfig(cfg); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if shareAI {
 		hs.AddLog("P2P AI Compute Sharing Enabled: Nearby nodes can query this host.")
 	} else {
@@ -1314,19 +1535,22 @@ func (hs *HTTPServer) handleAIPeerPermission(w http.ResponseWriter, r *http.Requ
 				newAllowed = append(newAllowed, id)
 			}
 		}
-		hs.AddLog(fmt.Sprintf("AI Access GRANTED for Peer [%s]", body.PeerID))
+		hs.AddLog("[AI] Peer access approval requested.")
 	} else {
 		for id := range ids {
 			if net.ParseIP(id) == nil {
 				newRevoked = append(newRevoked, id)
 			}
 		}
-		hs.AddLog(fmt.Sprintf("AI Access REVOKED for Peer [%s]", body.PeerID))
+		hs.AddLog("[AI] Peer access removal requested.")
 	}
 
 	cfg.AllowedPeers = newAllowed
 	cfg.RevokedPeers = newRevoked
-	hs.cfgMgr.SetAIConfig(cfg)
+	if err := hs.cfgMgr.SetAIConfig(cfg); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1602,6 +1826,12 @@ func (hs *HTTPServer) handleIOTNFCRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleIOTPrintGatepass(w http.ResponseWriter, r *http.Request) {
+	hs.handleIOTPrintGatepassWithSender(w, r, iot.SendRawToLANPrinter)
+}
+
+// Keep receipt delivery separate from its audit projection. Tests exercise this
+// same handler logic with a sender that cannot open a real printer connection.
+func (hs *HTTPServer) handleIOTPrintGatepassWithSender(w http.ResponseWriter, r *http.Request, send func(string, int, []byte) error) {
 	var body struct {
 		FarmerName string  `json:"farmer_name"`
 		CropType   string  `json:"crop_type"`
@@ -1627,11 +1857,11 @@ func (hs *HTTPServer) handleIOTPrintGatepass(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	receiptBytes := iot.GenerateSampleGatePassReceipt(body.FarmerName, body.CropType, body.WeightKg, body.MandiRate)
-	if err := iot.SendRawToLANPrinter(body.PrinterIP, 9100, receiptBytes); err != nil {
+	if err := send(body.PrinterIP, 9100, receiptBytes); err != nil {
 		http.Error(w, "Printer connection failed: "+err.Error(), http.StatusBadGateway)
 		return
 	}
-	hs.AddLog(fmt.Sprintf("[PRINT] Mandi Gate Pass printed for farmer [%s] (Produce: %s, %.2f Qtl)", body.FarmerName, body.CropType, body.WeightKg/100))
+	hs.AddLog("[PRINT] Gate pass sent to configured printer.")
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1694,15 +1924,17 @@ func (hs *HTTPServer) handleIOTScan(w http.ResponseWriter, r *http.Request) {
 
 func (hs *HTTPServer) handleIOTSchedule(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodDelete {
-		if err := iot.CancelRelaySchedule(r.URL.Query().Get("id")); err != nil {
+		observation, err := iot.CancelRelayScheduleWithStorageObservation(r.URL.Query().Get("id"))
+		writeIOTStorageNotice(w, observation)
+		if err != nil {
 			http.Error(w, err.Error(), 400)
 			return
 		}
-		writeIOTJSON(w, iot.GetRelaySchedules())
+		writeIOTSchedules(w)
 		return
 	}
 	if r.Method == http.MethodGet {
-		writeIOTJSON(w, iot.GetRelaySchedules())
+		writeIOTSchedules(w)
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -1714,11 +1946,26 @@ func (hs *HTTPServer) handleIOTSchedule(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Invalid schedule", 400)
 		return
 	}
-	if err := iot.AddRelaySchedule(schedule); err != nil {
+	observation, err := iot.AddRelayScheduleWithStorageObservation(schedule)
+	writeIOTStorageNotice(w, observation)
+	if err != nil {
 		http.Error(w, err.Error(), 400)
 		return
 	}
-	writeIOTJSON(w, iot.GetRelaySchedules())
+	writeIOTSchedules(w)
+}
+
+func writeIOTStorageNotice(w http.ResponseWriter, observation iot.StorageObservation) {
+	const header = "X-NearMitra-IOT-Storage-Notice"
+	if observation.Outcome != "" {
+		w.Header().Set(header, observation.Notice)
+	}
+}
+
+func writeIOTSchedules(w http.ResponseWriter) {
+	rows, observation := iot.GetRelaySchedulesWithStorageObservation()
+	writeIOTStorageNotice(w, observation)
+	writeIOTJSON(w, rows)
 }
 
 func (hs *HTTPServer) handleLogsClear(w http.ResponseWriter, r *http.Request) {
@@ -1742,7 +1989,10 @@ func (hs *HTTPServer) handleSetTheme(w http.ResponseWriter, r *http.Request) {
 		Theme string `json:"theme"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	hs.cfgMgr.SetThemeMode(body.Theme)
+	if err := hs.cfgMgr.SetThemeMode(body.Theme); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -1752,7 +2002,10 @@ func (hs *HTTPServer) handleAutoStart(w http.ResponseWriter, r *http.Request) {
 			Enabled bool `json:"enabled"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
-			_ = hs.cfgMgr.SetAutoStart(body.Enabled)
+			if err := hs.cfgMgr.SetAutoStart(body.Enabled); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 			if body.Enabled {
 				hs.AddLog("Windows AutoStart enabled: NearMitra will launch on system boot.")
 			} else {
@@ -1773,7 +2026,10 @@ func (hs *HTTPServer) handleNotifications(w http.ResponseWriter, r *http.Request
 			Enabled bool `json:"enabled"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
-			hs.cfgMgr.SetNotifications(body.Enabled)
+			if err := hs.cfgMgr.SetNotifications(body.Enabled); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 			if body.Enabled {
 				hs.AddLog("Desktop notifications enabled.")
 			} else {
@@ -1846,7 +2102,7 @@ func (hs *HTTPServer) handleOpenFile(w http.ResponseWriter, r *http.Request) {
 		cmd := exec.Command("cmd", "/c", "start", "", targetPath)
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		_ = cmd.Start()
-		hs.AddLog(fmt.Sprintf("Opened file: %s", filepath.Base(targetPath)))
+		hs.AddLog("[FILES] Open file requested.")
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -1877,23 +2133,41 @@ func (hs *HTTPServer) handleWanState(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleWanToggle(w http.ResponseWriter, r *http.Request) {
+	hs.handleWanToggleWithService(w, r, wan.GetWanService())
+}
+
+type wanPreferenceService interface {
+	SetInternetMode(bool) error
+	SetDiscoveryMode(wan.WanDiscoveryMode) error
+	GetState() *wan.WanState
+}
+
+func (hs *HTTPServer) handleWanToggleWithService(w http.ResponseWriter, r *http.Request, ws wanPreferenceService) {
 	var req struct {
 		Enable bool `json:"enable"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	ws.SetInternetMode(req.Enable)
+	if err := ws.SetInternetMode(req.Enable); err != nil {
+		http.Error(w, wan.ErrPreference.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(ws.GetState())
 }
 
 func (hs *HTTPServer) handleWanMode(w http.ResponseWriter, r *http.Request) {
+	hs.handleWanModeWithService(w, r, wan.GetWanService())
+}
+
+func (hs *HTTPServer) handleWanModeWithService(w http.ResponseWriter, r *http.Request, ws wanPreferenceService) {
 	var req struct {
 		Mode string `json:"mode"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	ws.SetDiscoveryMode(wan.WanDiscoveryMode(req.Mode))
+	if err := ws.SetDiscoveryMode(wan.WanDiscoveryMode(req.Mode)); err != nil {
+		http.Error(w, wan.ErrPreference.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(ws.GetState())
 }
@@ -1924,6 +2198,7 @@ func (hs *HTTPServer) handleWanPairCodeClaim(w http.ResponseWriter, r *http.Requ
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ws := wan.GetWanService()
 	dev, err := ws.ClaimPairCode(req.Code)
+	writeWanTrustedStorageHealthHeaders(w, ws)
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -1943,6 +2218,7 @@ func (hs *HTTPServer) handleWanRequestSend(w http.ResponseWriter, r *http.Reques
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ws := wan.GetWanService()
 	dev, err := ws.SendDirectPairRequest(req.TargetDeviceID, req.TargetName, req.TargetPlatform, req.TargetAvatar)
+	writeWanTrustedStorageHealthHeaders(w, ws)
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -1964,6 +2240,7 @@ func (hs *HTTPServer) handleWanRequestRespond(w http.ResponseWriter, r *http.Req
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ws := wan.GetWanService()
 	err := ws.RespondPairRequest(req.RequestID, req.FromDeviceID, req.FromDeviceName, req.FromPlatform, req.FromAvatar, req.Accept)
+	writeWanTrustedStorageHealthHeaders(w, ws)
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -1980,8 +2257,22 @@ func (hs *HTTPServer) handleWanTrustedRemove(w http.ResponseWriter, r *http.Requ
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ws := wan.GetWanService()
 	ws.RemoveTrustedDevice(req.DeviceID)
+	writeWanTrustedStorageHealthHeaders(w, ws)
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "removed"})
+}
+
+// Optional local persistence diagnostics keep existing action bodies/statuses
+// compatible. These describe current storage health, not a remote trust ACK or
+// durable peer revocation. The service supplies static, cached strings only.
+func writeWanTrustedStorageHealthHeaders(w http.ResponseWriter, ws *wan.WanService) {
+	storageError, warning := ws.TrustedStorageHealth()
+	if storageError != "" {
+		w.Header().Set("X-NearMitra-Trusted-Storage-Error", storageError)
+	}
+	if warning != "" {
+		w.Header().Set("X-NearMitra-Trusted-Storage-Warning", warning)
+	}
 }
 
 func (hs *HTTPServer) handleWanSessionCreate(w http.ResponseWriter, r *http.Request) {
@@ -2074,6 +2365,9 @@ func (hs *HTTPServer) handleWanSessionDelete(w http.ResponseWriter, r *http.Requ
 }
 
 func (hs *HTTPServer) handleChatFolderArchive(w http.ResponseWriter, r *http.Request) {
+	if !hs.requireChatStorage(w) {
+		return
+	}
 	folder, err := SelectFolderDialog(hs.cfgMgr.GetConfig().SaveDirectory)
 	if err != nil || folder == "" {
 		w.WriteHeader(http.StatusNoContent)
@@ -2088,12 +2382,15 @@ func (hs *HTTPServer) handleChatFolderArchive(w http.ResponseWriter, r *http.Req
 	name := filepath.Base(folder) + ".zip"
 	path := filepath.Join(dir, name)
 	if err := transfer.ArchiveFolder(folder, path); err != nil {
+		if writeTransferQuotaError(w, err) {
+			return
+		}
 		http.Error(w, err.Error(), 500)
 		return
 	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("X-Folder-Name", name)
-	http.ServeFile(w, r, path)
+	serveTransferFile(w, r, path)
 }
 
 func writeIOTJSON(w http.ResponseWriter, value interface{}) {
@@ -2102,7 +2399,9 @@ func writeIOTJSON(w http.ResponseWriter, value interface{}) {
 }
 func (hs *HTTPServer) handleIOTConfig(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		writeIOTJSON(w, iot.GetGatewayConfig())
+		cfg, observation := iot.GetGatewayConfigWithStorageObservation()
+		writeIOTStorageNotice(w, observation)
+		writeIOTJSON(w, cfg)
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -2114,7 +2413,9 @@ func (hs *HTTPServer) handleIOTConfig(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid device configuration", 400)
 		return
 	}
-	if err := iot.SaveGatewayConfig(cfg); err != nil {
+	observation, err := iot.SaveGatewayConfigWithStorageObservation(cfg)
+	writeIOTStorageNotice(w, observation)
+	if err != nil {
 		http.Error(w, err.Error(), 400)
 		return
 	}

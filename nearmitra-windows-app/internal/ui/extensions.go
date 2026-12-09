@@ -3,7 +3,9 @@ package ui
 import (
 	"encoding/json"
 	"errors"
+	"nearmitra-windows-app/internal/config"
 	"nearmitra-windows-app/internal/extensions"
+	"nearmitra-windows-app/internal/localfile"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,7 +17,14 @@ func (hs *HTTPServer) extensionCenter() *extensions.Manager {
 		if dir, err := os.UserConfigDir(); err == nil {
 			path = filepath.Join(dir, "NearMitra", "extensions.json")
 		}
-		hs.extensionManager = extensions.New(path)
+		hs.extensionManager = extensions.NewWithStores(path, func(path string) localfile.Store {
+			return config.NewBoundedLocalFileStore(path, extensions.BundledPreferenceMaxBytes)
+		}, func(path string) (localfile.Store, error) {
+			if err := config.PrepareLocalFileParent(path, 0700); err != nil {
+				return nil, err
+			}
+			return config.NewBoundedLocalFileStore(path, extensions.AccessMaxBytes), nil
+		})
 	})
 	return hs.extensionManager
 }

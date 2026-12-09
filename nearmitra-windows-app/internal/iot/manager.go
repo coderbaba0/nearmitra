@@ -29,8 +29,10 @@ func NewManager() *Manager {
 	// 1. Initial Diagnostic Probe
 	mgr.support = ProbeHardwareCapabilities()
 	if dir, err := os.UserConfigDir(); err == nil {
-		_ = LoadGatewayConfig(filepath.Join(dir, "NearMitra", "hardware.json"))
+		loadGatewayConfigForManager(filepath.Join(dir, "NearMitra", "hardware.json"), true)
 		_ = LoadRelaySchedules(filepath.Join(dir, "NearMitra", "relay-schedules.json"))
+	} else {
+		loadGatewayConfigForManager("", false)
 	}
 	go func() {
 		ticker := time.NewTicker(time.Second)

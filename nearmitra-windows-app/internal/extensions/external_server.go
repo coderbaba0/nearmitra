@@ -36,14 +36,16 @@ type SimulatorCounts struct {
 	Revokes      uint64 `json:"revoke_requests"`
 }
 type AdapterServer struct {
-	mu         sync.Mutex
-	path       string
-	identity   simulatorIdentity
-	code       string
-	pin        string
-	definition AdapterDefinition
-	counts     SimulatorCounts
-	onCount    func(SimulatorCounts)
+	mu                     sync.Mutex
+	path                   string
+	identity               simulatorIdentity
+	code                   string
+	pin                    string
+	definition             AdapterDefinition
+	counts                 SimulatorCounts
+	onCount                func(SimulatorCounts)
+	identityStore          adapterIdentityRepository
+	identityStorageWarning string
 }
 
 func randomSecret() string {
@@ -69,14 +71,19 @@ func NewExternalSimulator(path, mode string, onCount func(SimulatorCounts)) (*Ex
 	return NewAdapterServer(path, definition, onCount)
 }
 func NewAdapterServer(path string, definition AdapterDefinition, onCount func(SimulatorCounts)) (*AdapterServer, error) {
+	return newAdapterServerWithIdentityRepository(path, definition, onCount, nil)
+}
+
+func newAdapterServerWithIdentityRepository(path string, definition AdapterDefinition, onCount func(SimulatorCounts), repository adapterIdentityRepository) (*AdapterServer, error) {
 	if definition.Provider == nil || validateExternalManifest(&definition.Manifest) != nil {
 		return nil, errors.New("Unsupported read-only adapter definition")
 	}
 	definition.Manifest.Capabilities = append([]Capability(nil), definition.Manifest.Capabilities...)
 	definition.Manifest.SupportedHosts = append([]string(nil), definition.Manifest.SupportedHosts...)
 	definition.Manifest.RequestedPermissions = append([]string(nil), definition.Manifest.RequestedPermissions...)
-	s := &AdapterServer{path: path, definition: definition, code: randomSecret(), onCount: onCount}
-	err := protectedLoad(path, &s.identity)
+	s := &AdapterServer{path: path, definition: definition, code: randomSecret(), onCount: onCount, identityStore: repository}
+	loaded, err := s.identityRepository().Load()
+	s.identity = cloneRepositoryIdentity(loaded)
 	if errors.Is(err, os.ErrNotExist) {
 		pub, key, err := ed25519.GenerateKey(rand.Reader)
 		if err != nil {
@@ -92,25 +99,46 @@ func NewAdapterServer(path string, definition AdapterDefinition, onCount func(Si
 			return nil, err
 		}
 		s.identity = simulatorIdentity{Version: 1, Key: key, Certificate: der}
-		if err = protectedSave(path, s.identity); err != nil {
+		if err = s.saveIdentity(s.identity); err != nil {
 			return nil, err
 		}
 	} else if err != nil {
 		return nil, errors.New("Cannot load simulator identity for this Windows user; refusing to replace it")
 	}
-	if s.identity.Version != 1 || len(s.identity.Key) != ed25519.PrivateKeySize {
-		return nil, errors.New("Invalid simulator identity")
-	}
-	cert, err := x509.ParseCertificate(s.identity.Certificate)
+	cert, err := validateAdapterIdentity(s.identity)
 	if err != nil {
 		return nil, err
 	}
-	key := ed25519.PrivateKey(s.identity.Key)
-	if !key.Public().(ed25519.PublicKey).Equal(cert.PublicKey) {
-		return nil, errors.New("Simulator certificate/key mismatch")
+	if s.identityStorageWarning != "" {
+		return nil, errors.New("Adapter identity was saved, but storage cleanup requires review; refusing startup before listening")
 	}
 	s.pin = fingerprint(cert)
 	return s, nil
+}
+
+// Keep the existing v1/key/certificate checks shared by both storage paths;
+// this adds no TLS profile, grant validation or certificate trust rule.
+func validateAdapterIdentity(value simulatorIdentity) (*x509.Certificate, error) {
+	if value.Version != 1 || len(value.Key) != ed25519.PrivateKeySize {
+		return nil, errors.New("Invalid simulator identity")
+	}
+	cert, err := x509.ParseCertificate(value.Certificate)
+	if err != nil {
+		return nil, err
+	}
+	key := ed25519.PrivateKey(value.Key)
+	if !key.Public().(ed25519.PublicKey).Equal(cert.PublicKey) {
+		return nil, errors.New("Simulator certificate/key mismatch")
+	}
+	return cert, nil
+}
+
+// IdentityStorageWarning is a static local host diagnostic, never key material
+// or a provider response. The host reads it after releasing request ownership.
+func (s *AdapterServer) IdentityStorageWarning() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.identityStorageWarning
 }
 func (s *AdapterServer) Identity() string {
 	return adapterInstanceID(s.pin, s.definition.Manifest.Capabilities[0].OperationID)
@@ -140,7 +168,7 @@ func (s *AdapterServer) ResetAccess() error {
 	defer s.mu.Unlock()
 	next := s.identity
 	next.GrantHash = ""
-	if err := protectedSave(s.path, next); err != nil {
+	if err := s.saveIdentity(next); err != nil {
 		return err
 	}
 	s.identity = next
@@ -178,7 +206,7 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		next := s.identity
 		next.GrantHash = tokenHash(token)
 		next.GrantOperation = request.OperationID
-		if protectedSave(s.path, next) != nil {
+		if s.saveIdentity(next) != nil {
 			reply.Error = "credential_storage_failed"
 			respond(500)
 			return
@@ -241,7 +269,7 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.counts.Revokes++
 		next := s.identity
 		next.GrantHash = ""
-		if protectedSave(s.path, next) != nil {
+		if s.saveIdentity(next) != nil {
 			reply.Error = "credential_storage_failed"
 			respond(500)
 			return

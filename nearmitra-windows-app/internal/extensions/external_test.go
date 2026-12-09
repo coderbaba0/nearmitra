@@ -120,7 +120,7 @@ func TestExternalAuthenticatedLifecycleAndSavedProjection(t *testing.T) {
 	if _, err = m.Read(context.Background()); err != ErrDisabled || sim3.Counts() != before {
 		t.Fatal("removed extension contacted server")
 	}
-	if _, err = externalCall(context.Background(), old, "read", nil); err == nil {
+	if _, err = externalCall(context.Background(), newAdapterRequest(old, "read", nil)); err == nil {
 		t.Fatal("server did not revoke copied token")
 	}
 	if NewExternalManager(clientFile).Snapshot().Enabled {
@@ -159,13 +159,13 @@ func TestExternalRemoveDiscardsInflightRead(t *testing.T) {
 	m.Read(context.Background())
 	old := *m.Snapshot().LastObservation
 	entered, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
-	m.call = func(ctx context.Context, c externalConfig, action string, body any) (externalReply, error) {
+	m.call = simulatedVerifiedAdapterTransport(func(ctx context.Context, c externalConfig, action string, body any) (externalReply, error) {
 		if action == "read" {
 			close(entered)
 			<-release
 		}
 		return externalReply{Version: 1, InstanceID: sim.Identity(), Observation: &old}, nil
-	}
+	})
 	go func() { m.Read(context.Background()); close(done) }()
 	<-entered
 	if _, err := m.Read(context.Background()); err != ErrBusy {
@@ -212,9 +212,11 @@ func TestExternalValidationAndCredentialCorruptionFailClosed(t *testing.T) {
 	m.Read(context.Background())
 	o := *m.Snapshot().LastObservation
 	o.Simulated = false
-	m.call = func(context.Context, externalConfig, string, any) (externalReply, error) {
-		return externalReply{Observation: &o}, nil
-	}
+	// This simulated transport still supplies the expected wire identity; only
+	// observation provenance/value changes below, never transport authentication.
+	m.call = simulatedVerifiedAdapterTransport(func(_ context.Context, c externalConfig, _ string, _ any) (externalReply, error) {
+		return externalReply{Version: 1, InstanceID: adapterInstanceID(c.Pin, selectedOperation(c)), Observation: &o}, nil
+	})
 	state, _ := m.Read(context.Background())
 	if !state.Stale || state.LastCheck.Status == "success" {
 		t.Fatal("unmarked physical data accepted")

@@ -1,3 +1,5 @@
+const localAPI = require('./local-api.cjs').createLocalClient();
+const fetch = localAPI.fetch;
 // Built Windows extension lifecycle + existing shared capability/MCP path.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
@@ -34,7 +36,7 @@ async function action(url,body){return fetch(base+url,{method:'POST',headers:{'C
   function send(method,params={}){return new Promise((resolve,reject)=>{const n=++cdpID,timer=setTimeout(()=>reject(Error('CDP timeout')),10000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params}));});}
   async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
   async function shot(name,anchor='extensionCenterRoot'){await evaluate(`document.getElementById(${JSON.stringify(anchor)}).scrollIntoView({block:'start'});window.scrollTo(0,0)`);const image=await send('Page.captureScreenshot',{format:'png'});const file=path.join(out,name+'.png');fs.writeFileSync(file,Buffer.from(image.data,'base64'));shots.push(file);}
-  await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:base});
+  await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:await localAPI.browserURL()});
   await until(()=>evaluate("typeof loadExtensionCenter==='function'"));await evaluate("document.querySelector('[data-tab=extensions]').focus()");await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   await until(()=>evaluate("extensionCenterView!==null && document.getElementById('tab-extensions').classList.contains('active')"));await shot('catalog-disabled');
   await evaluate("document.getElementById('extensionToggle').click()");await until(()=>evaluate('extensionCenterView.enabled && !extensionControlPending'));

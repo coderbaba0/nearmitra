@@ -4,25 +4,21 @@
 package extensions
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
 	"time"
+
+	"nearmitra-windows-app/internal/resource"
 )
 
 const SimulatorID = "nearmitra.sample-device-simulator"
 const TemperatureReadID = "simulator.sensor.temperature.read"
 const SensorReadPermission = "sensor.read"
 
-type Capability struct {
-	OperationID string `json:"operation_id"`
-	Name        string `json:"name"`
-	Access      string `json:"access"`
-	ValueType   string `json:"value_type"`
-	Unit        string `json:"unit"`
-	Simulated   bool   `json:"simulated"`
-}
+// Aliases keep existing providers, source clients and v1 JSON/schema compatible
+// while the shared saved-resource contract no longer depends on this runtime.
+type Capability = resource.Capability
 type Manifest struct {
 	SchemaVersion        int          `json:"schema_version"`
 	ID                   string       `json:"id"`
@@ -33,42 +29,9 @@ type Manifest struct {
 	Capabilities         []Capability `json:"capabilities"`
 	RequestedPermissions []string     `json:"requested_permissions"`
 }
-type DeviceIdentity struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Simulated bool   `json:"simulated"`
-}
-type Route struct {
-	Kind string `json:"kind"`
-	ID   string `json:"id"`
-}
-type Observation struct {
-	ExtensionID string     `json:"extension_id"`
-	OperationID string     `json:"operation_id"`
-	DeviceID    string     `json:"device_id"`
-	SourceID    string     `json:"source_id"`
-	ValueType   string     `json:"value_type"`
-	Value       float64    `json:"value,omitempty" jsonschema:"Present for number observations including zero; absent for structured job_status observations."`
-	Unit        string     `json:"unit"`
-	ObservedAt  time.Time  `json:"observed_at"`
-	Simulated   bool       `json:"simulated"`
-	Job         *JobStatus `json:"job,omitempty"`
-	SourceKind  string     `json:"source_kind,omitempty"`
-}
-
-// Keep numeric v1 observations (including zero) unchanged. Structured software
-// observations omit the numeric field rather than fabricating a zero reading.
-func (o Observation) MarshalJSON() ([]byte, error) {
-	type plain Observation
-	var number *float64
-	if o.ValueType == "number" {
-		number = &o.Value
-	}
-	return json.Marshal(struct {
-		plain
-		Value *float64 `json:"value,omitempty"`
-	}{plain(o), number})
-}
+type DeviceIdentity = resource.DeviceIdentity
+type Route = resource.Route
+type Observation = resource.Observation
 
 type Check struct {
 	Status      string     `json:"status"`
@@ -89,25 +52,15 @@ type State struct {
 	Revision        uint64         `json:"revision"`
 	LastCheck       Check          `json:"last_check"`
 	LastObservation *Observation   `json:"last_observation,omitempty"`
-	Stale           bool           `json:"stale"`
-	PreferenceError string         `json:"preference_error,omitempty"`
+	// Local desktop receipt metadata; never part of provider or Workspace DTOs.
+	LastObservationReceivedAt *time.Time `json:"last_observation_received_at,omitempty"`
+	Stale                     bool       `json:"stale"`
+	PreferenceError           string     `json:"preference_error,omitempty"`
 }
 
 // CapabilityView is the enabled-only resource projection reused by Workspace
 // and its existing read-only MCP snapshot. Enumerating it never reads a sensor.
-type CapabilityView struct {
-	Capability
-	ExtensionID       string         `json:"extension_id"`
-	Owner             string         `json:"owner"`
-	Consumer          string         `json:"consumer"`
-	Device            DeviceIdentity `json:"device"`
-	Route             Route          `json:"route"`
-	Connected         string         `json:"connected"`
-	Readiness         string         `json:"readiness"`
-	GrantedPermission string         `json:"granted_permission"`
-	LastObservation   *Observation   `json:"last_observation,omitempty"`
-	Stale             bool           `json:"stale"`
-}
+type CapabilityView = resource.CapabilityView
 
 var identifier = regexp.MustCompile(`^[a-z0-9]+(?:[._-][a-z0-9]+)*$`)
 var releaseVersion = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)

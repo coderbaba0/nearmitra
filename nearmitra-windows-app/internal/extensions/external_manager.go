@@ -2,11 +2,12 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"os"
 	"sync"
 	"time"
+
+	"nearmitra-windows-app/internal/resource"
 )
 
 type externalConfig struct {
@@ -25,22 +26,41 @@ type ExternalState struct {
 	Port             int    `json:"port,omitempty"`
 }
 type ExternalManager struct {
-	mu        sync.Mutex
-	path      string
-	config    externalConfig
-	state     ExternalState
-	epoch     uint64
-	cancel    context.CancelFunc
-	readValid bool
-	call      func(context.Context, externalConfig, string, any) (externalReply, error)
-	approval  *JobReadApproval
+	mu          sync.Mutex
+	path        string
+	config      externalConfig
+	state       ExternalState
+	epoch       uint64
+	cancel      context.CancelFunc
+	readValid   bool
+	call        func(context.Context, adapterRequest) (adapterCallResult, error)
+	approval    *JobReadApproval
+	now         func() time.Time
+	accessStore externalAccessRepository
+}
+
+func (m *ExternalManager) timeNow() time.Time {
+	if m.now != nil {
+		return m.now()
+	}
+	return time.Now()
 }
 
 func NewExternalManager(path string) *ExternalManager {
-	m := &ExternalManager{path: path, call: externalCall, state: ExternalState{State: State{Manifest: ExternalManifest(), Installed: true, Connected: "unknown", Availability: "disabled", Revision: 1, LastCheck: Check{Status: "not_checked", Reason: "Pair explicitly using the identity fingerprint and one-time secret from the trusted simulator console."}}, Pairing: "unpaired"}}
-	err := protectedLoad(path, &m.config)
+	return newExternalManagerWithAccessRepository(path, nil)
+}
+
+func newExternalManagerWithAccessRepository(path string, repository externalAccessRepository) *ExternalManager {
+	m := &ExternalManager{path: path, accessStore: repository, call: externalCall, state: ExternalState{State: State{Manifest: ExternalManifest(), Installed: true, Connected: "unknown", Availability: "disabled", Revision: 1, LastCheck: Check{Status: "not_checked", Reason: "Pair explicitly using the identity fingerprint and one-time secret from the trusted simulator console."}}, Pairing: "unpaired"}}
+	loaded, err := m.accessRepository().Load()
+	if err == nil {
+		m.config = loaded
+	} // An error, including absence, cannot supply a saved grant.
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		m.state.PreferenceError = "Protected external access could not be loaded; network reads remain disabled."
+		if _, guarded := repository.(*guardedExternalAccess); guarded {
+			m.state.PreferenceError = guardedAccessFailure
+		}
 		m.config = externalConfig{}
 	}
 	if m.config.Version == 1 && validateEndpoint(m.config.Host, m.config.Port) == nil && validPin(m.config.Pin) && validSecret(m.config.Token) {
@@ -69,14 +89,13 @@ func (m *ExternalManager) snapshotLocked() ExternalState {
 		s.Device.Name = "External generated temperature"
 	}
 	s.Route = Route{Kind: "authenticated_https", ID: "paired:" + s.VerifiedIdentity}
-	s.Stale = s.LastObservation != nil && (!m.readValid || !s.Enabled || time.Since(s.LastObservation.ObservedAt) > time.Minute)
+	fresh := s.LastObservationReceivedAt != nil && resource.ReceiptFresh(m.timeNow(), *s.LastObservationReceivedAt, time.Minute)
+	s.Stale = s.LastObservation != nil && (!m.readValid || !s.Enabled || !fresh)
 	if s.Enabled && s.Stale && s.Availability == "available" {
 		s.Availability = "unknown"
 	}
-	data, _ := json.Marshal(s)
-	var copy ExternalState
-	json.Unmarshal(data, &copy)
-	return copy
+	s.State = cloneExtensionState(s.State)
+	return s
 }
 func (m *ExternalManager) Snapshot() ExternalState {
 	m.mu.Lock()
@@ -159,13 +178,18 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 	ctx, cancel := context.WithTimeout(ctx, externalTimeout)
 	m.cancel = cancel
 	m.state.Busy = true
-	at := time.Now()
+	at := m.timeNow()
 	m.state.LastCheck = Check{Status: "pending", Reason: "Explicit authenticated extension " + action + " in progress.", StartedAt: &at}
 	m.state.Revision++
 	m.mu.Unlock()
-	reply, err := m.call(ctx, c, action, body)
+	request := newAdapterRequest(c, action, body)
+	result, err := m.call(ctx, request)
 	if err == nil && ctx.Err() != nil {
 		err = ctx.Err()
+	}
+	var reply externalReply
+	if err == nil {
+		reply, err = result.accept(request)
 	}
 	if err == nil && action != "read" {
 		err = validateExternalManifest(reply.Manifest)
@@ -178,8 +202,10 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 	}
 	if err == nil && action == "read" {
 		manifest, manifestErr := adapterManifest(selectedOperation(c))
-		if manifestErr != nil || !validateAdapterObservation(manifest, reply.Observation, adapterInstanceID(c.Pin, selectedOperation(c))) {
-			err = errors.New("invalid_observation")
+		if manifestErr != nil {
+			err = errInvalidObservation
+		} else {
+			err = validateAdapterObservation(manifest, reply.Observation, adapterInstanceID(c.Pin, selectedOperation(c)))
 		}
 	}
 
@@ -192,7 +218,7 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 	if epoch != m.epoch {
 		return m.snapshotLocked(), nil
 	}
-	done := time.Now()
+	done := m.timeNow()
 	m.state.LastCheck.CompletedAt = &done
 	if err != nil {
 		m.readValid = false
@@ -227,15 +253,27 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 		}
 		return m.snapshotLocked(), nil // check outcome is structured, not a raw provider error
 	}
+	storageWarning := false
 	if action == "pair" {
 		c.Token = reply.GrantToken
-		if protectedSave(m.path, c) != nil {
+		saveErr := m.accessRepository().Save(c)
+		if saveErr != nil && saveErr != errAccessCommittedWarning {
 			m.state.LastCheck.Status = "failed"
 			m.state.LastCheck.Reason = "Cannot save protected access; remote reads remain disabled."
+			if _, guarded := m.accessStore.(*guardedExternalAccess); guarded {
+				m.state.PreferenceError = guardedAccessFailure
+			}
 			return m.snapshotLocked(), ErrPreference
+		}
+		storageWarning = saveErr == errAccessCommittedWarning
+		if storageWarning {
+			m.state.PreferenceError = accessCleanupWarning
+		} else if _, guarded := m.accessStore.(*guardedExternalAccess); guarded {
+			m.state.PreferenceError = ""
 		}
 		if m.state.VerifiedIdentity != reply.InstanceID {
 			m.state.LastObservation = nil
+			m.state.LastObservationReceivedAt = nil
 			m.readValid = false
 		}
 		m.config = c
@@ -250,8 +288,13 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 	m.state.Connected = "connected"
 	m.state.LastCheck.Status = "success"
 	m.state.LastCheck.Reason = "Authenticated identity/manifest check passed. No sensor read was performed."
+	if storageWarning {
+		m.state.LastCheck.Reason += " Protected access was saved with a storage cleanup warning."
+	}
 	if action == "read" {
 		m.state.LastObservation = reply.Observation
+		received := done
+		m.state.LastObservationReceivedAt = &received
 		m.readValid = true
 		m.state.Availability = "available"
 		m.state.LastCheck.Reason = "Read accepted from the authenticated adapter; inspect source, type and timestamps."
@@ -275,14 +318,27 @@ func (m *ExternalManager) Remove(ctx context.Context) (ExternalState, error) {
 	m.readValid = false
 	m.state.Revision++
 	m.state.LastCheck = Check{Status: "removed", Reason: "Local access removed; future reads blocked and pending results discarded."}
-	err := protectedSave(m.path, externalConfig{Version: 1})
-	if err != nil {
+	err := m.accessRepository().Save(externalConfig{Version: 1})
+	if err == errAccessCommittedWarning {
+		m.state.PreferenceError = accessCleanupWarning
+		m.state.LastCheck.Reason += " Cleared access was saved with a storage cleanup warning."
+		err = nil
+	} else if err != nil {
 		m.state.PreferenceError = "Access removed for this session; protected preference could not be saved."
+		if _, guarded := m.accessStore.(*guardedExternalAccess); guarded {
+			m.state.PreferenceError = guardedAccessFailure
+		}
+	} else if _, guarded := m.accessStore.(*guardedExternalAccess); guarded {
+		m.state.PreferenceError = ""
 	}
 	m.mu.Unlock()
 	if validSecret(c.Token) {
 		ctx, cancel := context.WithTimeout(ctx, externalTimeout)
-		_, revokeErr := m.call(ctx, c, "revoke", struct{}{})
+		request := newAdapterRequest(c, "revoke", struct{}{})
+		result, revokeErr := m.call(ctx, request)
+		if revokeErr == nil {
+			_, revokeErr = result.accept(request)
+		}
 		cancel()
 		if revokeErr != nil {
 			m.mu.Lock()

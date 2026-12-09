@@ -161,21 +161,24 @@ type TransferProgress struct {
 
 // AIConfig stores AI preferences and local host parameters.
 type AIConfig struct {
-	Enabled      bool     `json:"enabled"`
-	ShareAI      bool     `json:"share_ai"`
-	AllowedPeers []string `json:"allowed_peers"`
-	RevokedPeers []string `json:"revoked_peers"`
-	Provider     string   `json:"provider"` // gemini, openai, groq, ollama
-	GeminiModel  string   `json:"gemini_model"`
-	GeminiAPIKey string   `json:"gemini_api_key"`
-	OpenAIModel  string   `json:"openai_model"`
-	OpenAIAPIKey string   `json:"openai_api_key"`
-	GroqModel    string   `json:"groq_model"`
-	GroqAPIKey   string   `json:"groq_api_key"`
-	OllamaURL    string   `json:"ollama_url"`
-	OllamaModel  string   `json:"ollama_model"`
-	Temperature  float64  `json:"temperature"`
-	SystemPrompt string   `json:"system_prompt"`
+	// Runtime-only credential health/revision; never persisted or exported.
+	CredentialUnavailable bool     `json:"-"`
+	CredentialRevision    string   `json:"-"`
+	Enabled               bool     `json:"enabled"`
+	ShareAI               bool     `json:"share_ai"`
+	AllowedPeers          []string `json:"allowed_peers"`
+	RevokedPeers          []string `json:"revoked_peers"`
+	Provider              string   `json:"provider"` // gemini, openai, groq, ollama
+	GeminiModel           string   `json:"gemini_model"`
+	GeminiAPIKey          string   `json:"gemini_api_key"`
+	OpenAIModel           string   `json:"openai_model"`
+	OpenAIAPIKey          string   `json:"openai_api_key"`
+	GroqModel             string   `json:"groq_model"`
+	GroqAPIKey            string   `json:"groq_api_key"`
+	OllamaURL             string   `json:"ollama_url"`
+	OllamaModel           string   `json:"ollama_model"`
+	Temperature           float64  `json:"temperature"`
+	SystemPrompt          string   `json:"system_prompt"`
 }
 
 // StreamingSecurityConfig manages local P2P stream permissions and always-trusted peers.

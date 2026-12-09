@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"nearmitra-windows-app/internal/capabilities"
+	"nearmitra-windows-app/internal/resource"
 )
 
 func (hs *HTTPServer) handleResourceWorkspace(w http.ResponseWriter, r *http.Request) {
@@ -17,15 +18,13 @@ func (hs *HTTPServer) handleResourceWorkspace(w http.ResponseWriter, r *http.Req
 	}
 	manager := hs.resourceWorkspace()
 	peers := []capabilities.WorkspacePeer{}
-	for _, p := range manager.peers() {
-		if len(peers) >= 100 {
-			break
-		}
-		peers = append(peers, workspacePeer(p))
-	}
+	manager.PeersSnapshot().Visit(func(peer capabilities.WorkspacePeer) bool {
+		peers = append(peers, peer)
+		return len(peers) < 100
+	})
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(map[string]interface{}{"workspace": manager.snapshot(), "peers": peers})
+	json.NewEncoder(w).Encode(map[string]interface{}{"workspace": manager.Snapshot(), "peers": peers})
 }
 
 func resourceAction(w http.ResponseWriter, r *http.Request) bool {
@@ -51,12 +50,7 @@ func (hs *HTTPServer) handleResourceScaleRead(w http.ResponseWriter, r *http.Req
 	if !resourceAction(w, r) {
 		return
 	}
-	manager := hs.resourceWorkspace()
-	manager.mu.Lock()
-	manager.initLocked()
-	scale := manager.scale
-	manager.mu.Unlock()
-	view, err := scale.read(r.Context())
+	view, err := hs.resourceScale().read(r.Context())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
@@ -77,12 +71,12 @@ func (hs *HTTPServer) handleResourceSelect(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "peer_id required", 400)
 		return
 	}
-	if err := hs.resourceWorkspace().selectPeer(body.PeerID); err != nil {
+	if err := hs.resourceWorkspace().SelectPeer(body.PeerID); err != nil {
 		http.Error(w, err.Error(), 400)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"workspace": hs.resourceWorkspace().snapshot()})
+	json.NewEncoder(w).Encode(map[string]interface{}{"workspace": hs.resourceWorkspace().Snapshot()})
 }
 
 // A user-triggered response stream publishes only the bounded check's state
@@ -91,10 +85,10 @@ func (hs *HTTPServer) handleResourceCheck(w http.ResponseWriter, r *http.Request
 	if !resourceAction(w, r) {
 		return
 	}
-	updates, err := hs.resourceWorkspace().check(r.Context())
+	updates, err := hs.resourceWorkspace().Check(r.Context())
 	if err != nil {
 		code := 400
-		if errors.Is(err, errWorkspaceBusy) {
+		if errors.Is(err, resource.ErrWorkspaceBusy) {
 			code = 409
 		}
 		http.Error(w, err.Error(), code)

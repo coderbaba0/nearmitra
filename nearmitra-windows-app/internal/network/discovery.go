@@ -143,30 +143,9 @@ func (ds *DiscoveryService) broadcastLoop() {
 	}
 }
 
-func (ds *DiscoveryService) sendBeacon() {
-	cfg := config.Get().GetConfig()
-
-	// Gather hardware compute info for distributed AI advertisement
-	computeInfo := models.HardwareComputeInfo{
-		Device:       "Windows " + runtime.GOARCH,
-		RAM:          getSystemRAM(),
-		GPU:          getSystemGPU(),
-		Capabilities: []string{"text", "vision", "embeddings", "storage"},
-		LoadPercent:  18,
-	}
-
-	if cfg.AIConfig.Enabled {
-		if cfg.AIConfig.Provider == "gemini" {
-			computeInfo.AIModels = []string{cfg.AIConfig.GeminiModel, "gemini-3.8-flash"}
-		} else if cfg.AIConfig.Provider == "openai" {
-			computeInfo.AIModels = []string{cfg.AIConfig.OpenAIModel, "gpt-4o-mini"}
-		} else if cfg.AIConfig.Provider == "ollama" {
-			computeInfo.AIModels = []string{cfg.AIConfig.OllamaModel, "qwen2.5:latest"}
-		}
-	}
-
+func discoveryBeaconHeader(cfg config.AppConfig) models.WireHeader {
 	// Send wire header matching BOTH Flutter (id, name, avatar_emoji) and Windows (sender, sender_id, type)
-	header := models.WireHeader{
+	return models.WireHeader{
 		ID:                  cfg.DeviceID,
 		InternetDeviceID:    cfg.DeviceID,
 		SupportsDeliveryAck: true,
@@ -180,8 +159,15 @@ func (ds *DiscoveryService) sendBeacon() {
 		AIHost:              cfg.AIConfig.Enabled && cfg.AIConfig.ShareAI,
 		Provider:            cfg.AIConfig.Provider,
 		Model:               cfg.AIConfig.GeminiModel,
-		ComputeInfo:         computeInfo,
+		// Only the host architecture is known here. Configuration alone does not
+		// establish hardware capacity, current load or model/runtime readiness.
+		ComputeInfo: models.HardwareComputeInfo{Device: "Windows " + runtime.GOARCH},
 	}
+}
+
+func (ds *DiscoveryService) sendBeacon() {
+	cfg := config.Get().GetConfig()
+	header := discoveryBeaconHeader(cfg)
 
 	payload, err := json.Marshal(header)
 	if err != nil {
@@ -320,7 +306,7 @@ func (ds *DiscoveryService) RegisterPeer(id, name, ip string, port int, isAiHost
 	if name != "" && !strings.HasPrefix(name, "Device (") {
 		p.Name = name
 	}
-	ds.markPeerObserved(p, ip)
+	ds.markPeerSelectionObserved(p, ip, port, p.InternetDeviceID)
 	p.IP = ip
 	p.Port = port
 	p.LastSeen = time.Now()
@@ -471,12 +457,14 @@ func (ds *DiscoveryService) handleBeacon(data []byte, remoteIP string) {
 	}
 	ds.peers[senderID] = p
 
+	reportedAlias := p.InternetDeviceID
 	if header.InternetDeviceID != "" {
-		p.InternetDeviceID = header.InternetDeviceID
+		reportedAlias = header.InternetDeviceID
 	}
 	p.SupportsDeliveryAck = header.SupportsDeliveryAck
 	p.Name = senderName
-	ds.markPeerObserved(p, remoteIP)
+	ds.markPeerSelectionObserved(p, remoteIP, models.TransferPort, reportedAlias)
+	p.InternetDeviceID = reportedAlias
 	p.IP = remoteIP
 	p.Port = models.TransferPort
 	p.LastSeen = time.Now()
@@ -571,16 +559,6 @@ func (ds *DiscoveryService) getPeersUnsafe() []*models.Peer {
 	})
 
 	return result
-}
-
-// Helper to determine system RAM
-func getSystemRAM() string {
-	return "16 GB"
-}
-
-// Helper to determine system GPU
-func getSystemGPU() string {
-	return "Intel / NVIDIA Direct3D 12"
 }
 
 // lanScannerLoop triggers periodic background sweeps of local network devices (every 5 minutes or on demand).
@@ -900,7 +878,15 @@ func parseIPv4Num(ipStr string) uint32 {
 // markPeerObserved runs with ds.mu held. The lease changes on observed reconnect,
 // route change or identity replacement, so legacy IP peers cannot inherit readings.
 func (ds *DiscoveryService) markPeerObserved(p *models.Peer, ip string) {
-	if p.DiscoverySession == 0 || !p.IsOnline || p.IP != ip {
+	ds.markPeerSelectionObserved(p, ip, p.Port, p.InternetDeviceID)
+}
+
+// A changed reported alias or advertised port also ends the prior selection,
+// including an observed A-to-B-to-A change. This is an observation generation,
+// not proof of identity or a permission grant. Call before assigning fields so
+// one observation changing several fields advances the generation only once.
+func (ds *DiscoveryService) markPeerSelectionObserved(p *models.Peer, ip string, port int, internetID string) {
+	if p.DiscoverySession == 0 || !p.IsOnline || p.IP != ip || p.Port != port || p.InternetDeviceID != internetID {
 		p.NearbyState = "discovered"
 		p.ReachabilityCheckedAt = time.Time{}
 		ds.peerObservationEpoch++
@@ -949,6 +935,9 @@ func (ds *DiscoveryService) SetPeerIdentity(id, internetID string, deliveryAck b
 	defer ds.mu.Unlock()
 	if peer := ds.peers[id]; peer != nil {
 		if internetID != "" {
+			if peer.InternetDeviceID != internetID {
+				ds.markPeerSelectionObserved(peer, peer.IP, peer.Port, internetID)
+			}
 			peer.InternetDeviceID = internetID
 		}
 		peer.SupportsDeliveryAck = deliveryAck

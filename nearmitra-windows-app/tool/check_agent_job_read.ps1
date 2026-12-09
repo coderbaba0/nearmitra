@@ -1,11 +1,12 @@
 param([Parameter(Mandatory=$true)][string]$InterfaceIP,[switch]$Build)
+. (Join-Path $PSScriptRoot 'local-api.ps1')
 $ErrorActionPreference='Stop'
 $workspace=Split-Path -Parent $PSScriptRoot
 $out=Join-Path $workspace 'build/external-extensions'
 $existing=@(Get-Process NearMitra -ErrorAction SilentlyContinue)
 if($existing.Count -gt 1){throw 'Expected at most one desktop'}
 $originalPath=if($existing.Count){$existing[0].Path}else{$null};$wan=$null
-if($existing.Count){$s=Invoke-RestMethod 'http://127.0.0.1:43880/api/state';if($s.cctv.active -or $s.voice.active -or @($s.transfers|Where-Object {$_.Active}).Count){throw 'Do not interrupt active work'};$wan=(Invoke-RestMethod 'http://127.0.0.1:43880/api/wan/state').internet_mode_enabled}
+if($existing.Count){$s=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/state';if($s.cctv.active -or $s.voice.active -or @($s.transfers|Where-Object {$_.Active}).Count){throw 'Do not interrupt active work'};$wan=(Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/wan/state').internet_mode_enabled}
 $configDir=Join-Path $env:APPDATA 'NearMitra';$backups=@{}
 foreach($name in @('config.json','extensions.json','external-extension.dpapi')){$target=Join-Path $configDir $name;$backups[$name]=if(Test-Path -LiteralPath $target){[IO.File]::ReadAllBytes($target)}else{$null}}
 $desktop=$null
@@ -21,11 +22,11 @@ try{
  }finally{Pop-Location}
  $accessPath=Join-Path $configDir 'external-extension.dpapi';if(Test-Path -LiteralPath $accessPath){Remove-Item -LiteralPath $accessPath}
  $desktop=Start-Process -FilePath (Join-Path $out 'NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
- for($i=0;$i -lt 50;$i++){Start-Sleep -Milliseconds 200;try{$null=Invoke-RestMethod 'http://127.0.0.1:43880/api/wan/toggle' -Method Post -ContentType 'application/json' -Body '{"enable":false}';break}catch{}}
+ for($i=0;$i -lt 50;$i++){Start-Sleep -Milliseconds 200;try{$null=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/wan/toggle' -Method Post -ContentType 'application/json' -Body '{"enable":false}';break}catch{}}
  & node (Join-Path $PSScriptRoot 'check_agent_job_read.cjs') $InterfaceIP
  if($LASTEXITCODE -ne 0){throw 'Agent approved-read built flow failed'}
 }finally{
  if($desktop -and -not $desktop.HasExited){Stop-Process -Id $desktop.Id;$null=$desktop.WaitForExit(3000)}
  foreach($name in $backups.Keys){$target=Join-Path $configDir $name;if($null -eq $backups[$name]){if(Test-Path -LiteralPath $target){Remove-Item -LiteralPath $target}}else{[IO.File]::WriteAllBytes($target,$backups[$name])}}
- if($originalPath){$restored=Start-Process -FilePath $originalPath -ArgumentList '--minimized' -WindowStyle Hidden -PassThru;for($i=0;$i -lt 50;$i++){Start-Sleep -Milliseconds 200;try{$null=Invoke-RestMethod 'http://127.0.0.1:43880/api/wan/toggle' -Method Post -ContentType 'application/json' -Body (@{enable=[bool]$wan}|ConvertTo-Json -Compress);break}catch{}};Write-Output ('Restored desktop PID '+$restored.Id)}
+ if($originalPath){$restored=Start-Process -FilePath $originalPath -ArgumentList '--minimized' -WindowStyle Hidden -PassThru;for($i=0;$i -lt 50;$i++){Start-Sleep -Milliseconds 200;try{$null=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/wan/toggle' -Method Post -ContentType 'application/json' -Body (@{enable=[bool]$wan}|ConvertTo-Json -Compress);break}catch{}};Write-Output ('Restored desktop PID '+$restored.Id)}
 }

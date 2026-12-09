@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	"nearmitra-windows-app/internal/windowsaudio"
 )
 
 type fakeLoopbackCapture struct {
@@ -185,11 +187,10 @@ func verifyLiveDefaultSwitch(t *testing.T, session *systemAudioCaptureSession, b
 		t.Log("default switch requires a second endpoint")
 		return
 	}
-	class := audioGUID{0x870af99c, 0x171d, 0x4f9e, [8]byte{0xaf, 0x0d, 0xe6, 0x3d, 0xf4, 0x0c, 0x2b, 0xc9}}
-	iid := audioGUID{0xf8679f50, 0x850a, 0x41cf, [8]byte{0x9c, 0x72, 0x43, 0x0f, 0x29, 0x02, 0x90, 0xc8}}
-	var policy *audioCOM
-	hr, _, _ := audioCoCreate.Call(uintptr(unsafe.Pointer(&class)), 0, 1, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&policy)))
-	if err := audioCheck(hr, "Open test-only Windows audio policy"); err != nil {
+	class := audioGUID{A: 0x870af99c, B: 0x171d, C: 0x4f9e, D: [8]byte{0xaf, 0x0d, 0xe6, 0x3d, 0xf4, 0x0c, 0x2b, 0xc9}}
+	iid := audioGUID{A: 0xf8679f50, B: 0x850a, C: 0x41cf, D: [8]byte{0x9c, 0x72, 0x43, 0x0f, 0x29, 0x02, 0x90, 0xc8}}
+	policy, err := windowsaudio.CreateCOM(&class, &iid, "Open test-only Windows audio policy")
+	if err != nil {
 		t.Fatal(err)
 	}
 	defer audioRelease(policy)
@@ -198,7 +199,7 @@ func verifyLiveDefaultSwitch(t *testing.T, session *systemAudioCaptureSession, b
 		if err != nil {
 			return err
 		}
-		return audioCheck(policy.call(13, uintptr(unsafe.Pointer(ptr)), 1), "Set test multimedia default")
+		return audioCheck(policy.Call(13, uintptr(unsafe.Pointer(ptr)), 1), "Set test multimedia default")
 	}
 	resolvedDefault := session.ResourceID
 	defer func() {

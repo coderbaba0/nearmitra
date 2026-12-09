@@ -1,9 +1,10 @@
+. (Join-Path $PSScriptRoot 'local-api.ps1')
 $ErrorActionPreference='Stop'
 $workspace=Split-Path -Parent $PSScriptRoot
 $installedPath=Join-Path $env:LOCALAPPDATA 'Programs/NearMitra/NearMitra.exe'
 $existing=@(Get-Process NearMitra -ErrorAction SilentlyContinue)
 if($existing.Count -gt 1 -or ($existing.Count -eq 1 -and $existing[0].Path -ne $installedPath)){throw 'Close other test desktops first'}
-if($existing.Count){$state=Invoke-RestMethod 'http://127.0.0.1:43880/api/state';if($state.voice.active -or $state.voice.ringing -or $state.cctv.active -or @($state.transfers|Where-Object {$null -ne $_ -and $_.status -notin @('completed','failed','cancelled')}).Count){throw 'Do not interrupt a call, camera or transfer'}}
+if($existing.Count){$state=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/state';if($state.voice.active -or $state.voice.ringing -or $state.cctv.active -or @($state.transfers|Where-Object {$null -ne $_ -and $_.status -notin @('completed','failed','cancelled')}).Count){throw 'Do not interrupt a call, camera or transfer'}}
 $prefPath=Join-Path $env:APPDATA 'NearMitra/extensions.json';$hadPref=Test-Path -LiteralPath $prefPath;$prefBytes=if($hadPref){[IO.File]::ReadAllBytes($prefPath)}else{$null}
 $configPath=Join-Path $env:APPDATA 'NearMitra/config.json';$hadConfig=Test-Path -LiteralPath $configPath;$configBytes=if($hadConfig){[IO.File]::ReadAllBytes($configPath)}else{$null}
 $desktop=$null;$restore=$false

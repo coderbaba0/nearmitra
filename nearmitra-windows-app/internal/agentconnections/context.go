@@ -6,7 +6,7 @@ import (
 	"errors"
 	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/capabilities"
-	"nearmitra-windows-app/internal/extensions"
+	"nearmitra-windows-app/internal/resource"
 	"time"
 )
 
@@ -16,18 +16,18 @@ type Selection struct {
 	Audio      bool `json:"audio"`
 }
 type Sensor struct {
-	Job         *extensions.JobStatus `json:"job,omitempty"`
-	ValueType   string                `json:"value_type,omitempty"`
-	SourceKind  string                `json:"source_kind,omitempty"`
-	ExtensionID string                `json:"extension_id"`
-	DeviceID    string                `json:"device_id"`
-	SourceID    string                `json:"source_id,omitempty"`
-	Readiness   string                `json:"readiness"`
-	Value       *float64              `json:"value,omitempty"`
-	Unit        string                `json:"unit,omitempty"`
-	ObservedAt  *time.Time            `json:"observed_at,omitempty"`
-	Simulated   bool                  `json:"simulated"`
-	Stale       bool                  `json:"stale"`
+	Job         *resource.JobStatus `json:"job,omitempty"`
+	ValueType   string              `json:"value_type,omitempty"`
+	SourceKind  string              `json:"source_kind,omitempty"`
+	ExtensionID string              `json:"extension_id"`
+	DeviceID    string              `json:"device_id"`
+	SourceID    string              `json:"source_id,omitempty"`
+	Readiness   string              `json:"readiness"`
+	Value       *float64            `json:"value,omitempty"`
+	Unit        string              `json:"unit,omitempty"`
+	ObservedAt  *time.Time          `json:"observed_at,omitempty"`
+	Simulated   bool                `json:"simulated"`
+	Stale       bool                `json:"stale"`
 }
 type SavedReading struct {
 	Source        string     `json:"source"`
@@ -76,7 +76,8 @@ func Project(view capabilities.ResourceWorkspace, selection Selection) Context {
 				s.SourceKind = o.SourceKind
 				s.SourceID = o.SourceID
 				s.Unit = o.Unit
-				s.ObservedAt = &o.ObservedAt
+				observedAt := o.ObservedAt
+				s.ObservedAt = &observedAt
 				s.Simulated = cap.Simulated && o.Simulated
 				if !cap.Stale && cap.Readiness == "available" {
 					if o.ValueType == "job_status" {
@@ -99,14 +100,16 @@ func Project(view capabilities.ResourceWorkspace, selection Selection) Context {
 		if b.LastSuccess != nil {
 			value := float64(b.LastSuccess.Percent)
 			c.Phone.Value = &value
-			c.Phone.ObservedAt = &b.LastSuccess.ObservedAt
+			observedAt := b.LastSuccess.ObservedAt
+			c.Phone.ObservedAt = &observedAt
 		}
 		s := view.Scale
 		c.Scale = &SavedReading{Source: "configured_scale_gateway_saved_windows_receipt", Configured: s.Configured, Unit: "kg", Stale: s.Stale, LatestAttempt: s.LatestAttempt.Status}
 		if s.LastSuccess != nil {
 			value := s.LastSuccess.WeightKG
 			c.Scale.Value = &value
-			c.Scale.ObservedAt = &s.LastSuccess.ReceivedAt
+			observedAt := s.LastSuccess.ReceivedAt
+			c.Scale.ObservedAt = &observedAt
 		}
 	}
 	if selection.Audio {

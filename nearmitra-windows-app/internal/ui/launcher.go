@@ -33,6 +33,7 @@ type AppLauncher struct {
 	cctv       *streaming.StreamState
 	signaling  *calling.CallState
 	tray       *TrayManager
+	exitHook   launcherExitHook
 }
 
 var globalLauncher *AppLauncher
@@ -77,19 +78,25 @@ func NewAppLauncher(
 func (al *AppLauncher) Run() error {
 	log.Println("[Launcher] Starting HTTPServer...")
 	if err := al.httpServer.Start(); err != nil {
-		log.Printf("[Launcher] HTTPServer Start failed: %v", err)
+		log.Println("[Launcher] HTTP server startup failed.")
 		return err
 	}
 	log.Printf("[Launcher] HTTPServer listening on port %d", al.httpServer.port)
+	bootstrapPipe, err := audioipc.ListenUIBootstrap(al.httpServer.localAuthority().bootstrap)
+	if err != nil {
+		log.Println("[Launcher] Same-user UI bootstrap unavailable.")
+		return err
+	}
+	defer bootstrapPipe.Close()
 	activityPipe, err := audioipc.Listen(al.httpServer.audioState.Snapshot)
 	if err != nil {
-		log.Printf("[AUDIO] Local activity IPC unavailable: %v", err)
+		log.Println("[AUDIO] Local activity IPC unavailable.")
 	} else {
 		defer activityPipe.Close()
 	}
-	workspacePipe, err := audioipc.ListenResourceWorkspace(func() any { return al.httpServer.resourceWorkspace().snapshot() })
+	workspacePipe, err := audioipc.ListenResourceWorkspace(func() any { return al.httpServer.resourceWorkspace().Snapshot() })
 	if err != nil {
-		log.Printf("[RESOURCES] Local workspace IPC unavailable: %v", err)
+		log.Println("[RESOURCES] Local workspace IPC unavailable.")
 	} else {
 		defer workspacePipe.Close()
 	}
@@ -97,7 +104,7 @@ func (al *AppLauncher) Run() error {
 	// 1. Setup Server Callbacks
 	replayPipe, err := audioipc.ListenReplayResult(al.httpServer.replayState.Snapshot)
 	if err != nil {
-		log.Printf("[REPLAY] Local replay IPC unavailable: %v", err)
+		log.Println("[REPLAY] Local replay IPC unavailable.")
 	} else {
 		defer replayPipe.Close()
 	}
@@ -171,7 +178,7 @@ func (al *AppLauncher) StartTray(appURL string) {
 							},
 							func() {
 								al.tray.Remove()
-								go func() { wan.GetWanService().Stop(); os.Exit(0) }()
+								go func() { al.exitProcess(func() { wan.GetWanService().Shutdown() }, os.Exit) }()
 							},
 						)
 					}
@@ -252,14 +259,15 @@ func LaunchStandaloneWindow(appURL string) {
 			"--no-default-browser-check",
 		}
 
-		log.Printf("[Launcher] Spawning standalone app window: %s %v", edgePath, args)
+		// Browser arguments contain a one-use bootstrap ticket; never log them.
+		log.Println("[Launcher] Spawning standalone app window.")
 		cmd := exec.Command(edgePath, args...)
 		err := cmd.Start()
 		if err == nil {
 			log.Println("[Launcher] Standalone GUI window process launched successfully.")
 			return
 		}
-		log.Printf("[Launcher] cmd.Start error: %v. Fallback to Chrome / Default Browser.", err)
+		log.Println("[Launcher] App window launch failed; trying existing browser fallback.")
 	}
 
 	chromePath := findChromeExecutable()
@@ -284,22 +292,43 @@ func LaunchStandaloneWindow(appURL string) {
 
 // OpenAppWindow launches or brings to foreground the Microsoft Edge/Chrome Standalone App Window.
 func (al *AppLauncher) OpenAppWindow(appURL string) {
-	LaunchStandaloneWindow(appURL)
+	authenticatedURL, err := al.httpServer.bootstrapURL()
+	if err != nil {
+		log.Println("[Launcher] Local session unavailable; no unauthenticated window was opened.")
+		return
+	}
+	LaunchStandaloneWindow(authenticatedURL)
+}
+
+// receiveIncomingChat is the active transfer callback. History errors must
+// reach the delivery ACK before any successful-save diagnostic/notification.
+func (al *AppLauncher) receiveIncomingChat(msg models.ChatMessage) error {
+	if err := al.chatMgr.AddMessage(msg); err != nil {
+		return err
+	}
+	// Activity Logs are diagnostics, not a second copy of chat payloads.
+	al.httpServer.AddLog("[CHAT] Incoming message saved.")
+	if al.tray != nil && al.cfgMgr.IsNotificationsEnabled() {
+		al.tray.ShowNotification("NearMitra - New Message", fmt.Sprintf("%s: %s", msg.Sender, msg.Text))
+	}
+	return nil
+}
+
+func (al *AppLauncher) receiveCallInvite(_ string, senderName string, isVideo bool) {
+	callType := "Voice"
+	if isVideo {
+		callType = "Video"
+	}
+	al.httpServer.AddLog(fmt.Sprintf("Incoming %s Call invitation received.", callType))
+	if al.tray != nil && al.cfgMgr.IsNotificationsEnabled() {
+		al.tray.ShowNotification("NearMitra - Incoming Call", fmt.Sprintf("%s is calling (%s)", senderName, callType))
+	}
 }
 
 func (al *AppLauncher) setupCallbacks() {
 	if al.server != nil {
 		al.server.SetCallbacks(transfer.TransferCallbacks{
-			OnIncomingMessage: func(msg models.ChatMessage) error {
-				if err := al.chatMgr.AddMessage(msg); err != nil {
-					return err
-				}
-				al.httpServer.AddLog(fmt.Sprintf("Incoming Chat from %s: %s", msg.Sender, msg.Text))
-				if al.cfgMgr.IsNotificationsEnabled() && al.tray != nil {
-					al.tray.ShowNotification("NearMitra - New Message", fmt.Sprintf("%s: %s", msg.Sender, msg.Text))
-				}
-				return nil
-			},
+			OnIncomingMessage: al.receiveIncomingChat,
 			OnIncomingReaction: func(id, emoji, peerID string) {
 				aliases := []string{peerID}
 				for _, p := range al.httpServer.discovery.GetPeers() {
@@ -307,21 +336,14 @@ func (al *AppLauncher) setupCallbacks() {
 						aliases = append(aliases, p.ID, p.InternetDeviceID, p.IP)
 					}
 				}
-				al.chatMgr.SetPeerReaction(id, emoji, aliases...)
+				if _, err := al.chatMgr.SetPeerReactionWithError(id, emoji, aliases...); err != nil {
+					al.httpServer.AddLog("[CHAT] Incoming reaction could not be saved; chat history requires review.")
+				}
 			},
 			OnTypingStatus: func(peerID string, isTyping bool) {
 				al.httpServer.SetPeerTyping(peerID, isTyping)
 			},
-			OnCallInvite: func(senderID string, senderName string, isVideo bool) {
-				callType := "Voice"
-				if isVideo {
-					callType = "Video"
-				}
-				al.httpServer.AddLog(fmt.Sprintf("Incoming %s Call from %s", callType, senderName))
-				if al.cfgMgr.IsNotificationsEnabled() && al.tray != nil {
-					al.tray.ShowNotification("NearMitra - Incoming Call", fmt.Sprintf("%s is calling (%s)", senderName, callType))
-				}
-			},
+			OnCallInvite: al.receiveCallInvite,
 			OnTransferProgress: func(prog models.TransferProgress) {
 				al.httpServer.mu.Lock()
 				updated := false

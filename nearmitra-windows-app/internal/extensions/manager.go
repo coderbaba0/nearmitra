@@ -2,15 +2,15 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
+
+	"nearmitra-windows-app/internal/localfile"
+	"nearmitra-windows-app/internal/resource"
 )
 
 var ErrDisabled = errors.New("enable the extension before reading its simulated sensor")
@@ -52,51 +52,81 @@ type Manager struct {
 	mu       sync.Mutex
 	path     string
 	provider Provider
-	state    State
-	epoch    uint64
-	busy     bool
-	cancel   context.CancelFunc
+	// Nil selects the existing file adapter using the current m.path on each
+	// operation. The injected port stores preferences, never runtime authority.
+	preferenceStore bundledPreferenceRepository
+	state           State
+	epoch           uint64
+	busy            bool
+	cancel          context.CancelFunc
+	now             func() time.Time
 }
-type preferences struct {
-	Version int             `json:"version"`
-	Enabled map[string]bool `json:"enabled"`
+
+func (m *Manager) timeNow() time.Time {
+	if m.now != nil {
+		return m.now()
+	}
+	return time.Now()
 }
 
 func New(path string) *Manager {
-	m := newManager(path, Simulator{})
-	externalPath := ""
-	if path != "" {
-		externalPath = filepath.Join(filepath.Dir(path), "external-extension.dpapi")
-	}
-	m.external = NewExternalManager(externalPath)
+	return newWithPreferenceRepository(path, nil)
+}
+
+// NewWithPreferenceStore injects only the bundled enabled preference storage.
+// The factory must supply one owner-scoped store with an 8 KiB byte ceiling.
+// Nil fails closed; it never selects the legacy file adapter. The separately
+// protected external-access sidecar retains its existing initialization.
+func NewWithPreferenceStore(path string, factory localfile.Factory) *Manager {
+	return newWithPreferenceRepository(path, &guardedBundledPreferences{path: path, factory: factory})
+}
+
+// NewWithStores composes the two separately scoped desktop file owners once.
+// The bundled factory retains its 8 KiB role; the access factory supplies the
+// existing 64 KiB ciphertext role. Nil factories fail closed, never fall back.
+func NewWithStores(path string, preferenceFactory localfile.Factory, accessFactory AccessStoreFactory) *Manager {
+	return newWithRepositories(path,
+		&guardedBundledPreferences{path: path, factory: preferenceFactory},
+		&guardedExternalAccess{path: externalAccessPath(path), factory: accessFactory})
+}
+
+func newWithPreferenceRepository(path string, repository bundledPreferenceRepository) *Manager {
+	return newWithRepositories(path, repository, nil)
+}
+
+func newWithRepositories(path string, repository bundledPreferenceRepository, accessRepository externalAccessRepository) *Manager {
+	m := newManagerWithPreferenceStore(path, Simulator{}, repository)
+	m.external = newExternalManagerWithAccessRepository(externalAccessPath(path), accessRepository)
 	return m
 }
+
+func externalAccessPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(path), "external-extension.dpapi")
+}
+
 func (m *Manager) External() *ExternalManager { return m.external }
 func newManager(path string, provider Provider) *Manager {
-	m := &Manager{path: path, provider: provider, state: State{Manifest: simulatorManifest(), Installed: true, Connected: "unknown", Availability: "disabled", Device: DeviceIdentity{deviceID, "Generated sample device", true}, Route: Route{"in_process", "builtin:sample-device"}, Mode: "online", Revision: 1, LastCheck: Check{Status: "not_checked", Reason: "No simulated sensor check has been requested."}}}
+	return newManagerWithPreferenceStore(path, provider, nil)
+}
+
+func newManagerWithPreferenceStore(path string, provider Provider, store bundledPreferenceRepository) *Manager {
+	m := &Manager{path: path, provider: provider, preferenceStore: store, state: State{Manifest: simulatorManifest(), Installed: true, Connected: "unknown", Availability: "disabled", Device: DeviceIdentity{ID: deviceID, Name: "Generated sample device", Simulated: true}, Route: Route{Kind: "in_process", ID: "builtin:sample-device"}, Mode: "online", Revision: 1, LastCheck: Check{Status: "not_checked", Reason: "No simulated sensor check has been requested."}}}
 	if err := ValidateManifest(m.state.Manifest); err != nil {
 		panic(err)
 	} // compiled manifest programmer error
-	file, err := os.Open(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return m
-	}
-	if err == nil {
-		defer file.Close()
-		var data []byte
-		data, err = io.ReadAll(io.LimitReader(file, 8193))
-		if err == nil {
-			var prefs preferences
-			if len(data) > 8192 || json.Unmarshal(data, &prefs) != nil || prefs.Version != 1 {
-				err = errors.New("invalid preferences")
-			} else {
-				m.state.Enabled = prefs.Enabled[SimulatorID]
-			}
-		}
-	}
+	repository := m.preferencesRepository()
+	enabled, err := repository.Load()
 	if err != nil {
 		m.state.PreferenceError = "Saved extension preferences could not be loaded; the extension remains disabled until explicitly enabled."
+		if guarded, ok := repository.(*guardedBundledPreferences); ok && guarded.blocked {
+			m.state.PreferenceError = guardedPreferenceFailure
+		}
 		m.state.Enabled = false
+	} else {
+		m.state.Enabled = enabled
 	}
 	if m.state.Enabled {
 		m.state.Availability = "unknown"
@@ -104,18 +134,21 @@ func newManager(path string, provider Provider) *Manager {
 	return m
 }
 func (m *Manager) saveLocked(enabled bool) error {
-	if m.path == "" {
-		return ErrPreference
+	err := m.preferencesRepository().Save(enabled)
+	if err == errPreferenceCommittedWarning {
+		return err
 	}
-	if os.MkdirAll(filepath.Dir(m.path), 0700) != nil {
-		return ErrPreference
-	}
-	data, _ := json.MarshalIndent(preferences{Version: 1, Enabled: map[string]bool{SimulatorID: enabled}}, "", "  ")
-	temp := m.path + ".tmp"
-	if os.WriteFile(temp, data, 0600) != nil || os.Rename(temp, m.path) != nil {
+	if err != nil {
 		return ErrPreference
 	}
 	return nil
+}
+
+func (m *Manager) preferencesRepository() bundledPreferenceRepository {
+	if m.preferenceStore != nil {
+		return m.preferenceStore
+	}
+	return bundledPreferencesFile{path: m.path}
 }
 func (m *Manager) invalidateLocked(reason string) {
 	m.epoch++
@@ -136,16 +169,23 @@ func (m *Manager) SetEnabled(id string, enabled bool) (State, error) {
 	if id != SimulatorID {
 		return m.snapshotLocked(), ErrNotFound
 	}
-	if err := m.saveLocked(enabled); err != nil {
+	saveErr := m.saveLocked(enabled)
+	if saveErr != nil && saveErr != errPreferenceCommittedWarning {
 		m.state.Revision++
 		m.state.PreferenceError = "Preference save failed. Disable takes effect for this desktop session; restart persistence is unavailable."
+		if _, ok := m.preferenceStore.(*guardedBundledPreferences); ok {
+			m.state.PreferenceError = guardedPreferenceFailure
+		}
 		if !enabled {
 			m.state.Enabled = false
 			m.invalidateLocked("Disabled for this desktop session; pending results discarded.")
 		}
-		return m.snapshotLocked(), err
+		return m.snapshotLocked(), saveErr
 	}
 	m.state.PreferenceError = ""
+	if saveErr == errPreferenceCommittedWarning {
+		m.state.PreferenceError = "Preference was saved, but storage cleanup requires review; further saves are unavailable until recovery is reviewed."
+	}
 	m.state.Enabled = enabled
 	m.invalidateLocked("Enabled preference changed; connection and sensor readiness require an explicit test.")
 	return m.snapshotLocked(), nil
@@ -166,7 +206,8 @@ func (m *Manager) SetMode(id, mode string) (State, error) {
 func (m *Manager) snapshotLocked() State {
 	state := m.state
 	state.Busy = m.busy
-	state.Stale = state.LastObservation != nil && (!state.Enabled || state.LastCheck.Status != "success" || time.Since(state.LastObservation.ObservedAt) > time.Minute)
+	fresh := state.LastObservationReceivedAt != nil && resource.ReceiptFresh(m.timeNow(), *state.LastObservationReceivedAt, time.Minute)
+	state.Stale = state.LastObservation != nil && (!state.Enabled || state.LastCheck.Status != "success" || !fresh)
 	if state.Stale && state.Enabled {
 		state.Availability = "unknown"
 	}
@@ -174,10 +215,7 @@ func (m *Manager) snapshotLocked() State {
 	if state.Enabled && (state.LastCheck.Status == "offline" || state.LastCheck.Status == "read_error") {
 		state.Availability = "unavailable"
 	}
-	data, _ := json.Marshal(state)
-	var copy State
-	_ = json.Unmarshal(data, &copy)
-	return copy
+	return cloneExtensionState(state)
 }
 func (m *Manager) Snapshot() State { m.mu.Lock(); defer m.mu.Unlock(); return m.snapshotLocked() }
 func (m *Manager) Capabilities() []CapabilityView {
@@ -214,7 +252,7 @@ func (m *Manager) Test(ctx context.Context, id string) (State, error) {
 	epoch, mode := m.epoch, m.state.Mode
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	m.cancel = cancel
-	at := time.Now()
+	at := m.timeNow()
 	m.state.LastCheck = Check{Status: "pending", Reason: "Testing the bundled simulated sensor; no hardware is accessed.", StartedAt: &at}
 	m.state.Availability = "unknown"
 	m.state.Revision++
@@ -229,12 +267,16 @@ func (m *Manager) Test(ctx context.Context, id string) (State, error) {
 	if epoch != m.epoch || !m.state.Enabled {
 		return m.snapshotLocked(), nil
 	}
-	done := time.Now()
+	done := m.timeNow()
 	check := &m.state.LastCheck
 	check.CompletedAt = &done
 	m.state.Revision++
 	m.state.Connected = connected
 	m.state.Availability = "unavailable"
+	expectedRef := resource.OperationRef{
+		ExtensionID: SimulatorID, OperationID: TemperatureReadID,
+		DeviceID: deviceID, SourceID: sourceID,
+	}
 	switch {
 	case ctx.Err() != nil:
 		check.Status = "cancelled"
@@ -252,11 +294,13 @@ func (m *Manager) Test(ctx context.Context, id string) (State, error) {
 			check.Status = "offline"
 			check.Reason = "Simulated device is offline; no new value accepted."
 		}
-	case observation.ExtensionID != SimulatorID || observation.OperationID != TemperatureReadID || observation.DeviceID != deviceID || observation.SourceID != sourceID || observation.ValueType != "number" || observation.Unit != "degC" || !observation.Simulated || observation.ObservedAt.IsZero() || math.IsNaN(observation.Value) || math.IsInf(observation.Value, 0):
+	case resource.ValidateObservationReference(expectedRef, &observation) != nil || observation.ValueType != "number" || observation.Unit != "degC" || !observation.Simulated || observation.ObservedAt.IsZero() || math.IsNaN(observation.Value) || math.IsInf(observation.Value, 0):
 		check.Status = "read_error"
 		check.Reason = "Simulator returned invalid typed or simulated provenance data."
 	default:
 		m.state.LastObservation = &observation
+		received := done
+		m.state.LastObservationReceivedAt = &received
 		m.state.Connected = "connected"
 		m.state.Availability = "available"
 		check.Status = "success"

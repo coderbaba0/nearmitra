@@ -13,18 +13,39 @@ import (
 )
 
 func (hs *HTTPServer) storedChatMessage(id string) (models.ChatMessage, bool) {
-	for _, m := range hs.chatMgr.GetMessages() {
-		if m.ID == id {
-			return m, true
-		}
+	return hs.chatMgr.FindMessageByID(id)
+}
+
+// The active LAN text handler uses the same store-before-transport order as
+// attachments/forwarding. The provider runs outside the history lock. A failed
+// final save cannot undo delivery, so callers return storage uncertainty and
+// must not silently resend through another route.
+func (hs *HTTPServer) persistChatSend(msg models.ChatMessage, send func(models.ChatMessage) error) (models.ChatMessage, int, error) {
+	msg.Status = "Sending"
+	if err := hs.chatMgr.AddMessage(msg); err != nil {
+		return msg, http.StatusInternalServerError, err
 	}
-	return models.ChatMessage{}, false
+	sendErr := send(msg)
+	msg.Status = "Sent"
+	if sendErr != nil {
+		msg.Status = "Queued"
+	}
+	if err := hs.chatMgr.AddMessage(msg); err != nil {
+		return msg, http.StatusInternalServerError, err
+	}
+	if sendErr != nil {
+		return msg, http.StatusBadGateway, sendErr
+	}
+	return msg, http.StatusOK, nil
 }
 
 // Forward uses a stored message, never a browser-supplied arbitrary file path.
 func (hs *HTTPServer) handleChatForward(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST required", 405)
+		return
+	}
+	if !hs.requireChatStorage(w) {
 		return
 	}
 	var body struct {
@@ -102,6 +123,9 @@ func (hs *HTTPServer) handleChatForwardFile(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "GET required", 405)
 		return
 	}
+	if !hs.requireChatStorage(w) {
+		return
+	}
 	m, ok := hs.storedChatMessage(r.URL.Query().Get("id"))
 	if !ok || m.FilePath == "" {
 		http.Error(w, "File is not saved on this PC", 404)
@@ -122,15 +146,21 @@ func (hs *HTTPServer) handleChatForwardFile(w http.ResponseWriter, r *http.Reque
 		defer os.RemoveAll(dir)
 		path = filepath.Join(dir, filepath.Base(m.FilePath)+".zip")
 		if err = transfer.ArchiveFolder(m.FilePath, path); err != nil {
+			if writeTransferQuotaError(w, err) {
+				return
+			}
 			http.Error(w, err.Error(), 500)
 			return
 		}
 	}
-	http.ServeFile(w, r, path)
+	serveTransferFile(w, r, path)
 }
 
 // A common identity on disk, in chat and on the wire also makes file reactions work.
 func (hs *HTTPServer) sendChatAttachment(ip, path string, folder bool, selectedID ...string) (models.ChatMessage, error) {
+	if err := hs.chatMgr.StorageError(); err != nil {
+		return models.ChatMessage{}, err
+	}
 	identity := ""
 	if len(selectedID) > 0 {
 		identity = selectedID[0]

@@ -255,7 +255,7 @@ func (mw *MainWindow) setupServerCallbacks() {
 				return nil
 			},
 			OnIncomingReaction: func(targetMsgID, reaction, peerID string) {
-				mw.chatMgr.AddReaction(targetMsgID, reaction)
+				mw.chatMgr.SetPeerReaction(targetMsgID, reaction, peerID)
 				mw.RequestRepaint()
 			},
 			OnTypingStatus: func(peerID string, isTyping bool) {
@@ -504,13 +504,9 @@ func (mw *MainWindow) dispatchAction(key string) {
 
 	case strings.HasPrefix(key, "COPY_MSG_"):
 		msgID := strings.TrimPrefix(key, "COPY_MSG_")
-		msgs := mw.chatMgr.GetMessages()
-		for _, m := range msgs {
-			if m.ID == msgID {
-				CopyToClipboard(mw.hwnd, m.Text)
-				mw.AddLog("Copied message to clipboard.")
-				break
-			}
+		if message, found := mw.chatMgr.FindMessageByID(msgID); found {
+			CopyToClipboard(mw.hwnd, message.Text)
+			mw.AddLog("Copied message to clipboard.")
 		}
 
 	case strings.HasPrefix(key, "REACT_"):
@@ -518,8 +514,8 @@ func (mw *MainWindow) dispatchAction(key string) {
 		if len(parts) >= 2 {
 			msgID := parts[0]
 			emoji := parts[1]
-			mw.chatMgr.AddReaction(msgID, emoji)
-			if mw.activePeer != nil {
+			message, found := mw.chatMgr.FindMessageByID(msgID)
+			if found && mw.chatMgr.SetLocalReactionForMessage(message, emoji) && mw.activePeer != nil {
 				go transfer.SendReaction(mw.activePeer.IP, msgID, emoji)
 			}
 			mw.RequestRepaint()

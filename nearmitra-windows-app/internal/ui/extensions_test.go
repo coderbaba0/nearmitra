@@ -13,8 +13,8 @@ func TestExtensionRoutesAndSharedWorkspaceProjection(t *testing.T) {
 	hs := &HTTPServer{}
 	manager := extensions.New(filepath.Join(t.TempDir(), "extensions.json"))
 	hs.extensionCenterOnce.Do(func() { hs.extensionManager = manager })
-	w, _ := workspaceFixture()
-	w.extensions = manager.Capabilities
+	w, source := workspaceFixture()
+	source.extensions = manager
 	hs.resourceWorkspaceOnce.Do(func() { hs.workspace = w })
 	action := func(path, body, header string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", path, strings.NewReader(body))
@@ -31,7 +31,7 @@ func TestExtensionRoutesAndSharedWorkspaceProjection(t *testing.T) {
 		t.Fatal("enable failed")
 	}
 	for i := 0; i < 3; i++ {
-		view := w.snapshot()
+		view := w.Snapshot()
 		if len(view.ExtensionCapabilities) != 1 || view.ExtensionCapabilities[0].Readiness != "unknown" || view.ExtensionCapabilities[0].LastObservation != nil {
 			t.Fatal("discovery performed read")
 		}
@@ -40,13 +40,22 @@ func TestExtensionRoutesAndSharedWorkspaceProjection(t *testing.T) {
 	if out.Code != 200 {
 		t.Fatal(out.Code)
 	}
-	view := w.snapshot()
+	var readReply struct {
+		Extension extensions.State `json:"extension"`
+	}
+	if err := json.Unmarshal(out.Body.Bytes(), &readReply); err != nil || readReply.Extension.LastObservationReceivedAt == nil || readReply.Extension.LastCheck.CompletedAt == nil || !readReply.Extension.LastObservationReceivedAt.Equal(*readReply.Extension.LastCheck.CompletedAt) {
+		t.Fatal("explicit read response omitted its Windows completion receipt", err)
+	}
+	view := w.Snapshot()
 	data, _ := json.Marshal(view)
+	if strings.Contains(string(data), "last_observation_received_at") {
+		t.Fatal("local extension HTTP metadata changed the saved Workspace/MCP contract")
+	}
 	if !strings.Contains(string(data), `"simulated":true`) || view.ExtensionCapabilities[0].LastObservation.SourceID == "" {
 		t.Fatal("shared capability provenance missing")
 	}
 	action("/api/extensions/enabled", `{"id":"nearmitra.sample-device-simulator","enabled":false}`, "user-action")
-	if len(w.snapshot().ExtensionCapabilities) != 0 || action("/api/extensions/test", `{"id":"nearmitra.sample-device-simulator"}`, "user-action").Code != 403 {
+	if len(w.Snapshot().ExtensionCapabilities) != 0 || action("/api/extensions/test", `{"id":"nearmitra.sample-device-simulator"}`, "user-action").Code != 403 {
 		t.Fatal("disabled capability still readable")
 	}
 	if action("/api/extensions/enabled", `{"id":"arbitrary.module","enabled":true}`, "user-action").Code != 404 {

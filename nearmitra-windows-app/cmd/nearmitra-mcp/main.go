@@ -14,7 +14,7 @@ import (
 	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/capabilities"
 	"nearmitra-windows-app/internal/config"
-	"nearmitra-windows-app/internal/ui"
+	"nearmitra-windows-app/internal/windowsaudio"
 )
 
 func main() {
@@ -28,7 +28,7 @@ func main() {
 		Description: "Observe local Windows audio endpoints and configured loopback Ollama model availability. Does not start capture or inference, change settings, or grant access. Desktop capture session state is unknown in this process.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, capabilities.WindowsView, error) {
-		return nil, capabilities.Discover(ctx, ui.DiscoverWindowsAudio, config.ReadAIConfig), nil
+		return nil, capabilities.Discover(ctx, windowsaudio.Observe, config.ReadAIConfig), nil
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_windows_audio_activity",

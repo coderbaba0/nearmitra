@@ -32,6 +32,33 @@ test('Relay UI waits for acknowledged state and retains unknown after device fai
 test('Empty hardware scan shows missing camera and surfaces backend errors',()=>{
  const b=browser(),camera=b.element('listCameraDevices'),status=b.element('hwScanStatus');b.run("renderHardwareDiagnostics({hardware:{scan_error:'Windows hardware query timed out'}})");assert.match(camera.innerHTML,/No camera or scanner/);assert.equal(status.innerText,'Windows hardware query timed out');assert.ok(!camera.innerHTML.includes('Webcam Active'));
 });
+
+test('Bluetooth hardware chip reports radio presence without establishing native connectivity',()=>{
+ let requests=0;const b=browser(async()=>{requests++;throw Error('rendering must not contact hardware');});
+ const radio=b.element('chipBluetoothStatus'),network=b.element('chipNetworkStatus');
+ Object.defineProperty(radio,'innerHTML',{set(){throw Error('hardware chip must render as text');}});
+ b.run("renderHardwareDiagnostics({hardware:{bluetooth_ble:true,bluetooth_radio:'<img src=x>',lan_online:true}})");
+ assert.equal(radio.innerText,'Bluetooth radio: Detected');
+ assert.equal(radio.className,'hw-chip active');
+ assert.match(radio.title,/Windows PnP/i);
+ assert.match(radio.title,/RFCOMM/);assert.match(radio.title,/GATT/);
+ assert.match(radio.title,/does not establish RFCOMM/i);
+ assert.match(radio.title,/No device connection is started here/i);
+ assert.equal(network.innerText,'Local network: Detected');
+ assert.equal(network.className,'hw-chip active');
+ assert.equal(requests,0);
+});
+
+test('Missing Bluetooth radio remains a presence observation and preserves network status',()=>{
+ const b=browser(async()=>{throw Error('rendering must not contact hardware');});
+ const radio=b.element('chipBluetoothStatus'),network=b.element('chipNetworkStatus');
+ b.run('renderHardwareDiagnostics({hardware:{bluetooth_ble:false,lan_online:false,wifi_online:false}})');
+ assert.equal(radio.innerText,'Bluetooth radio: Not detected');
+ assert.equal(radio.className,'hw-chip standby');
+ assert.match(radio.title,/presence only/i);
+ assert.equal(network.innerText,'Local network: Not detected');
+ assert.equal(network.className,'hw-chip standby');
+});
 test('Request sensors uses selected phone and waits for an approved response',async()=>{
  const requests=[];const b=browser(async(path,options)=>{requests.push(path);if(path.endsWith('trigger')){assert.equal(JSON.parse(options.body).target_ip,'192.168.1.4');return new Response('{"sensors":{"location_status":"Location not shared"}}');}return new Response('{"sensors":{}}');});b.element('audioCastPeerSelect','192.168.1.4');const status=b.element('phoneSensorStatus');await b.run('fetchLiveGPS()');assert.equal(status.innerText,'Location not shared');assert.equal(requests.length,2);
 });

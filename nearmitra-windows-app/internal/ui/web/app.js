@@ -104,6 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderRegisteredTargetsList();
   setTimeout(() => startCctvVisionPipeline(), 300);
   startStatePoller();
+  initIncomingMediaAuthorization();
   startStreamSignalPoller();
   loadStreamingSecurity();
   // NOTE: Equalizer loop & call timer start only when a real call begins (startCallWithPeer / answerIncomingCall)
@@ -313,24 +314,87 @@ function startStatePoller() {
 }
 
 let stateRequestPending = false;
+let chatPollGeneration = 0;
+// RAM-only acknowledgement of a snapshot actually applied by this page.
+// A new page or successful clear must request a complete saved snapshot.
+let chatHistoryRevision = "";
+let chatHistoryRevisionGeneration = -1;
+let chatHistoryPagesSupported = true;
+let chatHistoryPagesRetryAt = 0;
+function applyHistoryPollResult(data, historyGeneration, previousRevision) {
+  const revision = typeof data.chat_revision === "string" && /^[a-f0-9]{64}$/.test(data.chat_revision) ? data.chat_revision : "";
+  const unchanged = !!previousRevision && revision === previousRevision && data.chat_history_unchanged === true && data.chat_messages === undefined;
+  updateUIFromState(data, historyGeneration, unchanged);
+  if (historyGeneration === chatPollGeneration) {
+    const full = Array.isArray(data.chat_messages) && data.chat_history_unchanged !== true;
+    chatHistoryRevision = !appState.chatStorageError && (full || unchanged) ? revision : "";
+    chatHistoryRevisionGeneration = historyGeneration;
+  }
+}
 async function fetchState() {
   if (stateRequestPending) return;
   stateRequestPending = true;
+  const historyGeneration = chatPollGeneration;
+  const previousRevision = chatHistoryRevisionGeneration === historyGeneration ? chatHistoryRevision : "";
   try {
-    const res = await fetch("/api/state");
-    if (res.ok) {
-      const data = await res.json();
-      updateUIFromState(data);
+    let handled = false;
+    if (chatHistoryPagesSupported && performance.now() >= chatHistoryPagesRetryAt && typeof NearMitraHistoryPages !== "undefined") {
+      const result = await NearMitraHistoryPages.load({fetch,previousRevision,
+        isCurrent:()=>historyGeneration===chatPollGeneration,
+        onState:data=>updateUIFromState(data,historyGeneration)});
+      if (result.kind === "legacy") {
+        chatHistoryPagesSupported = false;
+        applyHistoryPollResult(result.data,historyGeneration,previousRevision);
+        handled = true;
+      } else if (result.kind === "snapshot" || result.kind === "unchanged" || result.kind === "health") {
+        const history = result.kind === "health" ? {
+          chat_history_error:result.data.chat_history_error,
+          chat_history_limit_exceeded:result.data.chat_history_limit_exceeded
+        } : result.kind === "snapshot" ? {chat_messages:result.messages,chat_revision:result.revision} : {chat_history_unchanged:true,chat_revision:result.revision};
+        // Do not replay old peer/voice/transfer state after reading older pages.
+        applyHistoryPollResult({...history,typing_peers:appState.typingPeers},historyGeneration,previousRevision);
+        handled = true;
+      } else if (result.kind === "cancelled") {
+        handled = true;
+      } else {
+        // One compatible full refresh prevents starvation under active writes.
+        // No partial rows were merged; avoid repeated paging races for 5s.
+        chatHistoryPagesRetryAt = performance.now() + 5000;
+      }
+    }
+    if (!handled && historyGeneration === chatPollGeneration) {
+      const res = await fetch("/api/state?chat_revision=" + encodeURIComponent(previousRevision));
+      if (res.ok) {
+        const data = await res.json();
+        applyHistoryPollResult(data,historyGeneration,previousRevision);
+      } else {
+        chatHistoryRevision = "";
+      }
     }
   } catch (err) {
-    // mock fallback
+    // A failed read/apply never acknowledges a snapshot or retries an action.
+    chatHistoryRevision = "";
   } finally {
     stateRequestPending = false;
   }
   fetchWanState();
 }
 
-function updateUIFromState(data) {
+function updateUIFromState(data, historyGeneration = chatPollGeneration, historyUnchanged = false) {
+  const historyCurrent = historyGeneration === chatPollGeneration;
+  const historyWasFailed = !!appState.chatStorageError;
+  const historyWasLimited = appState.chatHistoryLimitExceeded === true;
+  const historyFailed = typeof data.chat_history_error === "string" && data.chat_history_error.length > 0;
+  if (historyCurrent) {
+    if (historyFailed) {
+      appState.chatStorageError = true;
+      appState.chatHistoryLimitExceeded = data.chat_history_limit_exceeded === true;
+      if (!historyWasFailed || historyWasLimited !== appState.chatHistoryLimitExceeded) showToast(chatHistoryWarningMessage());
+    } else if (Array.isArray(data.chat_messages) || historyUnchanged) {
+      appState.chatStorageError = false;
+      appState.chatHistoryLimitExceeded = false;
+    }
+  }
   if (data.local_device) {
     appState.localNodeName = data.local_device.name;
     appState.localNodeID = data.local_device.id;
@@ -410,10 +474,26 @@ function updateUIFromState(data) {
   appState.typingPeers = data.typing_peers || [];
   renderPeerTyping();
 
-  if (Array.isArray(data.chat_messages)) {
+  if (historyCurrent && !historyFailed && Array.isArray(data.chat_messages)) {
     resolveChatRoute(appState.activePeer);
     const previous = new Set(appState.messages.map(m=>m.id));
+    const uncertain = appState.messages.filter(message=>message.status==='Delivery uncertain');
+    const liveSending = appState.messages.filter(message=>message.mine && message.status==='Sending' && message.attachment);
     appState.messages = NearMitraChat.merge(appState.messages,data.chat_messages);
+    for (const message of appState.messages) {
+      const live=message.status==='Sending' && message.attachment && NearMitraChat.findInContext(liveSending,message);
+      if(live) {
+        const progress=live.attachment.progress;
+        const observed=message.attachment.progress;
+        if(Number.isFinite(progress) && progress>=0 && progress<=100) {
+          message.attachment.progress=Number.isFinite(observed) && observed>=0 && observed<=100 ? Math.max(progress,observed) : progress;
+        }
+      }
+      if (['Sending','Queued'].includes(message.status) && NearMitraChat.findInContext(uncertain,message)) {
+        message.status='Delivery uncertain';
+        if(message.attachment)message.attachment.status='Delivery uncertain';
+      }
+    }
     const incoming = data.chat_messages.filter(m=>!m.mine && !previous.has(m.id)).at(-1);
     if (!appState.activePeer && incoming) {
       appState.activePeer = (appState.peers || []).find(p=>p.id===incoming.peer_id || p.ip===incoming.peer_ip) ||
@@ -424,7 +504,14 @@ function updateUIFromState(data) {
     syncIncomingIndicators(true);
     renderChatMessages();
     if(appState.activePeer) updateDetailViewForPeer(appState.activePeer);
-  }
+  } else if (historyCurrent && !historyFailed && historyUnchanged) {
+    // Transfers and peer routes can change independently of saved history.
+    // Preserve their projection without merging or persisting unchanged rows.
+    resolveChatRoute(appState.activePeer);
+    syncIncomingIndicators(true);
+    renderChatMessages();
+    if (appState.activePeer) updateDetailViewForPeer(appState.activePeer);
+  } else if (historyCurrent && (historyWasFailed !== !!appState.chatStorageError || historyWasLimited !== (appState.chatHistoryLimitExceeded === true))) renderChatMessages();
 
   // ── Incoming Call Ringing Overlay ──
   if (data.voice) {
@@ -937,7 +1024,13 @@ function renderChatMessages() {
     NearMitraChat.matches(m,activePeer,appState.peers,chatDeviceLinks))
     .sort((a,b) => new Date(a.at)-new Date(b.at));
 
-  if (targetMessages.length === 0) {
+  if (appState.chatStorageError) {
+    const reason = appState.chatHistoryLimitExceeded === true ? chatHistorySizeLimitMessage : "Chat history is unavailable.";
+    html += `<div class="chat-date-divider" role="status"><span>${reason} Any retained messages are a last saved copy and may be stale.</span></div>`;
+  }
+  if (targetMessages.length === 0 && appState.chatStorageError) {
+    html += '<div class="chat-date-divider"><span>History unavailable. Saved messages cannot be loaded.</span></div>';
+  } else if (targetMessages.length === 0) {
     html += `
       <div style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 40px;">
         <p style="margin-bottom: 6px;">No message history with ${escapeHTML(activeName || 'this peer')}.</p>
@@ -969,10 +1062,11 @@ function renderChatMessages() {
 
     let attachmentHTML = "";
     if (m.attachment) {
-      const isSending = m.attachment.status === "Sending" || m.status === "Sending" || (m.attachment.progress !== undefined && m.attachment.progress < 100 && m.attachment.status !== "Sent" && m.attachment.status !== "Delivered");
+      const isUncertain = m.status === "Delivery uncertain" || m.attachment.status === "Delivery uncertain";
+      const isSending = !isUncertain && (m.attachment.status === "Sending" || m.status === "Sending" || (m.attachment.progress !== undefined && m.attachment.progress < 100 && m.attachment.status !== "Sent" && m.attachment.status !== "Delivered"));
       const isDownloading = m.attachment.status === "Downloading" || m.status === "Downloading";
       const isFailed = m.attachment.status === "Failed" || m.status === "Failed";
-      const isProgressing = !isFailed && (isSending || isDownloading);
+      const isProgressing = !isUncertain && !isFailed && (isSending || isDownloading);
       const progress = m.attachment.progress !== undefined ? m.attachment.progress : (isProgressing ? 50 : 100);
       const isMine = m.mine;
 
@@ -984,7 +1078,7 @@ function renderChatMessages() {
           <div class="attachment-info" style="flex:1; min-width:0;">
             <span class="attachment-name">${escapeHTML(m.attachment.name || 'File')}</span>
             <span class="attachment-meta" id="att_meta_${m.id}">
-              ${typeof m.attachment.size==='number'?formatFileSize(m.attachment.size):m.attachment.size || ''} • ${isProgressing ? `${m.mine ? 'Sending' : 'Receiving'} (${progress}%)` : (isFailed ? 'Failed ✕' : (isMine ? 'Sent ✓' : 'Received ✓'))}
+              ${typeof m.attachment.size==='number'?formatFileSize(m.attachment.size):m.attachment.size || ''} • ${isUncertain ? 'Delivery uncertain' : isProgressing ? `${m.mine ? 'Sending' : 'Receiving'} (${progress}%)` : (isFailed ? 'Failed ✕' : (isMine ? 'Sent ✓' : 'Received ✓'))}
             </span>
             ${m._liveTransfer && typeof NearMitraTransfers!=='undefined' ? '<span class="incoming-transfer-detail">'+escapeHTML(NearMitraTransfers.detail(m.attachment,formatFileSize))+'</span>':''}
             ${isProgressing ? `
@@ -1027,7 +1121,7 @@ function renderChatMessages() {
               ${m.text ? `<div class="msg-text">${escapeHTML(m.text)}</div>` : ''}
               <div class="msg-meta">
                 <span class="msg-time">${timeStr}</span>
-                <span class="msg-ticks" title="${escapeHTML(m.status || 'Sent')}">${m.status==='Queued' ? '◷' : m.status==='Sending' ? '…' : m.status==='Failed' ? '!' : '✓✓'}</span>
+                <span class="msg-ticks" title="${escapeHTML(m.status || 'Sent')}">${m.status==='Delivery uncertain' ? 'Delivery uncertain' : m.status==='Queued' ? '◷' : m.status==='Sending' ? '…' : m.status==='Failed' ? '!' : '✓✓'}</span>
               </div>
             </div>
             ${reactionsHTML}
@@ -1061,7 +1155,19 @@ function renderChatMessages() {
   if(followLatest || !Number.isFinite(container.clientHeight))container.scrollTop = container.scrollHeight;
 }
 
+const chatHistoryUnavailableMessage = "Saved chat history is unavailable. Existing messages have been kept; restore the history file and restart NearMitra.";
+const chatHistorySizeLimitMessage = "Saved chat history exceeds the 32 MiB metadata limit. Existing saved data has been kept; review the history file and restart NearMitra.";
+function chatHistoryWarningMessage() {
+ return appState.chatHistoryLimitExceeded === true ? chatHistorySizeLimitMessage : chatHistoryUnavailableMessage;
+}
+function allowChatHistoryAction() {
+ if (!appState.chatStorageError) return true;
+ showToast(chatHistoryWarningMessage());
+ return false;
+}
+
 function sendChatMessage() {
+ if (!allowChatHistoryAction()) return;
  const input=document.getElementById('chatInput');
  const text=input.value.trim();
  const peer=appState.activePeer;
@@ -1082,23 +1188,27 @@ function sendPresetText(text) {
 }
 
 async function toggleMessageReaction(msgId,emoji) {
- const msg=appState.messages.find(m=>m.id===msgId),peer=appState.activePeer;
+ if (!allowChatHistoryAction()) return;
+ const msg=NearMitraChat.findUnique(appState.messages,msgId),peer=appState.activePeer;
  if(!msg || !peer || !NearMitraChat.matches(msg,peer,appState.peers,chatDeviceLinks)) return;
  const route=resolveChatRoute(peer), selected=msg.local_reaction===emoji?'':emoji;
  try {
   if(route.mode==='offline') throw new Error('Recipient is offline');
-  if(route.mode==='wan') {
-   const dc=await ensureWanChannel(route.id,peer.name);
-   // Send the selected value explicitly, including an empty value for removal.
-   dc.send(JSON.stringify({type:'control',timestamp:Date.now(),payload:{action:'reaction',messageId:msgId,reaction:selected}}));
-  }
   const response=await fetch('/api/chat/react',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_ip:route.nearby?.ip || '',msg_id:msgId,emoji:selected})});
-  if(!response.ok) throw new Error(await response.text());
+  if(!response.ok) throw new Error('Reaction could not be saved or delivered.');
   msg.local_reaction=selected;savePersistedMessages();renderChatMessages();
- } catch(error) {showToast('Reaction could not be sent: '+error.message);}
+  if(route.mode==='wan') {
+   try {
+    const dc=await ensureWanChannel(route.id,peer.name);
+    // Local choice is saved first. This send is not a remote acknowledgement.
+    dc.send(JSON.stringify({type:'control',timestamp:Date.now(),payload:{action:'reaction',messageId:msgId,reaction:selected}}));
+   } catch (_) {showToast('Reaction saved locally, but delivery could not be confirmed. Check before trying again.');}
+  }
+ } catch(error) {showToast('Reaction delivery or local saving could not be confirmed. Check before trying again.');}
 }
 
 async function clearActivePeerChat() {
+  if (!allowChatHistoryAction()) return;
   const targetPeer = appState.activePeer;
   if (!targetPeer) return;
 
@@ -1110,21 +1220,9 @@ async function clearActivePeerChat() {
     return;
   }
 
-  // 1. Filter local in-memory messages immediately
-  appState.messages = (appState.messages || []).filter(m => {
-    if (activeIP && (m.peer_ip === activeIP || m.peer_id === activeIP)) return false;
-    if (activeID && (m.peer_id === activeID || m.peer_ip === activeID)) return false;
-    if (activeName && m.sender === activeName) return false;
-    return true;
-  });
-
-  // 2. Persist to localStorage and re-render UI
-  savePersistedMessages();
-  renderChatMessages();
-
-  // 3. Notify backend server to permanently purge from chat_history.json
+  // Keep browser rows until the authoritative saved history confirms success.
   try {
-    await fetch("/api/chat/clear", {
+    const response = await fetch("/api/chat/clear", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1133,10 +1231,18 @@ async function clearActivePeerChat() {
         sender: activeName
       })
     });
+    if (!response.ok) throw new Error('history clear failed');
   } catch (e) {
-    console.error("Failed to clear chat on server", e);
+    showToast("Chat history could not be cleared. Existing messages have been kept.");
+    return;
   }
 
+  chatPollGeneration++;
+  chatHistoryRevision = "";
+  chatHistoryRevisionGeneration = -1;
+  appState.messages = (appState.messages || []).filter(m => !NearMitraChat.inStoredConversation(m,activeID,activeIP));
+  savePersistedMessages();
+  renderChatMessages();
   showToast(`Chat history cleaned for ${activeName || 'device'}`);
 }
 
@@ -1429,6 +1535,7 @@ function selectAttachCategory(category) {
 // FILE & FOLDER TRANSFERS (Targeted to Selected Peer)
 // -----------------------------------------------------------------------------
 async function triggerSendFile(category) {
+ if (!allowChatHistoryAction()) return;
  const peer=appState.activePeer;if(!peer) {showToast('Select a device first');return}
  const route=resolveChatRoute(peer);
  if(!route.nearby) {showToast('Select an available Nearby device');return}
@@ -1448,6 +1555,7 @@ function acceptSentAttachment(data) {
 }
 
 async function triggerSendFolder() {
+  if (!allowChatHistoryAction()) return;
   const selected=appState.activePeer;
   if(!selected) return;
   const route=resolveChatRoute(selected);
@@ -1576,7 +1684,7 @@ function initCCTVFilters() {
 
       const statsText = document.getElementById("cctvVisionStatsText");
       if (statsText) {
-        statsText.innerText = `OpenCV Vision Engine: Active • Filter: [${filter}] • Frame Loop: ~${cvCurrentFps} FPS • Low-Latency Direct Pipeline`;
+        statsText.innerText = `SIMULATED demo annotations (not measurements) • Filter: [${filter}] • Render loop: ~${cvCurrentFps} FPS`;
       }
 
       fetch("/api/cctv/filter", {
@@ -1641,7 +1749,7 @@ function renderCctvVisionLoop(now) {
     cvFpsTimer = now;
     const statsText = document.getElementById("cctvVisionStatsText");
     if (statsText) {
-      statsText.innerText = `OpenCV Vision Engine: Active • Filter: [${activeCvFilter}] • Frame Loop: ~${cvCurrentFps} FPS • Direct Pipeline`;
+      statsText.innerText = `SIMULATED demo annotations (not measurements) • Filter: [${activeCvFilter}] • Render loop: ~${cvCurrentFps} FPS`;
     }
   }
 
@@ -1850,7 +1958,7 @@ function renderCctvVisionLoop(now) {
   }
 
   // 3. Draw Cyber HUD & Detection Annotations
-  drawCyberHud(ctx, width, height, filter);
+  drawCyberHud(ctx, width, height, filter, hasLiveVideo);
   updateCctvDomStats();
 
   // Periodic JSON Telemetry emission
@@ -1948,14 +2056,12 @@ function renderSimulatedCctvScene(ctx, width, height, filter, now) {
   }
 }
 
-function drawCyberHud(ctx, width, height, filter) {
-  const ts = new Date().toISOString().replace('T', ' ').substring(0, 19);
-
+function drawCyberHud(ctx, width, height, filter, hasLiveVideo = false) {
   // 1. Top Cyber Crosshair & Metadata
   ctx.save();
   ctx.font = "600 13px 'Consolas', 'Fira Code', monospace";
   ctx.fillStyle = "#10B981";
-  ctx.fillText(`[NEARMITRA VISION NODE] • ${ts} • ${width}x${height} HD • ~${cvCurrentFps} FPS`, 20, 30);
+  ctx.fillText(`${hasLiveVideo ? 'Live video preview' : 'SIMULATED standby — no live video'} • SIMULATED demo annotations (not measurements)`, 20, 30);
 
   // Grid Corner Brackets
   ctx.strokeStyle = "rgba(16, 185, 129, 0.4)";
@@ -2208,15 +2314,17 @@ function emitVisionJsonTelemetry(forceImmediate = false) {
   }
 
   const payload = {
+    simulated: true,
+    provenance: "SIMULATED demo annotations, not measurements or verified detections. Values are generated examples; FPS describes the render loop.",
     timestamp: now.toISOString(),
     filter_mode: filter,
-    source_device: `${peerName} (${targetIp})`,
+    source_device: `SIMULATED demo annotations over preview: ${peerName} (${targetIp})`,
     resolution: "1920x1080",
     fps: cvCurrentFps,
     theft_risk: cvTheftAlertTriggered ? "HIGH_ALERT" : "NORMAL",
     walk_in_stats: cvWalkInStats,
     detections: detections,
-    vector_db_ready: true
+    vector_db_ready: false
   };
 
   if (!appState.cctvVisionJsonLog) appState.cctvVisionJsonLog = [];
@@ -2232,16 +2340,18 @@ function renderVisionJsonConsole(latestPayload) {
   const container = document.getElementById("cctvJsonEventLog");
   if (!container) return;
 
-  const jsonString = JSON.stringify(latestPayload, null, 2);
+  // Escape every payload value BEFORE adding fixed syntax-highlighting markup.
+  // Peer display names are unverified input and must remain text in the console.
+  const jsonString = escapeHTML(JSON.stringify(latestPayload, null, 2));
   const colorized = jsonString
-    .replace(/"(timestamp|filter_mode|source_device|theft_risk|vector_db_ready)"/g, '<span style="color:#A78BFA;">"$1"</span>')
-    .replace(/"(detections|walk_in_stats|bbox)"/g, '<span style="color:#F59E0B;">"$1"</span>')
-    .replace(/"(HIGH_ALERT)"/g, '<span style="color:#EF4444; font-weight:bold;">"$1"</span>')
-    .replace(/"(optimal|nominal|NORMAL|SECURE|male|female)"/g, '<span style="color:#10B981;">"$1"</span>');
+    .replace(/&quot;(simulated|provenance|timestamp|filter_mode|source_device|theft_risk|vector_db_ready)&quot;/g, '<span style="color:#A78BFA;">&quot;$1&quot;</span>')
+    .replace(/&quot;(detections|walk_in_stats|bbox)&quot;/g, '<span style="color:#F59E0B;">&quot;$1&quot;</span>')
+    .replace(/&quot;(HIGH_ALERT)&quot;/g, '<span style="color:#EF4444; font-weight:bold;">&quot;$1&quot;</span>')
+    .replace(/&quot;(optimal|nominal|NORMAL|SECURE|male|female)&quot;/g, '<span style="color:#10B981;">&quot;$1&quot;</span>');
 
   container.innerHTML = `
     <div style="border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom:6px; margin-bottom:6px;">
-      <span style="color:#10B981; font-weight:bold;">[CV TELEMETRY FRAME • ${latestPayload.timestamp.substring(11, 19)}]</span>
+      <span style="color:#10B981; font-weight:bold;">[SIMULATED DEMO EVENT • ${escapeHTML(String(latestPayload.timestamp || '').substring(11, 19))}]</span>
       <pre style="margin:4px 0 0 0; white-space:pre-wrap; word-break:break-all;">${colorized}</pre>
     </div>
   ` + container.innerHTML;
@@ -2255,7 +2365,7 @@ function renderVisionJsonConsole(latestPayload) {
 function downloadVisionJsonLog() {
   const log = appState.cctvVisionJsonLog || [];
   if (log.length === 0) {
-    showToast("[Vision] No JSON events recorded yet. Start camera stream.");
+    showToast("[Demo] No SIMULATED annotation events available.");
     return;
   }
   const jsonStr = JSON.stringify(log, null, 2);
@@ -2263,21 +2373,21 @@ function downloadVisionJsonLog() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `nearmitra_cctv_cv_events_${Date.now()}.json`;
+  a.download = `nearmitra_simulated_demo_annotations_${Date.now()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast(`[Export] Saved ${log.length} JSON detection events for Vector DB`);
+  showToast(`[Export] Saved ${log.length} SIMULATED demo annotation events; not measured detections or verified Vector DB input`);
 }
 
 function clearVisionJsonLog() {
   appState.cctvVisionJsonLog = [];
   const container = document.getElementById("cctvJsonEventLog");
   if (container) {
-    container.innerHTML = `<div style="color:var(--text-muted);">// Event log cleared. Waiting for next vision frame...</div>`;
+    container.innerHTML = `<div style="color:var(--text-muted);">// SIMULATED demo log cleared. Waiting for generated annotations...</div>`;
   }
-  showToast("[Vision] Telemetry console cleared");
+  showToast("[Demo] SIMULATED annotation console cleared");
 }
 
 
@@ -2288,6 +2398,13 @@ let cctvStreamRole = 'host'; // 'host' or 'remote'
 let localHostCameraStream = null;
 let remoteCctvStream = null;
 let currentVideoDeviceIndex = 0;
+
+function getApprovedIncomingCameraStream() {
+  const controller = incomingMediaController, session = controller?.session;
+  if (!session || controller.request?.state !== 'active' || !session.binding.camera ||
+      controller.stream !== session.stream || !controller.current(session)) return null;
+  return session.stream?.getVideoTracks().some(track => track.readyState !== 'ended') ? session.stream : null;
+}
 
 function setStreamerRole(role) {
   if (role !== cctvStreamRole && typeof boxPilot !== 'undefined') boxPilot.lose('CCTV viewing role changed');
@@ -2329,10 +2446,11 @@ function setStreamerRole(role) {
     if (labelingCard) labelingCard.style.display = "none";
     if (jsonCard) jsonCard.style.display = "none";
 
-    if (localHostCameraStream) {
-      if (localVid) localVid.style.display = "block";
+    const incomingCamera = getApprovedIncomingCameraStream();
+    if (localHostCameraStream || incomingCamera) {
+      if (localVid) { if (incomingCamera && !localHostCameraStream) localVid.srcObject = incomingCamera; localVid.style.display = "block"; }
       if (placeholder) placeholder.style.display = "none";
-      if (statusBadge) statusBadge.innerText = "Host Camera Active • Streaming";
+      if (statusBadge) statusBadge.innerText = incomingCamera && !localHostCameraStream ? "Approved Incoming Camera Active" : "Host Camera Active • Streaming";
       if (liveDot) liveDot.classList.add("active");
     } else {
       if (localVid) localVid.style.display = "none";
@@ -2383,6 +2501,7 @@ function setStreamerRole(role) {
 }
 
 async function toggleHostCameraStream() {
+ if(incomingMediaController?.busy && !localHostCameraStream){showToast('Stop or decline incoming media before starting the local camera');return;}
  if(wirelessAudio?.session){showToast('Stop wireless audio before starting CCTV');return;}
   const btn = document.getElementById("btnStartHostCamera");
   const btnLabel = document.getElementById("btnHostCameraLabel");
@@ -2539,6 +2658,7 @@ function onCctvTargetPeerChanged(ip) {
 let remotePeerConnection = null;
 let remoteCctvSession = null; // Local identity for one explicit offer/PC/decoded track.
 let hostPeerConnection = null;
+let incomingMediaController = null;
 let pendingRemoteCandidates = [];
 let isRemoteCctvConnected = false;
 let isRemoteTorchActive = false;
@@ -2579,6 +2699,9 @@ function startStreamSignalPoller() {
 async function handleIncomingStreamSignal(sig) {
   const hdr = sig.header || sig;
   if (!hdr || !hdr.type) return;
+  // Incoming owner lifecycle/ICE must be handled before the outgoing CCTV
+  // filter, which deliberately accepts only its own remote viewer session.
+  if (incomingMediaController && await incomingMediaController.handleSignal(sig)) return;
   if(hdr.type.startsWith('wireless_audio_')) {
     if(wirelessAudio)await wirelessAudio.handle(sig.peer_ip || sig.sender_ip,hdr);
     return;
@@ -2693,75 +2816,83 @@ async function handleIncomingStreamSignal(sig) {
 }
 
 async function handleIncomingStreamOffer(sig) {
- if(wirelessAudio?.session){await sendWebRTCSignalToTarget(sig.peer_ip || sig.sender_ip,{type:'stream_rejected',reason:'Wireless audio is active'});return;}
-  const hdr = sig.header;
-  const senderIP = sig.peer_ip || sig.sender_ip;
-  if (!hdr || !hdr.sdp || !senderIP) return;
-
-  try {
-    if (!localHostCameraStream) {
-      localHostCameraStream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
-        audio: true
-      }).catch(() => null);
+  // Raw network offers never authorize capture. Go holds the request/SDP and
+  // issues one capture decision only after the owner approves in the local UI.
+  if (incomingMediaController) await incomingMediaController.tick();
+}
+function initIncomingMediaAuthorization() {
+  if (incomingMediaController || typeof NearMitraIncomingMedia === 'undefined') return;
+  const ids = ['incomingMediaDialog','incomingMediaSummary','incomingMediaAllow','incomingMediaDeny','incomingMediaCancel','incomingMediaSession','incomingMediaStatus','incomingMediaStop'];
+  const nodes = Object.fromEntries(ids.map(id => [id,document.getElementById(id)]));
+  // Missing controls must never register a supposedly usable approval UI.
+  if (ids.some(id => !nodes[id]) || !navigator.mediaDevices?.getUserMedia) return;
+  let displayedRequest = '', previousFocus = null, closedNotice = '';
+  const request = async body => {
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(),2000);
+    try {
+      const response = await fetch('/api/cctv/incoming-media',{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body),signal:abort.signal,keepalive:true});
+      const json = (response.headers.get('content-type') || '').includes('application/json');
+      const data = json ? await response.json() : {error:await response.text()};
+      if (!response.ok) throw Error(data.error || 'Incoming media authorization unavailable');
+      return data;
+    } finally { clearTimeout(timer); }
+  };
+  incomingMediaController = new NearMitraIncomingMedia.IncomingMedia({
+    request,
+    interfaceAvailable:()=>document.visibilityState !== 'hidden' && ids.every(id=>document.getElementById(id)===nodes[id]) &&
+      typeof nodes.incomingMediaAllow.onclick === 'function' && typeof nodes.incomingMediaDeny.onclick === 'function' && typeof nodes.incomingMediaCancel.onclick === 'function',
+    isOccupied:()=>!!(wirelessAudio?.session || desktopCall?.session || remotePeerConnection || hostPeerConnection || localHostCameraStream),
+    capture:constraints=>navigator.mediaDevices.getUserMedia(constraints),
+    createPeerConnection:configuration=>new RTCPeerConnection(configuration),
+    playRemote:event=>{
+      const audio = new Audio(); audio.autoplay=true;
+      audio.srcObject=event.streams?.[0] || new MediaStream([event.track]);
+      audio.play().catch(()=>showToast('Incoming peer audio playback was blocked by the browser'));
+      return audio;
+    },
+    preview:(stream,binding)=>{
+      if (!binding.camera) return;
+      const video=document.getElementById('localCctvVideo');
+      if(video){video.srcObject=stream;video.style.display='block';video.muted=true;video.play().catch(()=>{});}
+      setStreamerRole('host');
+      startCctvVisionPipeline();
+    },
+    clearPreview:stream=>{
+      const video=document.getElementById('localCctvVideo');
+      if(stream && video?.srcObject===stream){video.srcObject=null;video.style.display='none';stopCctvVisionPipeline();setStreamerRole(cctvStreamRole);}
+    },
+    render:controller=>{
+      const r=controller.request, pending=r?.state==='pending';
+      nodes.incomingMediaDialog.style.display=pending?'flex':'none';
+      nodes.incomingMediaAllow.disabled=!!controller.action;
+      nodes.incomingMediaDeny.disabled=!!controller.action;
+      nodes.incomingMediaSession.style.display=r && !['pending','closed'].includes(r.state)?'block':'none';
+      nodes.incomingMediaStatus.textContent=controller.message || 'Approved incoming media';
+      nodes.incomingMediaStop.disabled=!controller.busy;
+      if(pending){
+        const scope=[r.binding.camera?'Windows camera':null,r.binding.microphone?'Windows microphone':null].filter(Boolean).join(' + ');
+        nodes.incomingMediaSummary.textContent=`${r.peer_name || 'Nearby peer'} requests ${scope}.\nClaimed ID: ${r.binding.claimed_id || '(none)'}\nObserved route: ${r.binding.peer_ip}\nIdentity: UNVERIFIED. Name, address and discovery are not authentication.\nRequest: ${r.id}\nExpires: ${new Date(r.expires_at).toLocaleString()}\nAllow once for this request only?`;
+        if(displayedRequest!==r.id){previousFocus=document.activeElement;displayedRequest=r.id;nodes.incomingMediaDeny.focus();}
+      } else if(displayedRequest){displayedRequest='';previousFocus?.focus?.();previousFocus=null;}
+      if(r?.state==='closed' && controller.message && closedNotice!==r.id+controller.message){closedNotice=r.id+controller.message;showToast(controller.message);}
     }
-
-    if (hostPeerConnection) {
-      try { hostPeerConnection.close(); } catch (e) { }
+  });
+  nodes.incomingMediaAllow.onclick=()=>incomingMediaController.decide(true);
+  nodes.incomingMediaDeny.onclick=()=>incomingMediaController.decide(false);
+  nodes.incomingMediaCancel.onclick=()=>incomingMediaController.stop('Incoming request cancelled by Windows owner');
+  nodes.incomingMediaStop.onclick=()=>incomingMediaController.stop('Incoming media stopped by Windows owner');
+  nodes.incomingMediaDialog.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();incomingMediaController.stop('Incoming request cancelled by Windows owner');}
+    if(event.key==='Tab'){
+      const buttons=[nodes.incomingMediaCancel,nodes.incomingMediaDeny,nodes.incomingMediaAllow].filter(b=>!b.disabled), first=buttons[0],last=buttons[buttons.length-1];
+      if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}
+      else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
     }
-
-    hostPeerConnection = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
-    });
-    hostPeerConnection.nearmitraPeerIP = senderIP;
-
-    if (localHostCameraStream) {
-      localHostCameraStream.getTracks().forEach(track => {
-        hostPeerConnection.addTrack(track, localHostCameraStream);
-      });
-      const localVid = document.getElementById("localCctvVideo");
-      if (localVid) {
-        localVid.srcObject = localHostCameraStream;
-        localVid.style.display = "block";
-      }
-      const placeholder = document.getElementById("cctvPlaceholder");
-      if (placeholder) placeholder.style.display = "none";
-    }
-
-    hostPeerConnection.onicecandidate = (event) => {
-      if (event.candidate) {
-        sendWebRTCSignalToTarget(senderIP, {
-          type: "stream_ice",
-          candidate: event.candidate.candidate,
-          sdp_mid: event.candidate.sdpMid,
-          sdp_mline_index: event.candidate.sdpMLineIndex
-        });
-      }
-    };
-
-    await hostPeerConnection.setRemoteDescription(new RTCSessionDescription({
-      type: hdr.sdp_type || 'offer',
-      sdp: hdr.sdp
-    }));
-
-    const answer = await hostPeerConnection.createAnswer();
-    await hostPeerConnection.setLocalDescription(answer);
-
-    sendWebRTCSignalToTarget(senderIP, {
-      type: "stream_answer",
-      sender: "Windows Host",
-      sender_id: "windows_host",
-      sdp: answer.sdp,
-      sdp_type: "answer"
-    });
-
-    showToast(`Streaming PC Camera to ${hdr.sender || senderIP}`);
-  } catch (err) {
-    console.error("handleIncomingStreamOffer error:", err);
-  }
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')incomingMediaController.detach('Approval interface hidden');else incomingMediaController.tick();});
+  window.addEventListener('pagehide',()=>incomingMediaController.detach('Approval interface closed'));
+  window.addEventListener('beforeunload',()=>incomingMediaController.detach('Approval interface closed'));
+  incomingMediaController.start();
 }
 
 function disconnectRemoteCctv(reason = "") {
@@ -2799,6 +2930,7 @@ function disconnectRemoteCctv(reason = "") {
 }
 
 async function toggleRemoteCctvConnection() {
+ if(incomingMediaController?.busy && !isRemoteCctvConnected){showToast('Stop or decline incoming media before opening another camera');return;}
  if(wirelessAudio?.session){showToast('Stop wireless audio before starting CCTV');return;}
   const btn = document.getElementById("btnConnectRemoteCctv");
   const btnLabel = document.getElementById("btnConnectRemoteLabel");
@@ -2999,6 +3131,7 @@ async function triggerRemoteHardware(action) {
 }
 
 function resetCctvStream() {
+  if (incomingMediaController?.busy) { incomingMediaController.stop('Incoming media reset by Windows owner'); return; }
   stopCctvVisionPipeline();
   showToast("Resetting & refreshing CCTV stream session...");
   if (isRemoteCctvConnected) {
@@ -3064,11 +3197,13 @@ let cctvRecordingStartTime = null;
 function getActiveCctvStream() {
   const remoteVid = document.getElementById("remoteCctvVideo");
   const localVid = document.getElementById("localCctvVideo");
+  const incomingCamera = getApprovedIncomingCameraStream();
 
   if (remoteVid && remoteVid.style.display !== "none" && remoteVid.srcObject) {
     return { stream: remoteVid.srcObject, videoEl: remoteVid };
   }
-  if (localVid && localVid.style.display !== "none" && localVid.srcObject) {
+  if (localVid && localVid.style.display !== "none" && localVid.srcObject &&
+      (localVid.srcObject !== incomingMediaController?.stream || incomingCamera)) {
     return { stream: localVid.srcObject, videoEl: localVid };
   }
   if (remoteCctvStream) {
@@ -3077,6 +3212,7 @@ function getActiveCctvStream() {
   if (localHostCameraStream) {
     return { stream: localHostCameraStream, videoEl: localVid };
   }
+  if (incomingCamera) return { stream: incomingCamera, videoEl: localVid };
   return null;
 }
 
@@ -3479,7 +3615,7 @@ async function updateStreamingSecurity() {
   const allowScreen = document.getElementById("chkAllowScreen") ? document.getElementById("chkAllowScreen").checked : true;
 
   try {
-    await fetch("/api/streaming/security", {
+    const res = await requestSettingsSave("/api/streaming/security", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -3489,6 +3625,7 @@ async function updateStreamingSecurity() {
         always_trust: true
       })
     });
+    if (!res) return;
     showToast("[Security] Streaming Security permissions updated");
   } catch (err) {
     showToast("Error updating streaming security.");
@@ -3502,7 +3639,7 @@ function renderTrustedDevices(trusted) {
   if (trusted.length === 0) {
     container.innerHTML = `
       <div style="padding:14px; text-align:center; color:var(--text-muted); font-size:12px; background:rgba(255,255,255,0.02); border-radius:8px;">
-        No always-trusted devices configured yet.<br>When streaming requests arrive, you can choose "Always Trust".
+        No saved legacy device preferences.<br>Every incoming Windows camera/microphone request still needs explicit Allow once.
       </div>
     `;
     return;
@@ -3515,7 +3652,7 @@ function renderTrustedDevices(trusted) {
           <div class="trusted-icon-wrap">✓</div>
           <div>
             <div style="font-weight:600; font-size:13px; color:var(--text-title);">${escapeHTML(id)}</div>
-            <div style="font-size:11px; color:var(--text-muted);">Auto-authorized for local camera/audio stream</div>
+            <div style="font-size:11px; color:var(--text-muted);">Saved legacy preference; never bypasses explicit one-request Windows camera/mic approval.</div>
           </div>
         </div>
         <button class="btn btn-sm btn-danger" onclick="revokeTrustedDevice('${escapeHTML(id)}')" style="padding:4px 10px; font-size:11.5px;">Revoke</button>
@@ -3533,14 +3670,15 @@ async function addActivePeerToTrusted() {
   }
 
   try {
-    const res = await fetch("/api/streaming/trust-device", {
+    const res = await requestSettingsSave("/api/streaming/trust-device", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device_id: peerId, action: "add" })
     });
+    if (!res) return;
     const data = await res.json();
     renderTrustedDevices(data.trusted_devices || []);
-    showToast(`Added "${peerId}" to Always-Trusted Devices!`);
+    showToast(`Saved legacy preference for "${peerId}". Incoming Windows camera/mic still needs Allow once.`);
   } catch (err) {
     showToast("Error trusting device.");
   }
@@ -3548,11 +3686,12 @@ async function addActivePeerToTrusted() {
 
 async function revokeTrustedDevice(peerId) {
   try {
-    const res = await fetch("/api/streaming/trust-device", {
+    const res = await requestSettingsSave("/api/streaming/trust-device", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device_id: peerId, action: "remove" })
     });
+    if (!res) return;
     const data = await res.json();
     renderTrustedDevices(data.trusted_devices || []);
     showToast(`Revoked trust for "${peerId}"`);
@@ -3823,11 +3962,12 @@ async function setAIModel(provider, specificModel) {
   updateAIChatHeader();
 
   try {
-    await fetch("/api/ai/set-model", {
+    const res = await requestSettingsSave("/api/ai/set-model", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider, model: modelName })
     });
+    if (!res) return;
     showToast(`🚀 Active Engine: ${provider.toUpperCase()} (${modelName})`);
   } catch (e) { }
 
@@ -3844,11 +3984,12 @@ async function onManualModelInputChanged(modelVal) {
   if (rBadge) rBadge.innerText = `${prov.toUpperCase()} • ${clean} Active`;
 
   try {
-    await fetch("/api/ai/set-model", {
+    const res = await requestSettingsSave("/api/ai/set-model", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: prov, model: clean })
     });
+    if (!res) return;
     showToast(`[AI] Model updated to "${clean}"`);
   } catch (e) { }
 }
@@ -3987,13 +4128,13 @@ async function saveQuickApiKeyModal() {
   }
 
   try {
-    const res = await fetch("/api/ai/set-config", {
+    const res = await requestSettingsSave("/api/ai/set-config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
 
-    if (res.ok) {
+    if (res) {
       appState.ai.provider = prov;
       appState.ai.model = modelVal;
       updateAIChatHeader();
@@ -4029,11 +4170,12 @@ async function saveInlineApiKey() {
   else if (prov === "gemini") payload.gemini_api_key = keyVal;
 
   try {
-    await fetch("/api/ai/set-config", {
+    const res = await requestSettingsSave("/api/ai/set-config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
+    if (!res) return;
     if (input) input.value = "";
     showToast(`[Success] ${prov.toUpperCase()} API key saved successfully`);
     updateAIKeyStatusBadge();
@@ -4507,12 +4649,12 @@ async function saveAIConfig() {
   }
 
   try {
-    const res = await fetch("/api/ai/set-config", {
+    const res = await requestSettingsSave("/api/ai/set-config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (res.ok) {
+    if (res) {
       if (msgEl) msgEl.innerText = "✓ Settings saved & engine reloaded!";
       appState.ai.provider = provider;
       if (provider === "groq") appState.ai.model = groqModel;
@@ -4593,13 +4735,13 @@ async function testAIConnection() {
 
 async function toggleShareAI(checked) {
   try {
-    const res = await fetch("/api/ai/share-toggle", {
+    const res = await requestSettingsSave("/api/ai/share-toggle", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: checked })
     });
+    if (!res) return;
     const data = await res.json();
-    if(!res.ok)throw new Error('Could not update AI sharing');
     appState.ai.shareAI = checked;
     nearbyAISharing=null;if(nearbyAIKey())loadSelectedAISharing();
     updateAIChatHeader();
@@ -4706,12 +4848,12 @@ function renderAIPeersTable(peers) {
 
 async function togglePeerAIPermission(peerId, allow) {
   try {
-    const res = await fetch("/api/ai/peer-permission", {
+    const res = await requestSettingsSave("/api/ai/peer-permission", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ peer_id: peerId, allow: allow })
     });
-    if(!res.ok)throw new Error(await res.text());
+    if (!res) return;
     const data = await res.json();
     nearbyAISharing=null;
     if(nearbyAIKey())loadSelectedAISharing();
@@ -4803,9 +4945,11 @@ function renderHardwareDiagnostics(data) {
   const scanList = hw.scanner_devices || [];
   const serialList = hw.serial_com_ports || [];
 
-  for(const [id,label,ready] of [['chipNetworkStatus','Local network',hw.lan_online || hw.wifi_online],['chipBluetoothStatus','Bluetooth',hw.bluetooth_ble]]) {
+  for(const [id,label,ready] of [['chipNetworkStatus','Local network',hw.lan_online || hw.wifi_online],['chipBluetoothStatus','Bluetooth radio',hw.bluetooth_ble]]) {
     const chip=callElement(id);if(chip){chip.innerText=label+': '+(ready?'Detected':'Not detected');chip.className='hw-chip '+(ready?'active':'standby');}
   }
+  const chipBluetooth=callElement('chipBluetoothStatus');
+  if(chipBluetooth)chipBluetooth.title='Windows PnP radio presence only. This indicator does not establish RFCOMM or BLE (GATT) connectivity, usable services or permission. No device connection is started here.';
   // Update Status Chips
   const chipUsb = document.getElementById("chipUsbBus");
   if (chipUsb) {
@@ -5081,8 +5225,28 @@ async function captureWeightToGatePass() {
   updateGatePassPreview();
  }catch(error){scaleReading=null;callText('weighScaleValue','No reading');showToast(error.message);}
 }
+const iotStorageNotices={config:'',schedule:''};
+function renderIotScheduleStorageNotice() {
+ const parent=callElement('relayScheduleList');if(!parent)return;
+ parent.querySelector?.('[data-iot-storage-notice]')?.remove();
+ if(!iotStorageNotices.schedule)return;
+ const notice=document.createElement('p');notice.className='hw-card-desc';
+ notice.dataset.iotStorageNotice='true';notice.setAttribute('role','status');
+ notice.textContent=iotStorageNotices.schedule;parent.prepend(notice);
+}
+function observeIotStorage(path,response) {
+ const key=path==='/api/iot/config'?'config':path==='/api/iot/schedule'?'schedule':null;
+ if(!key)return;
+ const observed=response.headers?.get?.('X-NearMitra-IOT-Storage-Notice');
+ if(observed===null || observed===undefined)return;
+ const previous=iotStorageNotices[key];
+ iotStorageNotices[key]=observed;
+ if(key==='schedule')renderIotScheduleStorageNotice();
+ else if(iotStorageNotices.config || previous)callText('iotConfigStatus',iotStorageNotices.config);
+}
 async function iotRequest(path,body) {
  const response=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ observeIotStorage(path,response);
  if(!response.ok)throw new Error(await response.text());return response.json();
 }
 async function loadIotConfiguration() {
@@ -5100,8 +5264,8 @@ async function loadIotConfiguration() {
 }
 async function saveIotConfiguration() {
  const cfg={relays:[1,2,3,4].map(ch=>callElement('iotRelayURL'+ch)?.value.trim() || ''),sensor_url:callElement('iotSensorURL')?.value.trim() || '',nfc_url:callElement('iotNFCURL')?.value.trim() || '',scale_url:callElement('iotScaleURL')?.value.trim() || ''};
- try {await iotRequest('/api/iot/config',cfg);callText('iotConfigStatus','Device connections saved');await loadIotConfiguration();await loadResourceWorkspace();}
- catch(error){callText('iotConfigStatus',error.message);}
+ try {await iotRequest('/api/iot/config',cfg);callText('iotConfigStatus',iotStorageNotices.config || 'Device connections saved');await loadIotConfiguration();await loadResourceWorkspace();}
+ catch(error){callText('iotConfigStatus',[error.message,iotStorageNotices.config].filter(Boolean).join(' '));}
 }
 async function addRelaySchedule() {
  const date=callElement('relayScheduleTime')?.value;
@@ -5115,7 +5279,8 @@ async function loadRelaySchedules() {
  const parent=callElement('relayScheduleList');if(!parent)return;
  const schedules=await iotRequest('/api/iot/schedule');
  parent.innerHTML=schedules.length?schedules.map(s=>`<div class="hw-device-row"><span>CH-${s.channel} • ${s.power?'ON':'OFF'} • ${escapeHTML(new Date(s.at).toLocaleString())}</span><span>${escapeHTML(s.status)}${s.error?' • '+escapeHTML(s.error):''}</span>${s.power && !['cancelled','skipped'].includes(s.status)?'<button class="btn btn-sm btn-secondary" data-cancel-timer="'+escapeHTML(s.id)+'">Cancel / stop</button>':''}</div>`).join(''):'No relay schedules';
- parent.querySelectorAll('[data-cancel-timer]').forEach(button=>button.onclick=async()=>{try{const response=await fetch('/api/iot/schedule?id='+encodeURIComponent(button.dataset.cancelTimer),{method:'DELETE'});if(!response.ok)throw new Error(await response.text());await loadRelaySchedules();}catch(error){showToast(error.message);}});
+ renderIotScheduleStorageNotice();
+ parent.querySelectorAll('[data-cancel-timer]').forEach(button=>button.onclick=async()=>{try{const response=await fetch('/api/iot/schedule?id='+encodeURIComponent(button.dataset.cancelTimer),{method:'DELETE'});observeIotStorage('/api/iot/schedule',response);if(!response.ok)throw new Error(await response.text());await loadRelaySchedules();}catch(error){showToast(error.message);}});
 }
 
 function updateGatePassPreview() {
@@ -5175,6 +5340,17 @@ async function printMandiGatePass() {
 // -----------------------------------------------------------------------------
 // LOGS & SETTINGS
 // -----------------------------------------------------------------------------
+async function requestSettingsSave(url, options) {
+  try {
+    const response = await fetch(url, options);
+    if (response.ok) return response;
+  } catch (_) { }
+  // A failed response must not become a success toast or expose a raw server
+  // body. The backend may already have applied a permission revoke in RAM.
+  showToast("Could not confirm settings were saved. Some changes may remain active for this session. Check local settings storage and try again.");
+  return null;
+}
+
 function renderLogs(logs) {
   const el = document.getElementById("logsConsole");
   if (!el || !logs) return;
@@ -5208,23 +5384,25 @@ function applyAppTheme(theme) {
   }
 }
 
-function toggleAppTheme() {
+async function toggleAppTheme() {
   const nextTheme = appState.theme === "dark" ? "light" : "dark";
   applyAppTheme(nextTheme);
   localStorage.setItem("nearmitra_theme", nextTheme);
-  fetch("/api/set-theme", {
+  await requestSettingsSave("/api/set-theme", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ theme: nextTheme })
-  }).catch(() => { });
+  });
 }
 
-function toggleAutoStart(enabled) {
-  fetch("/api/settings/autostart", {
+async function toggleAutoStart(enabled) {
+  const res = await requestSettingsSave("/api/settings/autostart", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ enabled })
-  })
+  });
+  if (!res) return;
+  return Promise.resolve(res)
     .then(res => res.json())
     .then(data => {
       const chk = document.getElementById("chkAutoStart");
@@ -5236,12 +5414,14 @@ function toggleAutoStart(enabled) {
     });
 }
 
-function toggleNotifications(enabled) {
-  fetch("/api/settings/notifications", {
+async function toggleNotifications(enabled) {
+  const res = await requestSettingsSave("/api/settings/notifications", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ enabled })
-  })
+  });
+  if (!res) return;
+  return Promise.resolve(res)
     .then(res => res.json())
     .then(data => {
       const chk = document.getElementById("chkNotifications");
@@ -5409,8 +5589,8 @@ function resetProfileNameToPC() {
 
 async function resetProfileToHardwareDefaults() {
   try {
-    const res = await fetch("/api/profile/reset", { method: "POST" });
-    if (res.ok) {
+    const res = await requestSettingsSave("/api/profile/reset", { method: "POST" });
+    if (res) {
       const data = await res.json();
       appState.localNodeName = data.device_name;
       appState.localNodeAvatarEmoji = data.avatar_emoji || "💻";
@@ -5442,7 +5622,7 @@ async function saveDeviceProfile() {
   const cleanEmoji = _selectedProfileEmoji || "💻";
 
   try {
-    const res = await fetch("/api/profile/update", {
+    const res = await requestSettingsSave("/api/profile/update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -5451,7 +5631,7 @@ async function saveDeviceProfile() {
       })
     });
 
-    if (res.ok) {
+    if (res) {
       const data = await res.json();
       appState.localNodeName = data.device_name || cleanName;
       appState.localNodeAvatarEmoji = data.avatar_emoji || cleanEmoji;
@@ -5535,7 +5715,7 @@ async function runCctvAiAudit(auditType = 'full_security') {
 
   let promptText = "";
   if (auditType === 'full_security') {
-    promptText = `You are NearMitra AI CCTV Security Copilot. Analyze this real-time CCTV video telemetry and provide a professional, concise security assessment briefing in 3-4 bullet points:
+    promptText = `You are NearMitra AI CCTV Demo Copilot. Discuss this SIMULATED analytics example in 3-4 bullet points:
 - Active Video Filter Mode: ${activeCvFilter}
 - Total Persons Detected: ${total} (Male: ${males}, Female: ${females})
 - Perimeter Status: ${theftStatus}
@@ -5545,24 +5725,26 @@ async function runCctvAiAudit(auditType = 'full_security') {
 
 Provide: 1. Threat & Perimeter Verdict, 2. Footfall Analysis, 3. Recommended Security Action.`;
   } else if (auditType === 'footfall') {
-    promptText = `You are NearMitra CCTV Analytics Agent. Summarize today's visitor footfall from camera telemetry:
+    promptText = `You are NearMitra CCTV Demo Agent. Summarize this SIMULATED visitor-footfall example:
 - Total Walk-in Crossings: ${cvWalkInStats.total}
 - Inbound Entries: ${cvWalkInStats.inbound}
 - Outbound Exits: ${cvWalkInStats.outbound}
 - Current Active Individuals: ${total}
 Provide a brief traffic flow overview and gate staffing recommendation.`;
   } else if (auditType === 'anomaly') {
-    promptText = `You are NearMitra Threat Assessment AI. Check for any anomalies or suspicious loitering:
+    promptText = `You are NearMitra CCTV Demo Agent. Discuss this SIMULATED anomaly example:
 - Restricted Zone State: ${theftStatus}
 - Active Persons: ${total} (Male: ${males}, Female: ${females})
 - Loitering status: 0 flags
 Provide a rapid threat advisory and confirm perimeter status.`;
   }
 
+  promptText = `SIMULATED demo annotations only: these seeded values are not measurements, verified detections or facts about the current camera scene. Do not present them as observed people, health, temperature, threats or traffic.\n\n${promptText}`;
+
   if (box) {
     box.innerHTML = `<div style="color:#38BDF8; display:flex; align-items:center; gap:8px;">
       <span class="hud-live-dot active"></span>
-      <span>Querying ${prov.toUpperCase()} LLM for live camera scene intelligence...</span>
+      <span>Querying ${prov.toUpperCase()} LLM about a SIMULATED analytics example...</span>
     </div>`;
   }
 
@@ -5579,7 +5761,7 @@ Provide a rapid threat advisory and confirm perimeter status.`;
         const latency = data.latency_ms ? `${data.latency_ms}ms` : '~180ms';
         box.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:4px;">
-            <span style="font-weight:700; color:var(--primary-emerald);">[AI Security Briefing • ${data.model || prov.toUpperCase()}]</span>
+            <span style="font-weight:700; color:var(--primary-emerald);">[SIMULATED Demo Briefing • ${data.model || prov.toUpperCase()}]</span>
             <span class="badge badge-slate" style="font-size:10px;">${latency}</span>
           </div>
           <div style="line-height:1.6; color:#F1F5F9;">${parsed}</div>
@@ -5610,14 +5792,14 @@ async function runCctvAiCustomQuery() {
   const total = cvTrackedPersons.length;
   const theftStatus = cvTheftAlertTriggered ? 'HIGH ALERT' : 'SECURE';
 
-  const contextPrompt = `You are NearMitra Live CCTV Vision Assistant. Answer the user's question accurately using this live CCTV telemetry context:
-- Live Camera Context: Total ${total} persons (${males} Male, ${females} Female), Restricted Zone: ${theftStatus}, Total Walk-ins: ${cvWalkInStats.total} (${cvWalkInStats.inbound} In, ${cvWalkInStats.outbound} Out).
+  const contextPrompt = `You are NearMitra CCTV Demo Assistant. Answer using this SIMULATED example only. These seeded values are not measurements, verified detections or facts about the current camera scene; do not present them as observations:
+- SIMULATED Example: Total ${total} persons (${males} Male, ${females} Female), Restricted Zone: ${theftStatus}, Total Walk-ins: ${cvWalkInStats.total} (${cvWalkInStats.inbound} In, ${cvWalkInStats.outbound} Out).
 User Question: "${query}"
 
 Answer concisely and helpfully.`;
 
   if (box) {
-    box.innerHTML = `<div style="color:#38BDF8;">Analyzing live camera feed with ${prov.toUpperCase()} LLM...</div>`;
+    box.innerHTML = `<div style="color:#38BDF8;">Discussing a SIMULATED analytics example with ${prov.toUpperCase()} LLM...</div>`;
   }
 
   try {
@@ -5733,7 +5915,7 @@ function toggleCctvGraphHud() {
   const btn = document.getElementById("btnToggleCctvGraph");
   if (graphBox) graphBox.classList.toggle("hidden", !cctvGraphHudVisible);
   if (btn) btn.classList.toggle("active", cctvGraphHudVisible);
-  showToast(cctvGraphHudVisible ? "[Graph] Real-Time Activity Telemetry Visible" : "[Graph] Activity Telemetry Hidden");
+  showToast(cctvGraphHudVisible ? "[Graph] SIMULATED demo scope visible (not measurements)" : "[Graph] SIMULATED demo scope hidden");
 }
 
 function renderCctvLiveGraph(now) {
@@ -5759,11 +5941,11 @@ function renderCctvLiveGraph(now) {
 
   // Update Scope Header Numbers
   const elMotion = document.getElementById("scopeMotionVal");
-  if (elMotion) elMotion.innerText = `${curMotion.toFixed(1)}%`;
+  if (elMotion) elMotion.innerText = `SIMULATED ${curMotion.toFixed(1)}%`;
   const elObjects = document.getElementById("scopeObjectsVal");
-  if (elObjects) elObjects.innerText = (activeCvFilter === 'Multi-Class Object Detection') ? `${cvMultiClassObjects.length} Targets` : `${cvTrackedPersons.length} Persons`;
+  if (elObjects) elObjects.innerText = (activeCvFilter === 'Multi-Class Object Detection') ? `SIMULATED ${cvMultiClassObjects.length} Targets` : `SIMULATED ${cvTrackedPersons.length} Persons`;
   const elSensor = document.getElementById("scopeSensorVal");
-  if (elSensor) elSensor.innerText = (activeCvFilter === 'Thermal False-Color HUD') ? `36.8°C` : (activeCvFilter === 'AI Crop Disease / Leaf Scan' ? `0.84 NDVI` : `Nominal`);
+  if (elSensor) elSensor.innerText = `SIMULATED ${(activeCvFilter === 'Thermal False-Color HUD') ? '36.8°C' : (activeCvFilter === 'AI Crop Disease / Leaf Scan' ? '0.84 NDVI' : 'Nominal')}`;
 
   ctx.clearRect(0, 0, w, h);
 
@@ -6005,9 +6187,19 @@ function renderWANView() {
   const trusted = wan.trusted_devices || [];
   const publicDevs = wan.public_devices || [];
   const activeCode = wan.active_pair_code;
+  const preferenceIssue = wanPreferenceStorageIssue(wan);
+  const trustedStorageIssue = wanTrustedStorageIssue(wan);
 
   let html = `
     <div class="wan-dashboard-wrap">
+      ${preferenceIssue ? `<div class="wan-storage-notice" role="note" aria-label="Local WAN preference storage" style="padding:12px; margin-bottom:12px; border:1px solid var(--border-color); border-radius:8px; font-size:12px; line-height:1.5;">
+        <strong>${preferenceIssue.kind === 'error' ? 'Local WAN settings unavailable' : 'Local WAN settings saved with a warning'}</strong>
+        <div style="color:var(--text-muted);">${escapeHTML(preferenceIssue.message)}</div>
+      </div>` : ''}
+      ${trustedStorageIssue ? `<div class="wan-trusted-storage-notice" role="note" aria-label="Local WAN trusted-device storage" style="padding:12px; margin-bottom:12px; border:1px solid var(--border-color); border-radius:8px; font-size:12px; line-height:1.5;">
+        <strong>${trustedStorageIssue.kind === 'error' ? 'Local trusted-device storage unavailable' : 'Trusted-device list saved locally with a warning'}</strong>
+        <div style="color:var(--text-muted);">${escapeHTML(trustedStorageIssue.message)}</div>
+      </div>` : ''}
       <!-- 3 Connection Discovery Modes (Theme-friendly Segmented Tabs) -->
       <div class="wan-mode-selector-bar">
         <button class="wan-mode-pill ${mode === 'publicRadar' ? 'active' : ''}" onclick="setWanDiscoveryMode('publicRadar')" title="Public Radar: Visible to all Nearby users on the internet">
@@ -6200,13 +6392,17 @@ async function unpairWanPeer(id, name, event) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device_id: id })
     });
+    const trustedStorageIssue = wanTrustedStorageResponseIssue(res);
     if (res.ok) {
-      showToast(`Unpaired from ${name || 'peer'} ✕`);
+      showToast(trustedStorageIssue ? trustedStorageIssue.message : `Unpaired from ${name || 'peer'} ✕`);
       closeWanWebRTC();
       if (appState.activePeer && appState.activePeer.id === id) {
         appState.activePeer = null;
         renderChatMessages();
       }
+      fetchWanState();
+    } else if (trustedStorageIssue) {
+      showToast(trustedStorageIssue.message);
       fetchWanState();
     }
   } catch (e) {
@@ -6221,15 +6417,47 @@ async function toggleInternetMode(enable) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enable: enable })
     });
-    if (res.ok) {
-      const data = await res.json();
-      appState.wanState = data;
-      showToast(enable ? "Internet WAN Mesh Activated 🌐" : "Internet WAN Mesh Disabled");
-      renderMasterList();
-    }
+    if (!res.ok) throw new Error("WAN preference was not confirmed");
+    const data = await res.json();
+    if (!data || Array.isArray(data) || typeof data.internet_mode_enabled !== "boolean") throw new Error("Invalid WAN preference response");
+    appState.wanState = data;
+    const preferenceIssue = wanPreferenceStorageIssue(data);
+    showToast(preferenceIssue ? preferenceIssue.message : (data.internet_mode_enabled ? "Internet WAN Mesh Activated 🌐" : "Internet WAN Mesh Disabled"));
+    renderMasterList();
   } catch (e) {
-    showToast("Error updating Internet mode");
+    showToast("Could not confirm WAN settings were saved. Refreshing the current session state.");
+    try { await fetchWanState(); } catch (_) {}
   }
+}
+
+// These optional fields contain the backend's static local-storage diagnostic.
+// An error takes precedence; malformed or empty fields keep the healthy flow.
+function wanPreferenceStorageIssue(wan) {
+  if (!wan || typeof wan !== "object" || Array.isArray(wan)) return null;
+  for (const [field, kind] of [['preference_error', 'error'], ['preference_warning', 'warning']]) {
+    const message = wan[field];
+    if (typeof message === "string" && message.trim()) return {kind, message};
+  }
+  return null;
+}
+
+// Local trust-file health is independent from WAN preferences and peer trust.
+// Polling renders it as text; only an explicit action displays a toast.
+function wanTrustedStorageIssue(wan) {
+  if (!wan || typeof wan !== "object" || Array.isArray(wan)) return null;
+  for (const [field, kind] of [['trusted_storage_error', 'error'], ['trusted_storage_warning', 'warning']]) {
+    const message = wan[field];
+    if (typeof message === "string" && message.trim()) return {kind, message};
+  }
+  return null;
+}
+
+function wanTrustedStorageResponseIssue(response) {
+  if (!response || typeof response.headers?.get !== "function") return null;
+  return wanTrustedStorageIssue({
+    trusted_storage_error: response.headers.get('X-NearMitra-Trusted-Storage-Error'),
+    trusted_storage_warning: response.headers.get('X-NearMitra-Trusted-Storage-Warning')
+  });
 }
 
 async function setWanDiscoveryMode(mode) {
@@ -6239,19 +6467,21 @@ async function setWanDiscoveryMode(mode) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode: mode })
     });
-    if (res.ok) {
-      const data = await res.json();
-      appState.wanState = data;
+    if (!res.ok) throw new Error("WAN preference was not confirmed");
+    const data = await res.json();
+    if (!data || Array.isArray(data) || typeof data.discovery_mode !== "string") throw new Error("Invalid WAN preference response");
+    appState.wanState = data;
       const modeNames = {
         publicRadar: "Public Radar Active 🌐",
         privateGhost: "Ghost / Private Mode Active 👻",
         pinOnly: "PIN Code Only Active 🔢"
       };
-      showToast(modeNames[mode] || "Privacy mode updated");
+      const preferenceIssue = wanPreferenceStorageIssue(data);
+      showToast(preferenceIssue ? preferenceIssue.message : (Object.prototype.hasOwnProperty.call(modeNames, data.discovery_mode) ? modeNames[data.discovery_mode] : "Privacy mode updated"));
       renderMasterList();
-    }
   } catch (e) {
-    showToast("Error updating privacy mode");
+    showToast("Could not confirm WAN settings were saved. Refreshing the current session state.");
+    try { await fetchWanState(); } catch (_) {}
   }
 }
 
@@ -6343,14 +6573,15 @@ async function submitWanPinCode() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: code })
     });
+    const trustedStorageIssue = wanTrustedStorageResponseIssue(res);
 
     if (res.ok) {
       const dev = await res.json();
       if (statusMsg) {
-        statusMsg.innerText = `Paired successfully with ${dev.name}! 🎉`;
-        statusMsg.style.color = "var(--primary-emerald)";
+        statusMsg.innerText = trustedStorageIssue ? trustedStorageIssue.message : `Paired successfully with ${dev.name}! 🎉`;
+        statusMsg.style.color = trustedStorageIssue ? "var(--text-muted)" : "var(--primary-emerald)";
       }
-      showToast(`Paired with ${dev.name}! 🎉`);
+      showToast(trustedStorageIssue ? trustedStorageIssue.message : `Paired with ${dev.name}! 🎉`);
       setTimeout(() => {
         closeWanPinCodeModal();
         fetchWanState();
@@ -6359,9 +6590,10 @@ async function submitWanPinCode() {
     } else {
       const errData = await res.json();
       if (statusMsg) {
-        statusMsg.innerText = errData.error || "Failed to pair with remote device";
+        statusMsg.innerText = (errData.error || "Failed to pair with remote device") + (trustedStorageIssue ? ` ${trustedStorageIssue.message}` : "");
         statusMsg.style.color = "#EF4444";
       }
+      if (trustedStorageIssue) fetchWanState();
     }
   } catch (e) {
     if (statusMsg) {
@@ -6389,15 +6621,17 @@ async function sendDirectWanPairRequest(targetId, name, platform, avatar) {
         target_avatar: avatar
       })
     });
+    const trustedStorageIssue = wanTrustedStorageResponseIssue(res);
 
     if (res.ok) {
       const dev = await res.json();
-      showToast(`Connected & paired with ${dev.name || name}! 🎉`);
+      showToast(trustedStorageIssue ? trustedStorageIssue.message : `Connected & paired with ${dev.name || name}! 🎉`);
       fetchWanState();
       selectWanPeerForChat(dev.id || targetId, dev.name || name, dev.avatar_emoji || avatar, dev.platform || platform);
     } else {
       const errData = await res.json();
-      showToast(`Failed: ${errData.error || 'Connection declined'}`);
+      showToast(`Failed: ${errData.error || 'Connection declined'}` + (trustedStorageIssue ? ` ${trustedStorageIssue.message}` : ""));
+      if (trustedStorageIssue) fetchWanState();
     }
   } catch (e) {
     showToast("Connection failed or timed out");
@@ -6428,12 +6662,16 @@ async function respondIncomingPairRequest(accept) {
         accept: accept
       })
     });
+    const trustedStorageIssue = wanTrustedStorageResponseIssue(res);
     if (res.ok) {
-      showToast(accept ? `Accepted pairing with ${req.from_device_name}! 🎉` : `Declined request from ${req.from_device_name}`);
+      showToast(trustedStorageIssue ? trustedStorageIssue.message : (accept ? `Accepted pairing with ${req.from_device_name}! 🎉` : `Declined request from ${req.from_device_name}`));
       fetchWanState();
       if (accept) {
         selectWanPeerForChat(req.from_device_id, req.from_device_name, req.from_avatar_emoji, req.from_platform);
       }
+    } else if (trustedStorageIssue) {
+      showToast(trustedStorageIssue.message);
+      fetchWanState();
     }
   } catch (e) {
     showToast("Error responding to request");
@@ -6804,8 +7042,8 @@ function setupWanDataChannel(dc, peerId, peerName) {
         return;
       }
       if(msgType==='DELIVERYACK') {
-        const pending=wanDeliveryWaiters.get(data.id);
-        if(pending) {wanDeliveryWaiters.delete(data.id);pending(data.status==='delivered');}
+        const pending=wanDeliveryWaiters.get(dc)?.get(data.id);
+        if(pending) pending.resolve(data.status==='delivered');
         return;
       }
       // Handle ping
@@ -6818,7 +7056,7 @@ function setupWanDataChannel(dc, peerId, peerName) {
       if (msgType === 'CONTROL') {
         const payload = data.payload || {};
         if(payload.action==='reaction') {
-          const msg=appState.messages.find(m=>m.id===payload.messageId && NearMitraChat.canonical(m.peer_id,chatDeviceLinks)===NearMitraChat.canonical(peerId,chatDeviceLinks));
+          const msg=NearMitraChat.findUnique(appState.messages,payload.messageId,m=>m.peer_id===peerId && !m.is_ai && !m.isAi);
           if(msg) {
             const emoji=payload.reaction || '';
             const response=await fetch('/api/chat/react',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({incoming:true,peer_id:peerId,msg_id:msg.id,emoji})});
@@ -6873,7 +7111,11 @@ function setupWanDataChannel(dc, peerId, peerName) {
           is_wan: true,
           reactions: {}
         };
-        appState.messages.push(incomingFileMsg);
+        if(!NearMitraChat.upsert(appState.messages,incomingFileMsg)) {
+          currentWanReceivingFile=null;
+          dc.send(JSON.stringify({type:'delivery_ack',id:fileId,status:'failed'}));
+          showToast('File message ID is ambiguous in this conversation');return;
+        }
         savePersistedMessages();
         renderChatMessages();
         showToast(`📥 Receiving ${fileName} (${formatBytes(fileSize)}) from ${peerName || 'Phone'}…`);
@@ -6885,8 +7127,9 @@ function setupWanDataChannel(dc, peerId, peerName) {
         const file=currentWanReceivingFile;
         if (!file) return;
         currentWanReceivingFile=null;
-        const msg=appState.messages.find(m=>m.id===file.fileId);
+        const msg=NearMitraChat.findInContext(appState.messages,{id:file.fileId,peer_id:peerId,mine:false});
         try {
+          if(!msg) throw new Error('File message not found or ambiguous');
           if (file.bytesReceived!==file.fileSize) throw new Error('Incomplete file transfer');
           const form=new FormData();
           form.append('file',new Blob(file.chunks),file.fileName);
@@ -6924,14 +7167,20 @@ function setupWanDataChannel(dc, peerId, peerName) {
             is_wan: true,
             reactions: {}
           };
-          const previous=appState.messages.find(m=>m.id===incomingMsg.id);
-          if(previous) Object.assign(previous,incomingMsg); else appState.messages.push(incomingMsg);
+          if(!NearMitraChat.upsert(appState.messages.map(message=>({...message})),incomingMsg)) {
+            dc.send(JSON.stringify({type:'delivery_ack',id:msgId,status:'failed'}));
+            showToast('Message ID is ambiguous in this conversation');return;
+          }
+          let saved;
+          try {saved=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(incomingMsg)});} catch (_) {}
+          if(!saved?.ok || !NearMitraChat.upsert(appState.messages,incomingMsg)) {
+            dc.send(JSON.stringify({type:'delivery_ack',id:msgId,status:'failed'}));
+            showToast('Incoming message could not be saved. Existing messages have been kept.');return;
+          }
           savePersistedMessages();
           renderChatMessages();
           showToast(`💬 ${peerName || 'WAN Peer'}: ${text.slice(0, 30)}`);
-
-          const saved=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(incomingMsg)});
-          dc.send(JSON.stringify({type:'delivery_ack',id:msgId,status:saved.ok?'delivered':'failed'}));
+          dc.send(JSON.stringify({type:'delivery_ack',id:msgId,status:'delivered'}));
 
         }
       }
@@ -6988,22 +7237,28 @@ async function ensureWanChannel(peerId, peerName) {
  throw new Error('Connection timed out');
 }
 async function sendWanChatMessage(targetId,text,msgId,metadata={}) {
- const dc=await ensureWanChannel(targetId,'Peer');
- await sendConfirmedWan(dc,{id:msgId,type:'text',timestamp:Date.now(),payload:{text,replyToId:metadata.reply_to_id,replyToSender:metadata.reply_to_sender,replyToText:metadata.reply_to_text,isForwarded:metadata.is_forwarded===true}},msgId);
- const response=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-  ...metadata,id:msgId,peer_id:targetId,peer_ip:'wan://'+targetId,sender:'Windows Host',text,mine:true,at:new Date().toISOString(),status:'Sent',is_wan:true})});
- if (!response.ok) throw new Error('Could not persist sent message');
+ if(appState.chatStorageError)throw new Error(chatHistoryWarningMessage());
+ const message={...metadata,id:msgId,peer_id:targetId,peer_ip:'wan://'+targetId,sender:'Windows Host',text,mine:true,at:new Date().toISOString(),status:'Sending',is_wan:true};
+ const initial=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(message)});
+ if(!initial.ok)throw new Error('Chat history could not be saved. Nothing was sent.');
+ try {
+  const dc=await ensureWanChannel(targetId,'Peer');
+  await sendConfirmedWan(dc,{id:msgId,type:'text',timestamp:Date.now(),payload:{text,replyToId:metadata.reply_to_id,replyToSender:metadata.reply_to_sender,replyToText:metadata.reply_to_text,isForwarded:metadata.is_forwarded===true}},msgId);
+  const response=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...message,status:'Sent'})});
+  if(!response.ok)throw new Error('final history save failed');
+ } catch (_) {
+  const error=new Error('Delivery or local saving could not be confirmed. Check this conversation before sending again.');
+  error.deliveryUncertain=true;
+  throw error;
+ }
 }
 
 // -----------------------------------------------------------------------------
 // WAN WEBRTC FILE STREAMING SENDER & PROGRESS CONTROLLER
 // -----------------------------------------------------------------------------
 async function streamFileOverWanInternal(file, peerId, peerName, folder = false, metadata={}) {
+  if (!allowChatHistoryAction()) return;
   if (!file) return;
-
-  let channel;
-  try { channel=await ensureWanChannel(peerId,peerName); }
-  catch(error) {showToast(error.message);return;}
 
   const fileId = "f_" + Date.now();
   const chunkSize = 64 * 1024; // 64 KB chunk matching Flutter
@@ -7033,10 +7288,42 @@ async function streamFileOverWanInternal(file, peerId, peerName, folder = false,
     is_wan: true,
     reactions: {}
   };
+  // Cache once before a channel is acquired or any peer receives bytes. Reuse
+  // the saved path for the final status update instead of uploading twice.
+  try {
+    let saved;
+    if(metadata.file_path) {
+      saved=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fileMsg,at:new Date(fileMsg.at).toISOString()})});
+    } else {
+      const form=new FormData();form.append('file',file,file.name);
+      form.append('message',JSON.stringify({...fileMsg,attachment:undefined,at:new Date(fileMsg.at).toISOString()}));
+      saved=await fetch('/api/chat/cache-attachment',{method:'POST',body:form});
+    }
+    if(!saved.ok)throw new Error('initial history save failed');
+    const stored=await saved.json();
+    if(stored.file_path)fileMsg.file_path=stored.file_path;
+  } catch (_) {showToast('Attachment could not be saved. Nothing was sent.');return;}
   appState.messages.push(fileMsg);
   savePersistedMessages();
   renderChatMessages();
   showToast(`📤 Sending ${file.name} (${formatBytes(file.size)})…`);
+
+  const updateFileState=(status,progress={})=>{
+    const current=NearMitraChat.findInContext(appState.messages,fileMsg);
+    if(!current)return false;
+    if(status)fileMsg.status=current.status=status;
+    fileMsg.attachment={...fileMsg.attachment,...progress,...(status?{status}:{})};
+    current.attachment={...current.attachment,...progress,...(status?{status}:{})};
+    return true;
+  };
+  const uncertain=()=>{
+    updateFileState('Delivery uncertain');
+    savePersistedMessages();renderChatMessages();
+    showToast('Delivery or local saving could not be confirmed. Check this conversation before sending again.');
+  };
+  let channel;
+  try {channel=await ensureWanChannel(peerId,peerName);}
+  catch (_) {uncertain();return;}
 
   // 2. Send File Meta
   try {
@@ -7056,10 +7343,7 @@ async function streamFileOverWanInternal(file, peerId, peerName, folder = false,
       }
     }));
   } catch (err) {
-    fileMsg.attachment.status = "Failed";
-    fileMsg.status = "Failed";
-    renderChatMessages();
-    showToast("Failed to send file meta");
+    uncertain();
     return;
   }
 
@@ -7067,33 +7351,28 @@ async function streamFileOverWanInternal(file, peerId, peerName, folder = false,
   let offset = 0;
   while (offset < file.size) {
     if (!channel || channel.readyState !== "open") {
-      fileMsg.attachment.status = "Failed";
-      fileMsg.status = "Failed";
-      renderChatMessages();
-      showToast("WebRTC disconnected during file transfer");
+      uncertain();
       return;
     }
 
     while (channel.bufferedAmount > 1024 * 1024) {
-      if(channel.readyState!=='open') throw new Error('Connection lost during file transfer');
+      if(channel.readyState!=='open') {uncertain();return;}
       await new Promise(r => setTimeout(r, 10));
     }
 
-    const chunkBlob = file.slice(offset, offset + chunkSize);
-    const buffer = await chunkBlob.arrayBuffer();
+    let buffer;
+    try {buffer=await file.slice(offset, offset + chunkSize).arrayBuffer();}
+    catch (_) {uncertain();return;}
     try {
       channel.send(buffer);
     } catch (err) {
-      fileMsg.attachment.status = "Failed";
-      fileMsg.status = "Failed";
-      renderChatMessages();
+      uncertain();
       return;
     }
 
     offset += buffer.byteLength;
     const progress = Math.min(100, Math.round((offset / file.size) * 100));
-    fileMsg.attachment.progress = progress;
-    fileMsg.attachment.bytesTransferred = offset;
+    updateFileState(null,{progress,bytesTransferred:offset});
     updateFileProgressInUI(fileId, progress);
 
     if (offset % (chunkSize * 4) === 0) {
@@ -7104,27 +7383,16 @@ async function streamFileOverWanInternal(file, peerId, peerName, folder = false,
   try {
     await sendConfirmedWan(channel,{id:'end_'+fileId,type:'fileEnd',timestamp:Date.now(),payload:{transferId:fileId}},fileId);
   } catch(error) {
-    fileMsg.status='Failed';fileMsg.attachment.status='Failed';savePersistedMessages();renderChatMessages();showToast(error.message);return;
+    uncertain();return;
   }
 
-  fileMsg.attachment.status = "Sent";
-  fileMsg.attachment.progress = 100;
-  fileMsg.status = "Sent";
-  savePersistedMessages();
-  renderChatMessages();
-  showToast(`✅ Sent ${file.name} successfully!`);
-
-  let saved;
-  if(metadata.file_path) {
-    saved=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fileMsg,at:new Date(fileMsg.at).toISOString()})});
-  } else {
-    const form=new FormData();form.append('file',file,file.name);
-    form.append('message',JSON.stringify({...fileMsg,attachment:undefined,at:new Date(fileMsg.at).toISOString()}));
-    saved=await fetch('/api/chat/cache-attachment',{method:'POST',body:form});
-  }
-  if(!saved.ok) throw new Error('Sent, but attachment could not be saved for forwarding');
-  Object.assign(fileMsg,NearMitraChat.normalize(await saved.json()));
+  try {
+    const saved=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fileMsg,status:'Sent',attachment:{...fileMsg.attachment,status:'Sent',progress:100},at:new Date(fileMsg.at).toISOString()})});
+    if(!saved.ok)throw new Error('final history save failed');
+  } catch (_) {uncertain();return;}
+  if(!updateFileState('Sent',{progress:100})) {uncertain();return;}
   savePersistedMessages();renderChatMessages();
+  showToast(`✅ Sent ${file.name} successfully!`);
   return fileMsg;
 }
 
@@ -7150,10 +7418,11 @@ function getFileType(fileName) {
 }
 
 function updateFileProgressInUI(fileId, progress) {
+  const msg=NearMitraChat.findUnique(appState.messages,fileId);
+  if(!msg) return;
   const metaEl = document.getElementById(`att_meta_${fileId}`);
   const progEl = document.getElementById(`att_prog_${fileId}`);
   if (metaEl) {
-    const msg = appState.messages.find(m => m.id === fileId);
     const sizeStr = (msg && msg.attachment && msg.attachment.size) || '';
     const isMine = msg ? msg.mine : true;
     metaEl.innerText = `${sizeStr} • ${isMine ? 'Sending' : 'Downloading'} (${progress}%)`;
@@ -7164,7 +7433,8 @@ function updateFileProgressInUI(fileId, progress) {
 }
 
 function handleAttachmentClick(msgId) {
-  const stored=appState.messages.find(m=>m.id===msgId);
+  const stored=NearMitraChat.findUnique(appState.messages,msgId);
+  if(!stored && appState.messages.some(m=>m.id===msgId)) {showToast('Message ID is ambiguous; attachment was not opened');return;}
   if(stored && stored.file_path) {openFile(stored.file_path);return;}
   const received = wanReceivedBlobs.get(msgId);
   if (received) {
@@ -7224,6 +7494,7 @@ async function handleChatDrop(e) {
 }
 
 async function uploadDroppedFileToPeer(file, targetIP, peerID = '') {
+  if (!allowChatHistoryAction()) return;
   if (!targetIP) {
     showToast('Selected device is offline. Reconnect before sending files.');
     return;
@@ -7252,7 +7523,7 @@ function resolveChatRoute(peer) {
 }
 let chatOutboxBusy = false;
 async function flushChatOutbox() {
- if (chatOutboxBusy) return;
+ if (chatOutboxBusy || appState.chatStorageError) return;
  chatOutboxBusy=true;
  try {
   for (const msg of appState.messages.filter(m => m.mine && m.status==='Queued' && !m.attachment)) {
@@ -7264,33 +7535,48 @@ async function flushChatOutbox() {
     let delivered=false;
     if (route.nearby) {
      const response=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,peer_ip:route.nearby.ip,is_wan:false})});
+     if(response.status===500) {
+      const error=new Error('Delivery or local saving could not be confirmed. Check this conversation before sending again.');
+      error.deliveryUncertain=true;throw error;
+     }
      delivered=response.ok;
     }
     if (!delivered && route.internet && appState.wanState.internet_mode_enabled) {
      await sendWanChatMessage(route.internet.id,msg.text,msg.id,msg);
      delivered=true;
     }
-    msg.status=delivered?'Sent':'Queued';
-   } catch(error) { msg.status='Queued'; console.warn('Chat delivery deferred',error); }
+   const current=NearMitraChat.findInContext(appState.messages,msg);
+   if(current)current.status=delivered?'Sent':'Queued';
+   } catch(error) {
+    const current=NearMitraChat.findInContext(appState.messages,msg);
+    if(current)current.status=error.deliveryUncertain?'Delivery uncertain':'Queued';
+    if(error.deliveryUncertain)showToast('Delivery or local saving could not be confirmed. Check this conversation before sending again.');
+    else console.warn('Chat delivery deferred',error);
+   }
    savePersistedMessages(); renderChatMessages();
   }
  } finally { chatOutboxBusy=false; }
 }
 setInterval(flushChatOutbox,3000);
 
-const wanDeliveryWaiters=new Map();
+// A delivery acknowledgement belongs to the exact WebRTC channel. A matching
+// message ID arriving through another peer/channel cannot consume its waiter.
+const wanDeliveryWaiters=new WeakMap();
 async function sendConfirmedWan(channel,message,id) {
  const start=Date.now();
  while(!channel.handshakeReceived && Date.now()-start<2000) {await new Promise(resolve=>setTimeout(resolve,25));}
- let timer;
+ let timer,pending;
+ let waiters=wanDeliveryWaiters.get(channel);
+ if(!waiters) {waiters=new Map();wanDeliveryWaiters.set(channel,waiters);}
+ if(waiters.has(id)) throw new Error('A delivery confirmation for this message is already pending');
  const confirmation=channel.deliveryAck ? new Promise((resolve,reject)=>{
-  wanDeliveryWaiters.set(id,resolve);
+  pending={resolve};waiters.set(id,pending);
   timer=setTimeout(()=>reject(new Error('Receiver did not confirm delivery')),60000);
  }) : Promise.resolve(true);
  try {
   channel.send(JSON.stringify(message));
   if(!await confirmation) throw new Error('Receiver could not save the transfer');
- } finally {clearTimeout(timer);wanDeliveryWaiters.delete(id);}
+ } finally {clearTimeout(timer);if(pending && waiters.get(id)===pending)waiters.delete(id);}
 }
 
 let wanFileSendQueue=Promise.resolve();
@@ -7389,6 +7675,7 @@ const desktopCall=new NearMitraCall({
  }
 });
 async function startCallWithPeer(ip,name,isVideo=false,mode='duplex') {
+ if(incomingMediaController?.busy){showToast('Stop approved incoming media before starting a call');return;}
  if(wirelessAudio?.session){showToast('Stop wireless audio before starting a call');return;}
  const peer=(appState.peers || []).find(p=>p.ip===ip || p.id===ip);
  const nearby=NearMitraCall.resolvePeer(peer || {id:ip,ip,name},appState.peers || [],appState.lanDevices || []);
@@ -7404,6 +7691,7 @@ function showIncomingCallOverlay(name,ip,isVideo) {
 }
 function hideIncomingCallOverlay(){incomingCallData=null;callDisplay('incomingCallOverlay','none');}
 async function answerIncomingCall(){
+ if(incomingMediaController?.busy){await declineIncomingCall();showToast('Stop approved incoming media before answering a call');return;}
  const incoming=incomingCallData;if(!incoming)return;hideIncomingCallOverlay();
  try{
   switchTab('voice',true);setCallMode(incoming.isVideo?'video':'audio');
@@ -7462,7 +7750,7 @@ const wirelessAudioCapture = typeof NearMitraWirelessAudio === 'undefined' ? nul
 });
 const wirelessAudio = typeof NearMitraWirelessAudio === 'undefined' ? null : new NearMitraWirelessAudio({
  newID:()=>crypto.randomUUID(), createPeerConnection:c=>new RTCPeerConnection(c), createStream:tracks=>new MediaStream(tracks),
- isOccupied:()=>!!(desktopCall.session || remotePeerConnection || hostPeerConnection || localHostCameraStream),
+ isOccupied:()=>!!(desktopCall.session || remotePeerConnection || hostPeerConnection || localHostCameraStream || incomingMediaController?.busy),
  capture:source=>wirelessAudioCapture.capture({audio:true,video:false},source,callElement('pcMicrophoneDevice')?.value || ''),
  release:stream=>wirelessAudioCapture.release(stream),
  send:(ip,header)=>callRequest('/api/cctv/signal',{target_ip:ip,...header}),
@@ -7519,7 +7807,7 @@ function chatCanAct(message) {
 function chatMessageAction(event,action) {
  event.stopPropagation();
  const id=event.currentTarget.closest('[data-chat-id]').dataset.chatId;
- const message=appState.messages.find(m=>m.id===id);
+ const message=NearMitraChat.findUnique(appState.messages,id);
  if(!message || !chatCanAct(message)) return;
  if(action==='reply') {
   chatReply={...message};updateChatReplyPreview();document.getElementById('chatInput')?.focus();
@@ -7569,7 +7857,9 @@ function chatForwardTargets() {
 function openChatForward(ids=[...chatSelection]) {
  if(chatForwardBusy || !ids.length) return;
  document.getElementById('chatForwardDialog')?.remove();
- const messages=appState.messages.filter(m=>ids.includes(m.id) && chatCanAct(m)).sort((a,b)=>new Date(a.at)-new Date(b.at));
+ const messages=[...new Set(ids)].map(id=>NearMitraChat.findUnique(appState.messages,id));
+ if(messages.some(m=>!m || !chatCanAct(m))) {showToast('Message not found or ambiguous; forwarding was not started');return;}
+ messages.sort((a,b)=>new Date(a.at)-new Date(b.at));
  if(!messages.length) return;
  const targets=chatForwardTargets(),dialog=document.createElement('dialog');dialog.id='chatForwardDialog';dialog.className='chat-forward-dialog';
  dialog.innerHTML=`<div class="chat-forward-heading"><h3>Forward ${messages.length===1?'message':messages.length+' messages'}</h3><button data-close aria-label="Close">✕</button></div><p>Choose a connected device</p><input type="search" placeholder="Search devices" aria-label="Search recipients"><div class="chat-forward-targets">${targets.length?targets.map((p,i)=>`<button data-target="${i}"><strong>${escapeHTML(p.name || 'Device')}</strong><span>${resolveChatRoute(p).mode==='nearby'?'Nearby (route unverified)':'Internet / WAN'}</span></button>`).join(''):'<p>No connected devices available.</p>'}</div><p class="chat-forward-status" role="status"></p>`;
@@ -7598,6 +7888,7 @@ function openChatForward(ids=[...chatSelection]) {
  dialog.showModal();
 }
 async function forwardChatMessage(message,target) {
+ if(appState.chatStorageError)throw new Error(chatHistoryWarningMessage());
  const route=resolveChatRoute(target);
  if(route.mode==='offline') throw new Error('Recipient is offline');
  if(route.mode==='nearby') {
@@ -7672,11 +7963,11 @@ async function toggleSelectedAISharing() {
  nearbyAIShareLoading=true;renderNearbyAISharing();
  try {
   if(allow && !state.sharing_enabled) {
-   const response=await fetch('/api/ai/share-toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:true})});
-   if(!response.ok)throw new Error(await response.text());
+   const response=await requestSettingsSave('/api/ai/share-toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:true})});
+   if(!response)return;
   }
-  const response=await fetch('/api/ai/peer-permission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({peer_id:key,allow})});
-  if(!response.ok)throw new Error(await response.text());
+  const response=await requestSettingsSave('/api/ai/peer-permission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({peer_id:key,allow})});
+  if(!response)return;
   if(key===nearbyAIKey()) {nearbyAISharing=null;await loadSelectedAISharing();}
  } catch(error){showToast('AI sharing: '+error.message);}
  finally {if(key===nearbyAIKey()){nearbyAIShareLoading=false;renderNearbyAISharing();}}

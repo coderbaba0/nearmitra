@@ -1,3 +1,5 @@
+const localAPI = require('./local-api.cjs').createLocalClient();
+const fetch = localAPI.fetch;
 // Opt-in current desktop + real stdio MCP + installed Edge test. No packages,
 // hardware, model downloads, camera, tare, or control requests are involved.
 const assert = require('node:assert/strict');
@@ -59,7 +61,7 @@ async function until(fn) { for (let i = 0; i < 140; i++) { if (await fn()) retur
     ws.onmessage = e => { const p = JSON.parse(e.data), item = pending.get(p.id); if (item) { clearTimeout(item.timer); pending.delete(p.id); p.error ? item.reject(Error(JSON.stringify(p.error))) : item.resolve(p.result); } };
     function send(method, params = {}) { return new Promise((resolve, reject) => { const n = ++id, timer = setTimeout(() => reject(Error('CDP timeout')), 15000); pending.set(n, { resolve, reject, timer }); ws.send(JSON.stringify({ id: n, method, params })); }); }
     async function evaluate(expression) { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw Error(JSON.stringify(r.exceptionDetails)); return r.result.value; }
-    await send('Page.enable'); await send('Page.navigate', { url: base });
+    await send('Page.enable'); await send('Page.navigate', { url: await localAPI.browserURL() });
     await until(() => evaluate("typeof loadResourceWorkspace === 'function'"));
     await evaluate("Array.from(document.querySelectorAll('button')).find(b => b.getAttribute('onclick') === \"switchTab('iot')\").click()");
     await until(() => evaluate("!document.getElementById('resourceWorkspaceScaleRead').disabled"));

@@ -1,3 +1,5 @@
+const localAPI = require('./local-api.cjs').createLocalClient();
+const fetch = localAPI.fetch;
 // Milestone 12 built desktop/stdio MCP test. All hardware observations below
 // are local fixtures; screenshots never establish physical recognition/weight.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http');
@@ -31,7 +33,7 @@ async function json(url,options){const r=await fetch(url,options);if(!r.ok)throw
   async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
   async function screenshot(name,anchor){await evaluate(`document.getElementById(${JSON.stringify(anchor)}).scrollIntoView({block:'start'})`);await pause(80);const theme=name.includes('-dark')?'dark':name.includes('-light')?'light':null;if(theme){const r=await fetch(base+'/api/set-theme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({theme})});assert.equal(r.ok,true);await evaluate(`localStorage.setItem('nearmitra_theme',${JSON.stringify(theme)});applyAppTheme(${JSON.stringify(theme)})`);}const png=await send('Page.captureScreenshot',{format:'png'});if(theme)assert.equal(await evaluate(`document.body.classList.contains(${JSON.stringify(theme+'-theme')})`),true);const file=path.join(out,name+'.png');fs.writeFileSync(file,Buffer.from(png.data,'base64'));screenshots.push(file);}
   async function importFile(file){const d=await send('DOM.getDocument');const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector:'#batchReplayImport'});await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:[file]});}
-  await send('Page.enable');await send('Network.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:base});
+  await send('Page.enable');await send('Network.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:await localAPI.browserURL()});
   await until(()=>evaluate("document.getElementById('batchReplayScenario')?.options.length===7"));
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.getAttribute('onclick')===\"switchTab('iot')\").click()");
   await configure('');await evaluate('loadResourceWorkspace()');

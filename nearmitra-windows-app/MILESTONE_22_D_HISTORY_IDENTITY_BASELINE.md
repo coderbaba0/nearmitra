@@ -1,0 +1,11 @@
+# M22d — History identity/collision baseline
+
+2026-12-06. **PASS test-only characterization**, R20 remains open. Owned code: new `internal/chat/history_identity_baseline_test.go`. All data is synthetic and temporary; no real history, production change, schema migration, database or identity inference.
+
+Current persistence is an unversioned []models.ChatMessage JSON array (history.go41/54, models.go118), with no immutable authenticated issuer/conversation key. Six tests/18subcases establish unchanged handwritten bytes on load/read/reload, known optional fields/max-int64 size/attachment metadata, legitimate same-ID status updates preserving independent reactions, cross-peer/direction/AI/WAN overwrite LIMITATIONS, alias/route/transport changes and reaction ambiguity. These are legacy baseline facts, replaceable by a reviewed scoped migration, not security guarantees.
+
+Write migration must cover all actual consumers: AddMessage63 replaces by ID alone and carries reactions; SetReaction97/SetLocalReaction182 are ID-only; SetPeerReaction164 additionally matches supplied peer/IP aliases. GetMessagesForPeer112/ClearChat126 retain historical route/name lookup. launcher.go315/server.go2162 expand mutable discovery aliases. Native window reactions/copy258/507/521 and browser app.js1086/6915/6954/7183/7194/7551 have ID-only paths. Forward/attachment status refresh deliberately reuses IDs (chat_forward.go66/87/166/178, server.go582). LAN/WAN retry can change IsWan for the same item; neither transport flags nor claimed route aliases establish an issuer. Fixing AddMessage alone would leave other reads/updates ambiguous.
+
+Focused `go test -json -count=1 -run '^TestHistoryIdentityBaseline' ./internal/chat`: **PASS0.701s**. Shared D/E full Go **PASS exit0/55.343s**, JS **327 PASS/2.485s**, affected chat/resource/AI/transfer vet PASS. Exact schemas/dependencies/preservation/diff unchanged; latest Flutter136 PASS21.586s at M21r retained. Full native vet FAIL6/race BLOCKEDCGO0 and app/hardware/deployed NOT RUN remain.
+
+Scope every insert/update/read/reaction caller and test migration on copies before any durable interpretation change. Do not infer recovered provenance for overwritten history. Rollback D's new test/report entries only; no data rollback is needed. M22e separately contains ambiguous forwarding reads without changing writes.

@@ -6,11 +6,42 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 
 	"nearmitra-windows-app/internal/models"
 )
+
+func TestWindowsMetadataAdapterReadsConfigOnceAfterAudio(t *testing.T) {
+	for _, configError := range []bool{false, true} {
+		calls := []string{}
+		ctx, cancel := context.WithCancel(context.Background())
+		view := Discover(ctx, func(got context.Context) AudioObservation {
+			if got != ctx {
+				t.Fatal("compatibility adapter changed the audio context")
+			}
+			calls = append(calls, "audio")
+			return AudioObservation{Status: "no_active_endpoints", Endpoints: []AudioEndpoint{}}
+		}, func() (models.AIConfig, error) {
+			calls = append(calls, "config")
+			if configError {
+				return models.AIConfig{}, errors.New("PRIVATE-CONFIG-DIAGNOSTIC")
+			}
+			return models.AIConfig{}, nil // Disabled: no runtime request is needed.
+		})
+		cancel()
+		if !reflect.DeepEqual(calls, []string{"audio", "config"}) || view.Audio.Status != "no_active_endpoints" || view.Audio.Endpoints == nil {
+			t.Fatal("adapter changed enumeration/config count or sequence", calls, view)
+		}
+		if configError && (view.Ollama.Status != "unknown" || view.Ollama.Reason != "Saved My AI configuration could not be read.") {
+			t.Fatal("configuration failure changed status or leaked raw diagnostics", view.Ollama)
+		}
+		if !configError && view.Ollama.Status != "unavailable" {
+			t.Fatal("disabled configuration changed behavior", view.Ollama)
+		}
+	}
+}
 
 func TestWindowsViewKeepsAudioWhenOllamaUnavailable(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")

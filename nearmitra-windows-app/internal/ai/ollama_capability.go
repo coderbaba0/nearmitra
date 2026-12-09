@@ -13,9 +13,10 @@ import (
 	"time"
 
 	"nearmitra-windows-app/internal/models"
+	"nearmitra-windows-app/internal/resource"
 )
 
-const LocalOllamaInferenceID = "windows.ollama.inference"
+const LocalOllamaInferenceID = resource.LocalOllamaInferenceID
 const localOllamaProbeTimeout = 3 * time.Second
 
 // Winsock errors are distinct from Go's synthetic POSIX errno values on Windows.
@@ -27,18 +28,7 @@ const (
 
 // LocalOllamaObservation reports metadata availability only. It neither loads a
 // model nor proves inference success, execution device, or permission to share.
-type LocalOllamaObservation struct {
-	OperationID     string    `json:"operation_id"`
-	Owner           string    `json:"owner"`
-	Provider        string    `json:"provider"`
-	Model           string    `json:"model"`
-	ObservedAt      time.Time `json:"observed_at"`
-	Status          string    `json:"status"`
-	Reason          string    `json:"reason"`
-	LocalEndpoint   bool      `json:"local_endpoint"`
-	RuntimeAnswered bool      `json:"runtime_answered"`
-	ModelFound      bool      `json:"model_found"`
-}
+type LocalOllamaObservation = resource.LocalOllamaObservation
 
 // DiscoverLocalOllama checks one immutable config snapshot, only when requested.
 // A dedicated metadata client leaves generation's client and behavior unchanged.

@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/peer.dart';
@@ -26,9 +24,9 @@ class StreamingService extends ChangeNotifier {
   bool get allowScreen => _allowScreen;
   Set<String> get trustedDevices => Set.unmodifiable(_trustedDevices);
 
-  HttpServer? _rangeHttpServer;
-  final int _rangeServerPort = 43890;
-  int get rangeServerPort => _rangeServerPort;
+  /// Historical port metadata only; legacy HTTP file preview is disabled.
+  /// No listener is started on this port.
+  int get rangeServerPort => 43890;
 
   Function(Peer peer, String streamType, Function(bool allow, bool alwaysTrust) response)?
       onIncomingStreamRequest;
@@ -42,8 +40,6 @@ class StreamingService extends ChangeNotifier {
       final list = prefs.getStringList(_kTrustedDevices) ?? [];
       _trustedDevices.addAll(list);
     } catch (_) {}
-
-    await _startRangeServer();
   }
 
   Future<void> setPermission({
@@ -89,81 +85,13 @@ class StreamingService extends ChangeNotifier {
     return _trustedDevices.contains(peerId);
   }
 
-  // --- HTTP Range Streaming Server for Instant File Preview ---
-  Future<void> _startRangeServer() async {
-    try {
-      await _rangeHttpServer?.close(force: true);
-      _rangeHttpServer = null;
-      _rangeHttpServer = await HttpServer.bind(
-        InternetAddress.anyIPv4,
-        _rangeServerPort,
-        shared: true,
-      );
-      _rangeHttpServer!.listen(_handleRangeRequest);
-      debugPrint('HTTP Range Stream Server running on port $_rangeServerPort');
-    } catch (e) {
-      debugPrint('Error starting Range Stream Server: $e');
-    }
-  }
-
-  Future<void> _handleRangeRequest(HttpRequest request) async {
-    final filePath = request.uri.queryParameters['path'];
-    if (filePath == null) {
-      request.response.statusCode = HttpStatus.badRequest;
-      await request.response.close();
-      return;
-    }
-
-    final file = File(filePath);
-    if (!await file.exists()) {
-      request.response.statusCode = HttpStatus.notFound;
-      await request.response.close();
-      return;
-    }
-
-    final fileSize = await file.length();
-    final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
-
-    request.response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
-
-    if (rangeHeader == null) {
-      request.response.statusCode = HttpStatus.ok;
-      request.response.contentLength = fileSize;
-      await file.openRead().pipe(request.response);
-      return;
-    }
-
-    final match = RegExp(r'bytes=(\d+)-(\d*)').firstMatch(rangeHeader);
-    if (match == null) {
-      request.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
-      await request.response.close();
-      return;
-    }
-
-    final start = int.parse(match.group(1)!);
-    final endStr = match.group(2);
-    final end = (endStr != null && endStr.isNotEmpty) ? int.parse(endStr) : fileSize - 1;
-
-    if (start >= fileSize || end >= fileSize || start > end) {
-      request.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
-      await request.response.close();
-      return;
-    }
-
-    final length = end - start + 1;
-    request.response.statusCode = HttpStatus.partialContent;
-    request.response.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$fileSize');
-    request.response.contentLength = length;
-
-    final stream = file.openRead(start, end + 1);
-    await stream.pipe(request.response);
-  }
-
+  /// Legacy arbitrary-path HTTP preview is unsupported. This helper must not
+  /// return a URL that implies a file was shared or an endpoint is available.
   String getFileStreamUrl(String localIp, String absoluteFilePath) {
-    return 'http://$localIp:$_rangeServerPort/stream?path=${Uri.encodeComponent(absoluteFilePath)}';
+    throw UnsupportedError(
+        'Legacy HTTP range preview is disabled. Use Nearby file transfer.');
   }
 
-  void disposeServer() {
-    _rangeHttpServer?.close(force: true);
-  }
+  /// Compatibility no-op: there is no legacy preview server to dispose.
+  void disposeServer() {}
 }

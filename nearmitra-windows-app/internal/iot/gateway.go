@@ -10,8 +10,6 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -31,35 +29,51 @@ var gatewayState = struct {
 	Config        GatewayConfig
 	Path          string
 	ScaleRevision uint64
+	Storage       StorageObservation
+	Repository    gatewayConfigRepository
+	Used          bool
 }{}
 var hardwareHTTP = &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 var relayOperations sync.Mutex
 
 func LoadGatewayConfig(path string) error {
+	return loadGatewayConfigWithRepository(path, fileGatewayConfigRepository{})
+}
+
+func loadGatewayConfigWithRepository(path string, repository gatewayConfigRepository) error {
 	gatewayState.Lock()
 	defer gatewayState.Unlock()
+	return loadGatewayConfigLocked(path, repository)
+}
+
+func loadGatewayConfigLocked(path string, candidate gatewayConfigRepository) error {
+	repository := gatewayRepositoryLocked(candidate)
+	if guarded, ok := repository.(*guardedGatewayRepository); ok && (guarded.loaded || path != guarded.path) {
+		// A rejected late/mismatched load cannot damage an active file owner.
+		return errGatewayStorage
+	}
+	gatewayState.Used = true
 	gatewayState.Path = path
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil
+	cfg, found, err := repository.Load(path)
+	if err == nil && found {
+		err = validateGateway(cfg)
 	}
-	if err != nil {
-		return err
-	}
-	var cfg GatewayConfig
-	if err = json.Unmarshal(data, &cfg); err != nil {
-		return err
-	}
-	if err = validateGateway(cfg); err != nil {
+	gatewayState.Storage = observeStorage("gateway", "load", found, err)
+	if err != nil || !found {
 		return err
 	}
 	setGatewayConfigLocked(cfg)
 	return nil
 }
 func GetGatewayConfig() GatewayConfig {
+	cfg, _ := GetGatewayConfigWithStorageObservation()
+	return cfg
+}
+
+func GetGatewayConfigWithStorageObservation() (GatewayConfig, StorageObservation) {
 	gatewayState.RLock()
 	defer gatewayState.RUnlock()
-	return gatewayState.Config
+	return gatewayState.Config, storageNotice("gateway", gatewayState.Storage)
 }
 func validateGateway(cfg GatewayConfig) error {
 	endpoints := append(cfg.Relays[:], cfg.SensorURL, cfg.NFCURL, cfg.ScaleURL)
@@ -75,27 +89,49 @@ func validateGateway(cfg GatewayConfig) error {
 	return nil
 }
 func SaveGatewayConfig(cfg GatewayConfig) error {
+	return saveGatewayConfigWithRepository(cfg, fileGatewayConfigRepository{})
+}
+
+func saveGatewayConfigWithRepository(cfg GatewayConfig, repository gatewayConfigRepository) error {
+	_, err := saveGatewayConfigWithObservation(cfg, repository)
+	return err
+}
+
+// Capture file health under the operation's existing lock. Invalid input does
+// not acquire it just to produce an optional diagnostic.
+func SaveGatewayConfigWithStorageObservation(cfg GatewayConfig) (StorageObservation, error) {
+	return saveGatewayConfigWithObservation(cfg, nil)
+}
+
+func saveGatewayConfigWithObservation(cfg GatewayConfig, repository gatewayConfigRepository) (StorageObservation, error) {
 	if err := validateGateway(cfg); err != nil {
-		return err
+		return StorageObservation{}, err
 	}
 	gatewayState.Lock()
 	defer gatewayState.Unlock()
+	gatewayState.Used = true
+	repository = gatewayRepositoryLocked(repository)
 	if gatewayState.Path == "" {
-		return fmt.Errorf("hardware configuration storage is unavailable")
+		err := fmt.Errorf("hardware configuration storage is unavailable")
+		if guarded, ok := repository.(*guardedGatewayRepository); ok {
+			err = guarded.Save("", cfg)
+		}
+		gatewayState.Storage = observeStorage("gateway", "save", false, err)
+		return gatewayState.Storage, err
 	}
-	if err := os.MkdirAll(filepath.Dir(gatewayState.Path), 0700); err != nil {
-		return err
+	err := repository.Save(gatewayState.Path, cfg)
+	gatewayState.Storage = observeStorage("gateway", "save", false, err)
+	if _, guarded := repository.(*guardedGatewayRepository); guarded && err == errGatewayCommittedWarning {
+		gatewayState.Storage.Outcome = "warning"
+		gatewayState.Storage = storageNotice("gateway", gatewayState.Storage)
+		setGatewayConfigLocked(cfg)
+		return gatewayState.Storage, nil
 	}
-	data, _ := json.MarshalIndent(cfg, "", "  ")
-	tmp := gatewayState.Path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, gatewayState.Path); err != nil {
-		return err
+	if err != nil {
+		return gatewayState.Storage, err
 	}
 	setGatewayConfigLocked(cfg)
-	return nil
+	return gatewayState.Storage, nil
 }
 
 func setGatewayConfigLocked(cfg GatewayConfig) {

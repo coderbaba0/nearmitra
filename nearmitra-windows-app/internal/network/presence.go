@@ -74,9 +74,10 @@ func probeNearbyPeer(peer models.Peer) (models.WireHeader, error) {
 	return h, err
 }
 
-// ConfirmTransferPeer checks the selected app identity before sending chat or
-// file bytes. This uses the existing hello protocol, not a new authentication
-// scheme. A bare listening port or stale discovery entry is insufficient.
+// ConfirmTransferPeer checks the selected app's claims at the actual fixed
+// chat/file destination before sending bytes. This uses the existing hello
+// protocol, not cryptographic authentication. General presence probes may still
+// use advertised ports; they do not establish the payload route used here.
 func (ds *DiscoveryService) ConfirmTransferPeer(id, ip string) error {
 	return ds.confirmTransferPeer(id, ip, probeNearbyPeer)
 }
@@ -92,7 +93,9 @@ func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models
 	if selected == nil {
 		return fmt.Errorf("selected Nearby identity has no current route")
 	}
-	h, err := probe(*selected)
+	probeTarget := *selected
+	probeTarget.Port = models.TransferPort
+	h, err := probe(probeTarget)
 	if err != nil {
 		return err
 	}
@@ -101,7 +104,7 @@ func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models
 	}
 	ds.mu.Lock()
 	current := ds.peers[selected.ID]
-	unchanged := current != nil && current.IP == ip && current.DiscoverySession == selected.DiscoverySession && current.IsOnline
+	unchanged := samePeerSelection(current, selected) && current.IsOnline
 	if unchanged {
 		current.NearbyState = "reachable"
 		current.ReachabilityCheckedAt = time.Now()
@@ -112,6 +115,17 @@ func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models
 		return fmt.Errorf("Nearby route changed during confirmation; retry")
 	}
 	return nil
+}
+
+// samePeerSelection runs with ds.mu held. Compare the complete selected claim
+// and route snapshot so a delayed result cannot overwrite newer metadata. This
+// is continuity over unverified claims, never authenticated device identity.
+// Online state is checked by the operation; presence probes may recover an
+// offline peer when the rest of its selection still matches.
+func samePeerSelection(current, selected *models.Peer) bool {
+	return current != nil && selected != nil && current.ID == selected.ID &&
+		current.InternetDeviceID == selected.InternetDeviceID && current.IP == selected.IP &&
+		current.Port == selected.Port && current.DiscoverySession == selected.DiscoverySession
 }
 
 func (ds *DiscoveryService) registerPeerHello(h models.WireHeader, ip string) {
@@ -140,15 +154,17 @@ func (ds *DiscoveryService) refreshPeerPresence(now time.Time, probe func(models
 					// A delayed result must not restore a route replaced while probing.
 					ds.mu.Lock()
 					p := ds.peers[peer.ID]
-					if p != nil && p.IP == peer.IP && p.DiscoverySession == peer.DiscoverySession && helloID(h) == peer.ID {
-						ds.markPeerObserved(p, peer.IP)
+					if samePeerSelection(p, peer) && helloID(h) == peer.ID {
+						reportedAlias := p.InternetDeviceID
+						if h.InternetDeviceID != "" {
+							reportedAlias = h.InternetDeviceID
+						}
+						ds.markPeerSelectionObserved(p, peer.IP, p.Port, reportedAlias)
 						p.LastSeen = time.Now()
 						p.IsOnline = true
 						p.NearbyState = "reachable"
 						p.ReachabilityCheckedAt = p.LastSeen
-						if h.InternetDeviceID != "" {
-							p.InternetDeviceID = h.InternetDeviceID
-						}
+						p.InternetDeviceID = reportedAlias
 						p.SupportsDeliveryAck = h.SupportsDeliveryAck
 					}
 					ds.mu.Unlock()

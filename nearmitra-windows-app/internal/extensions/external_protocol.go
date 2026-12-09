@@ -3,7 +3,6 @@ package extensions
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
@@ -17,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"nearmitra-windows-app/internal/identity"
 )
 
 const ExternalSimulatorID = "nearmitra.external-temperature-simulator"
@@ -32,13 +33,11 @@ func ExternalManifest() Manifest {
 	return m
 }
 func fingerprint(cert *x509.Certificate) string {
-	hash := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
-	return hex.EncodeToString(hash[:])
+	return identity.FingerprintSPKI(cert.RawSubjectPublicKeyInfo)
 }
 func instanceID(pin string) string { return "simulator." + pin }
 func validPin(pin string) bool {
-	b, err := hex.DecodeString(pin)
-	return err == nil && len(b) == 32 && pin == strings.ToLower(pin)
+	return identity.ValidSPKIPin(pin)
 }
 func validSecret(secret string) bool {
 	b, err := hex.DecodeString(secret)
@@ -85,13 +84,14 @@ func validateExternalManifest(m *Manifest) error {
 
 // No proxy, DNS, redirects, connection pool, TOFU or default certificate bypass.
 // The explicit SPKI pin is the trust root; TLS proves possession of its key.
-func externalCall(ctx context.Context, c externalConfig, action string, body any) (externalReply, error) {
+func externalCall(ctx context.Context, call adapterRequest) (adapterCallResult, error) {
+	c, action, body := call.config, call.action, call.body
 	var reply externalReply
 	if err := validateEndpoint(c.Host, c.Port); err != nil {
-		return reply, err
+		return adapterCallResult{}, err
 	}
 	if !validPin(c.Pin) {
-		return reply, errors.New("A full SHA-256 identity fingerprint is required")
+		return adapterCallResult{}, errors.New("A full SHA-256 identity fingerprint is required")
 	}
 	transport := &http.Transport{Proxy: nil, DisableKeepAlives: true, DialContext: (&net.Dialer{Timeout: 2 * time.Second}).DialContext, TLSHandshakeTimeout: 2 * time.Second,
 		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {
@@ -111,14 +111,14 @@ func externalCall(ctx context.Context, c externalConfig, action string, body any
 	if body != nil {
 		data, err := json.Marshal(body)
 		if err != nil {
-			return reply, err
+			return adapterCallResult{}, err
 		}
 		reader = bytes.NewReader(data)
 		method = http.MethodPost
 	}
 	request, err := http.NewRequestWithContext(ctx, method, "https://"+net.JoinHostPort(c.Host, strconv.Itoa(c.Port))+externalPrefix+action, reader)
 	if err != nil {
-		return reply, errors.New("Invalid extension request")
+		return adapterCallResult{}, errors.New("Invalid extension request")
 	}
 	if action != "pair" {
 		request.Header.Set("Authorization", "Bearer "+c.Token)
@@ -127,39 +127,39 @@ func externalCall(ctx context.Context, c externalConfig, action string, body any
 	response, err := client.Do(request)
 	if err != nil {
 		if strings.Contains(err.Error(), "identity_mismatch") {
-			return reply, errors.New("identity_mismatch")
+			return adapterCallResult{}, errors.New("identity_mismatch")
 		}
 		if strings.Contains(err.Error(), "redirect_refused") {
-			return reply, errors.New("redirect_refused")
+			return adapterCallResult{}, errors.New("redirect_refused")
 		}
 		if ctx.Err() != nil {
-			return reply, ctx.Err()
+			return adapterCallResult{}, ctx.Err()
 		}
 		var n net.Error
 		if errors.As(err, &n) && n.Timeout() {
-			return reply, context.DeadlineExceeded
+			return adapterCallResult{}, context.DeadlineExceeded
 		}
-		return reply, errors.New("offline") // no endpoint/credential/raw transport error in diagnostics
+		return adapterCallResult{}, errors.New("offline") // no endpoint/credential/raw transport error in diagnostics
 	}
 	defer response.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(response.Body, 16385))
 	if err != nil || len(data) > 16384 || json.Unmarshal(data, &reply) != nil || reply.Version != 1 {
-		return externalReply{}, errors.New("invalid_metadata")
+		return adapterCallResult{}, errors.New("invalid_metadata")
 	}
 	if response.StatusCode == http.StatusUnauthorized {
-		return externalReply{}, errors.New("access_rejected")
+		return adapterCallResult{}, errors.New("access_rejected")
 	}
 	if response.StatusCode != 200 {
 		if reply.Error == "simulated_offline" {
-			return externalReply{}, errors.New("offline")
+			return adapterCallResult{}, errors.New("offline")
 		}
 		if reply.Error == "simulated_read_error" || reply.Error == "provider_read_error" {
-			return externalReply{}, errors.New("read_error")
+			return adapterCallResult{}, errors.New("read_error")
 		}
-		return externalReply{}, fmt.Errorf("Extension request rejected (HTTP %d)", response.StatusCode)
+		return adapterCallResult{}, fmt.Errorf("Extension request rejected (HTTP %d)", response.StatusCode)
 	}
 	if reply.InstanceID != adapterInstanceID(c.Pin, selectedOperation(c)) {
-		return externalReply{}, errors.New("identity_mismatch")
+		return adapterCallResult{}, errors.New("identity_mismatch")
 	}
 	if action == "read" && selectedOperation(c) == ExternalTemperatureID {
 		// A missing/null number is not a valid zero reading.
@@ -169,8 +169,21 @@ func externalCall(ctx context.Context, c externalConfig, action string, body any
 			} `json:"observation"`
 		}
 		if json.Unmarshal(data, &wire) != nil || wire.Observation == nil || wire.Observation.Value == nil {
-			return externalReply{}, errors.New("invalid_observation")
+			return adapterCallResult{}, errors.New("invalid_observation")
 		}
 	}
-	return reply, nil
+	// Pin syntax alone is not proof of key possession. Only the successful
+	// response from this call's own pinned TLS transport can supply this binding.
+	state := response.TLS
+	if state == nil || !state.HandshakeComplete || state.Version != tls.VersionTLS13 || len(state.PeerCertificates) == 0 || state.PeerCertificates[0] == nil {
+		return adapterCallResult{}, errInvalidTransportResult
+	}
+	observedPin := fingerprint(state.PeerCertificates[0])
+	if observedPin != c.Pin {
+		return adapterCallResult{}, errInvalidTransportResult
+	}
+	return adapterCallResult{reply: reply, binding: &verifiedAdapterBinding{
+		attempt: call.attempt, host: c.Host, port: c.Port, pin: observedPin,
+		operation: selectedOperation(c), action: action, instance: adapterInstanceID(c.Pin, selectedOperation(c)),
+	}}, nil
 }

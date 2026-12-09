@@ -44,19 +44,59 @@
     };
     return result;
   }
-  function merge(local, server) {
-    const result = new Map();
-    for (const msg of local || []) {
-      if (msg.is_wan || msg.is_p2p || !msg._serverSynced || ['Queued','Sending'].includes(msg.status)) result.set(msg.id, msg);
+  // Stored claims separate conversations; they do not authenticate a peer.
+  // Keep this tuple aligned with Go history.sameMessageContext. Route changes
+  // and display aliases cannot move mutations between different stored claims.
+  function sameContext(a,b) {
+    const owner=a.peer_id || '',other=b.peer_id || '';
+    return owner===other && (a.mine===true)===(b.mine===true) &&
+      (a.is_ai===true || a.isAi===true)===(b.is_ai===true || b.isAi===true) &&
+      (!!owner || (a.peer_ip || '')===(b.peer_ip || ''));
+  }
+  function findUnique(messages,id,predicate=()=>true) {
+    let found=null;
+    for(const message of messages || []) if(message.id===id && predicate(message)) {
+      if(found) return null;
+      found=message;
     }
-    for (const msg of server || []) result.set(msg.id, {...result.get(msg.id), ...normalize(msg), _serverSynced:true});
-    return [...result.values()].sort((a,b) => new Date(a.at) - new Date(b.at));
+    return found;
+  }
+  function findInContext(messages,message) {
+    return findUnique(messages,message.id,saved=>sameContext(saved,message));
+  }
+  function inStoredConversation(message,peerID,peerIP) {
+    return peerID?message.peer_id===peerID:!!peerIP && (message.peer_id===peerIP || !message.peer_id && message.peer_ip===peerIP);
+  }
+  function upsert(messages,message) {
+    const matches=messages.filter(saved=>message.id && saved.id===message.id && sameContext(saved,message));
+    if(matches.length>1) return false;
+    if(matches.length) Object.assign(matches[0],message);
+    else messages.push(message);
+    return true;
+  }
+  function merge(local, server) {
+    const key=m=>m.id?JSON.stringify([m.id,m.peer_id || '',m.peer_id?'':m.peer_ip || '',m.mine===true,m.is_ai===true || m.isAi===true]):Symbol('unidentified');
+    const groups=new Map(),observed=new Map();
+    const add=(map,m)=>{const k=key(m);if(!map.has(k))map.set(k,[]);map.get(k).push(m);};
+    for(const msg of local || []) {
+      if(!msg.id && msg._serverSynced) continue;
+      if(msg.is_wan || msg.is_p2p || !msg._serverSynced || ['Queued','Sending'].includes(msg.status))add(groups,msg);
+    }
+    for(const raw of server || [])add(observed,{...normalize(raw),_serverSynced:true});
+    // Keep same-context duplicates ambiguous without accumulating more copies
+    // each poll. Grouping by the full tuple also keeps merging linear in size.
+    for(const [k,rows] of observed) {
+      const previous=groups.get(k) || [];
+      if(rows.length===1 && previous.length<=1)groups.set(k,[{...previous[0],...rows[0]}]);
+      else if(rows.length>1 || !previous.length)groups.set(k,rows);
+    }
+    return [...groups.values()].flat().sort((a,b) => new Date(a.at) - new Date(b.at));
   }
   function presenceLabel(peer) {
     if (!peer || peer.is_online === false) return 'Disconnected';
     return peer.nearby_state === 'reachable' ? 'Reachable (TCP hello)' : 'Discovered (reachability unconfirmed)';
   }
-  const api = {canonical, learn, resolve, matches, normalize, merge, presenceLabel};
+  const api = {canonical, learn, resolve, matches, normalize, sameContext, findUnique, findInContext, inStoredConversation, upsert, merge, presenceLabel};
   if (typeof module !== 'undefined') module.exports = api;
   root.NearMitraChat = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"nearmitra-windows-app/internal/credentials"
 	"nearmitra-windows-app/internal/models"
 	"net"
 	"net/http"
@@ -58,10 +59,17 @@ func AgentModelProfile(cfg models.AIConfig) AgentProfile {
 		return p
 	}
 	p.Configured = cfg.Enabled && strings.TrimSpace(p.Model) != "" && strings.TrimSpace(key) != ""
-	if p.Configured {
+	if cfg.CredentialUnavailable {
+		p.Configured = false
+		p.Reason = credentials.ErrUnavailable.Error()
+	} else if p.Configured {
 		p.Reason = "Configuration selected; runtime/model execution is not yet verified."
 	}
-	hash := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%s\x00%t\x00%t\x00%s", p.Provider, p.Model, p.Enabled, p.Configured, cfg.OllamaURL)))
+	identity := fmt.Sprintf("%s\x00%s\x00%t\x00%t\x00%s", p.Provider, p.Model, p.Enabled, p.Configured, cfg.OllamaURL)
+	if cfg.CredentialRevision != "" {
+		identity += "\x00credential:" + cfg.CredentialRevision
+	}
+	hash := sha256.Sum256([]byte(identity))
 	p.Token = hex.EncodeToString(hash[:])
 	return p
 }
@@ -71,6 +79,9 @@ func AgentModelProfile(cfg models.AIConfig) AgentProfile {
 // This strict path has no fallback models, simulated answers, raw error bodies
 // or tool/command bindings. It sends only the supplied read-only prompt.
 func (s *AIService) GenerateAgentResponse(ctx context.Context, cfg models.AIConfig, prompt string) (string, error) {
+	if cfg.CredentialUnavailable {
+		return "", credentials.ErrUnavailable
+	}
 	p := AgentModelProfile(cfg)
 	if !p.Configured {
 		return "", errors.New("Configure and enable the selected provider/model in My AI first.")

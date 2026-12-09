@@ -31,6 +31,13 @@ func newWorkspaceScale() *workspaceScale {
 	return &workspaceScale{config: iot.GetScaleConfiguration, readWeight: iot.ReadScale, timeout: scaleReadTimeout}
 }
 
+// Resource Workspace snapshots and the explicit read action share one owner.
+// Construction performs no configuration lookup or gateway request.
+func (hs *HTTPServer) resourceScale() *workspaceScale {
+	hs.resourceScaleOnce.Do(func() { hs.resourceScaleState = newWorkspaceScale() })
+	return hs.resourceScaleState
+}
+
 func (s *workspaceScale) refreshLocked() {
 	cfg := s.config()
 	if s.state.OperationID == "" || cfg != s.current {

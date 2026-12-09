@@ -1,3 +1,5 @@
+const localAPI = require('./local-api.cjs').createLocalClient();
+const fetch = localAPI.fetch;
 // Uses installed Edge and its loopback DevTools endpoint; no package/model install.
 // The isolated profile and JSON evidence stay in ignored build/box-pilot/.
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
@@ -34,7 +36,7 @@ const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:chil
       if(hash!==manifest.baseline_detector_sha256)throw new Error('Baseline fixture checksum mismatch');
       fixtureURL.searchParams.set('provider','baseline');
     }
-    await send('Page.navigate',{url:phoneIP?'http://127.0.0.1:43880':fixtureURL.href});
+    await send('Page.navigate',{url:phoneIP?await localAPI.browserURL():fixtureURL.href});
     async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
     if(clip){
       let video;

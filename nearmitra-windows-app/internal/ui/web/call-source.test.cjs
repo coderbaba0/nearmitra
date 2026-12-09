@@ -1,14 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 function browser(source='both',denyDisplay=false,withWireless=false){
  const events=[],requests=[],elements=new Map();
+ const origin='http://127.0.0.1:43880',sessionToken='c'.repeat(64),sessionStorage=new Map([['nearmitra.local-session.v1',JSON.stringify({version:1,origin,token:sessionToken,expires_at:'2080-01-01T00:00:00.000Z'})]]);
  const element=(id,value='')=>{const e={value,style:{},classList:{toggle(){},add(){},remove(){},contains(){return false;}},setAttribute(){}};elements.set(id,e);return e;};
  element('wirelessCaptureScope','tab');element('pcAudioSource',source);element('pcMicrophoneDevice');element('callAudioStatus');element('audioPeerSelect','192.168.1.4');
  const track=kind=>({kind,enabled:true,stop(){this.stopped=true;},addEventListener(){}});
  class Stream{constructor(tracks=[]){this.tracks=tracks;}getTracks(){return this.tracks;}getAudioTracks(){return this.tracks.filter(t=>t.kind==='audio');}getVideoTracks(){return this.tracks.filter(t=>t.kind==='video');}addTrack(track){this.tracks.push(track);}}
  class PC{constructor(){this.tracks=[];this.transceivers=[];}addTrack(track){this.tracks.push(track);this.transceivers.push({sender:{track}});}getTransceivers(){return this.transceivers;}addTransceiver(kind,options){const tx={sender:{track:typeof kind==='string'?null:kind,async replaceTrack(track){this.track=track;}},currentDirection:'sendrecv',...options};this.transceivers.push(tx);return tx;}async createOffer(){return {type:'offer',sdp:'PC audio'};}async createAnswer(){return {type:'answer',sdp:'PC answer'};}async setLocalDescription(d){this.localDescription=d;}async setRemoteDescription(d){this.remoteDescription=d;}async addIceCandidate(){}close(){}}
- const ctx={NearMitraTransfers:require('./chat-transfers.js'),NearMitraWirelessAudio:withWireless?require('./wireless-audio.js'):undefined,crypto:{randomUUID:()=> '12345678-abcd'},console,Response,performance:{now:()=>0},NearMitraChat:require('./chat-routing.js'),NearMitraCall:require('./nearby-call.js'),NearMitraAudioCapture:require('./audio-capture.js'),MediaStream:Stream,RTCPeerConnection:PC,localStorage:{getItem:()=>null,setItem(){}},document:{addEventListener(){},getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],createElement:()=>({style:{},setAttribute(){}})},window:{addEventListener(){}},setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){},
+ const ctx={NearMitraTransfers:require('./chat-transfers.js'),NearMitraWirelessAudio:withWireless?require('./wireless-audio.js'):undefined,crypto:{randomUUID:()=> '12345678-abcd'},console,Response,Request,Headers,URL,URLSearchParams,DOMException,AbortController,performance:{now:()=>0},location:{href:origin+'/',origin},history:{state:null,replaceState(){}},sessionStorage:{getItem:key=>sessionStorage.get(key)||null,setItem:(key,value)=>sessionStorage.set(key,value),removeItem:key=>sessionStorage.delete(key)},NearMitraChat:require('./chat-routing.js'),NearMitraCall:require('./nearby-call.js'),NearMitraAudioCapture:require('./audio-capture.js'),MediaStream:Stream,RTCPeerConnection:PC,localStorage:{getItem:()=>null,setItem(){}},document:{addEventListener(){},getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],createElement:()=>({style:{},setAttribute(){}})},window:{addEventListener(){}},setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){},
  navigator:{mediaDevices:{async getUserMedia(c){events.push(['mic',c]);return new Stream([...(c.audio?[track('audio')]:[]),...(c.video?[track('video')]:[])]);},async getDisplayMedia(){events.push(['display']);if(denyDisplay)throw new Error('Share tab cancelled');return new Stream([track('audio'),track('video')]);}}},
- fetch:async(path,options)=>{requests.push({path,body:options?.body?JSON.parse(options.body):null});return new Response('{}');}};
+ fetch:async(input,options)=>{const request=input instanceof Request?input:null,url=new URL(request?request.url:input,origin),body=request?await request.text():options?.body;
+  const headers=request?request.headers:new Headers(options?.headers);
+  if(withWireless==='page'&&url.pathname.startsWith('/api/'))assert.equal(headers.get('X-NearMitra-Session'),sessionToken,'page-loaded audio adapter must use the real authenticated fetch wrapper');
+  requests.push({path:url.pathname+url.search,body:body?JSON.parse(body):null,headers});return new Response('{}');}};
  vm.createContext(ctx);
  if(withWireless==='page'){
   for(const key of ['NearMitraWirelessAudio','NearMitraAudioCapture','NearMitraCall','NearMitraChat'])delete ctx[key];
@@ -118,7 +122,7 @@ test('Selected wireless target survives a missing discovery poll without switchi
 
 test('Installed page script order initializes the wireless service without module injection',async()=>{
  const b=browser('system',false,'page');assert.ok(b.run('wirelessAudio'));assert.ok(b.run('wirelessAudioCapture'));
- await b.run('startWirelessPcAudio()');assert.equal(b.events[0][0],'display');assert.equal(b.requests.at(-1).body.type,'wireless_audio_offer');await b.run('wirelessAudio.stop(false)');
+ await b.run('startWirelessPcAudio()');assert.equal(b.events[0][0],'display');assert.equal(b.requests.at(-1).body.type,'wireless_audio_offer');assert.equal(b.requests.at(-1).headers.get('X-NearMitra-Session'),'c'.repeat(64));await b.run('wirelessAudio.stop(false)');
 });
 test('Page-loaded engine shows approval for a real phone request envelope',async()=>{
  const b=browser('system',false,'page');const consent=b.element('wirelessAudioConsent');b.element('wirelessAudioStatus');

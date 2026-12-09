@@ -1,27 +1,52 @@
 // Catalog/status reads do not invoke providers. Only Test Connection reads the
 // bundled sensor; enable preference, device identity and route stay separate.
-var extensionCenterView = null, extensionTestPending = false, extensionControlPending = false;
+var extensionCenterView = null, extensionTestPending = false, extensionControlPending = false, extensionCenterExpiry = null, extensionCenterExpirySerial = 0;
 function extensionText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
+// Source/adapter timestamps remain display data. Only the desktop's saved
+// receipt ages this view; re-rendering or a metadata check cannot renew it.
+function extensionReceiptFreshness(state, eligible) {
+  const observation = state.last_observation;
+  const receipt = state.last_observation_received_at;
+  const receivedAt = typeof receipt === 'string' && /^\d{4}-\d\d-\d\dT/.test(receipt) ? Date.parse(receipt) : NaN;
+  const age = Date.now() - receivedAt;
+  const valid = Number.isFinite(age) && receivedAt > 0 && age >= 0;
+  return {
+    stale: !!observation && (!eligible || state.stale || !valid || age >= 60000),
+    remaining: valid ? Math.max(0, 60000 - age) : 0,
+    receipt: valid ? new Date(receivedAt).toLocaleString() : 'unknown'
+  };
+}
 function renderExtensionCenter(state) {
   if (!state || (extensionCenterView && state.revision < extensionCenterView.revision)) return;
   extensionCenterView = state;
   const manifest = state.manifest, check = state.last_check || {}, value = state.last_observation;
+  const freshness = extensionReceiptFreshness(state, state.enabled);
   extensionText('extensionName', manifest.name);
   extensionText('extensionInstallState', `${state.installed ? 'Installed (bundled)' : 'Not installed'} · ${state.enabled ? 'Enabled' : 'Disabled'} · ${state.preference_error || 'Enabled preference is saved across restart.'}`);
   extensionText('extensionCapability', 'Capabilities: ' + manifest.capabilities.map(c => `${c.name} · ${c.access}-only · ${c.value_type} (${c.unit}) · ${c.simulated ? 'SIMULATED' : 'not simulated'}`).join('; '));
   extensionText('extensionPermissions', `Requested access: ${manifest.requested_permissions.join(', ')} — read generated sensor values only. No camera, microphone or network device access. ${state.enabled ? 'Granted for this enabled bundled extension.' : 'Not granted while disabled.'}`);
   extensionText('extensionManifestInfo', `Contract v${manifest.schema_version} · Extension ${manifest.id} · Version ${manifest.version} · Category ${manifest.category} · Host ${manifest.supported_hosts.join(', ')}`);
   extensionText('extensionIdentity', `Device: ${state.device.name} (${state.device.id}, SIMULATED) · Route: ${state.route.kind} (${state.route.id}). These are separate from extension identity.`);
-  extensionText('extensionConnection', `Connection at last check: ${state.connected} · Sensor availability: ${state.availability}. Enabled does not mean connected.`);
+  extensionText('extensionConnection', `Connection at last check: ${state.connected} · Sensor availability: ${freshness.stale && state.availability === 'available' ? 'unknown (stale observation)' : state.availability}. Enabled does not mean connected.`);
   const when = check.completed_at ? new Date(check.completed_at).toLocaleString() : 'not completed';
   extensionText('extensionLastCheck', `Last check: ${check.status.replaceAll('_', ' ')} · ${when} · ${check.reason}`);
-  extensionText('extensionObservation', value ? `SIMULATED · ${value.value} ${value.unit} · ${state.stale ? 'STALE historical value' : 'last observed value'} · ${new Date(value.observed_at).toLocaleString()} · Type: ${value.value_type} · Source ID: ${value.source_id}. Saved adapter observation, not independent execution evidence.` : 'No simulated value observed. Test Connection is an explicit read.');
+  extensionText('extensionObservation', value ? `SIMULATED · ${value.value} ${value.unit} · ${freshness.stale ? 'STALE historical value' : 'saved observation'} · Adapter observed ${new Date(value.observed_at).toLocaleString()} · Windows received ${freshness.receipt} · Type: ${value.value_type} · Source ID: ${value.source_id}. Recent receipt does not establish measurement recency or independent execution.` : 'No simulated value observed. Test Connection is an explicit read.');
   const toggle = document.getElementById('extensionToggle');
   if (toggle) { toggle.disabled = extensionControlPending; toggle.textContent = state.enabled ? 'Disable' : 'Enable'; }
   const test = document.getElementById('extensionTest');
   if (test) { test.disabled = !state.enabled || state.busy || extensionTestPending; test.textContent = state.busy || extensionTestPending ? 'Testing simulated sensor…' : 'Test Connection'; }
   const mode = document.getElementById('extensionSimulatorMode'); if (mode) { mode.value = state.mode; mode.disabled = extensionControlPending; }
   extensionText('extensionCenterStatus', state.preference_error || 'Bundled catalog loaded. All sample sensor data is simulated. Checks run only when requested.');
+  if (extensionCenterExpiry !== null) globalThis.clearTimeout?.(extensionCenterExpiry);
+  extensionCenterExpiry = null;
+  const serial = ++extensionCenterExpirySerial;
+  if (value && !freshness.stale && globalThis.setTimeout) {
+    extensionCenterExpiry = globalThis.setTimeout(() => {
+      if (serial !== extensionCenterExpirySerial || extensionCenterView !== state) return;
+      extensionCenterExpiry = null;
+      renderExtensionCenter(state);
+    }, Math.max(1, freshness.remaining));
+  }
 }
 async function extensionRequest(path, body) {
   const response = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-NearMitra-Workspace': 'user-action' }, body: JSON.stringify(body) });
@@ -59,7 +84,7 @@ async function testExtensionConnection() {
   finally { extensionTestPending = false; if (extensionCenterView) renderExtensionCenter(extensionCenterView); }
 }
 // One fixed external adapter. No discovery/Agent/MCP path invokes these actions.
-var externalExtensionView = null, externalExtensionPending = false, externalExtensionGeneration = 0, externalExtensionExpiry = null;
+var externalExtensionView = null, externalExtensionPending = false, externalExtensionGeneration = 0, externalExtensionExpiry = null, externalExtensionExpirySerial = 0;
 function renderExternalExtension(state) {
   if (!state || (externalExtensionView && state.revision < externalExtensionView.revision)) return;
   externalExtensionView = state;
@@ -68,20 +93,26 @@ function renderExternalExtension(state) {
   if(state.enabled && state.host){document.getElementById('externalHost').value=state.host;document.getElementById('externalPort').value=state.port;document.getElementById('externalFingerprint').value=(state.verified_identity || '').replace(/^(simulator|adapter)\./,'');}
   for(const id of ['externalHost','externalPort','externalFingerprint','externalPairingCode','externalApproved','externalOperation']){const el=document.getElementById(id);if(el)el.disabled=state.enabled || externalExtensionPending;}
   const observation = state.last_observation;
-  const stale = !!observation && (state.stale || Date.now() - Date.parse(observation.observed_at) >= 60000);
+  const freshness = extensionReceiptFreshness(state, paired), stale = freshness.stale;
   extensionText('externalPairingStatus', `Pairing: ${state.pairing}. Adapter installed: ${state.installed ? 'yes' : 'no'}. Read access: ${paired ? 'granted for this verified identity and selected operation only' : 'disabled'}. ${state.preference_error || ''}`);
   extensionText('externalConnectionStatus', `Verified identity: ${state.verified_identity || 'none'}. Connection at last explicit check: ${state.connected}. Readiness: ${stale ? 'stale observation' : state.availability}.`);
   const check = state.last_check || {};
   extensionText('externalLatestAttempt', `Latest attempt: ${check.status || 'not_checked'} - ${check.completed_at ? new Date(check.completed_at).toLocaleString() : 'not completed'} - ${check.reason || ''}`);
   const reading=observation?.value_type==='job_status'?`SOFTWARE STATUS - job ${observation.job?.job_id} - ${observation.job?.status} - source timestamp ${new Date(observation.job?.source_timestamp).toLocaleString()} (operator status file)`:`SIMULATED ${observation?.value} ${observation?.unit}`;
-  extensionText('externalObservation', observation ? `${reading} - ${stale ? 'STALE historical reading' : 'saved observation'} - ${new Date(observation.observed_at).toLocaleString()} - Source ${observation.source_id}. Saved adapter observation, not independent execution evidence.` : 'No external observation saved.');
+  extensionText('externalObservation', observation ? `${reading} - ${stale ? 'STALE historical reading' : 'saved observation'} - Adapter observed ${new Date(observation.observed_at).toLocaleString()} - Windows received ${freshness.receipt} - Source ${observation.source_id}. Recent receipt does not establish measurement recency or independent execution.` : 'No external observation saved.');
   for (const id of ['externalTest','externalRead']) {const el=document.getElementById(id);if(el)el.disabled=!paired || state.busy || externalExtensionPending;}
   const read=document.getElementById('externalRead');if(read)read.textContent=state.manifest?.id==='nearmitra.lab-job-status'?'Read job status':'Read simulated temperature';
   const pair=document.getElementById('externalPair');if(pair)pair.disabled=state.enabled || state.busy || externalExtensionPending;
   const remove=document.getElementById('externalRemove');if(remove)remove.disabled=!state.enabled && !state.busy && !externalExtensionPending;
   if(typeof renderExternalCandidates==='function' && externalDiscoveryView)renderExternalCandidates(externalDiscoveryView);
-  if(externalExtensionExpiry) clearTimeout(externalExtensionExpiry);
-  if(observation && !stale) externalExtensionExpiry=setTimeout(()=>renderExternalExtension(state),Math.max(1,Date.parse(observation.observed_at)+60000-Date.now()));
+  if(externalExtensionExpiry !== null) globalThis.clearTimeout?.(externalExtensionExpiry);
+  externalExtensionExpiry = null;
+  const serial = ++externalExtensionExpirySerial, generation = externalExtensionGeneration;
+  if(observation && !stale && globalThis.setTimeout) externalExtensionExpiry=globalThis.setTimeout(() => {
+    if(serial !== externalExtensionExpirySerial || externalExtensionView !== state || generation !== externalExtensionGeneration) return;
+    externalExtensionExpiry = null;
+    renderExternalExtension(state);
+  },Math.max(1,freshness.remaining));
 }
 async function externalExtensionRequest(action,body) {
   const response=await fetch('/api/extensions/external'+(action?'/'+action:''),action?{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body || {})}:{});

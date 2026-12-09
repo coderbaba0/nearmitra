@@ -1,3 +1,5 @@
+const localAPI = require('./local-api.cjs').createLocalClient();
+const fetch = localAPI.fetch;
 // Current embedded Windows UI through installed Edge; no hardware/dependencies.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
@@ -42,7 +44,7 @@ async function json(url) { const r = await fetch(url); if (!r.ok) throw Error('H
     };
     function send(method, params = {}) { return new Promise((resolve, reject) => { const n = ++id, timer = setTimeout(() => reject(Error('CDP timeout')), 15000); pending.set(n, { resolve, reject, timer }); ws.send(JSON.stringify({ id: n, method, params })); }); }
     async function evaluate(expression) { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw Error(JSON.stringify(r.exceptionDetails)); return r.result.value; }
-    await send('Page.enable'); await send('Network.enable'); await send('Page.navigate', { url: base });
+    await send('Page.enable'); await send('Network.enable'); await send('Page.navigate', { url: await localAPI.browserURL() });
     await until(() => evaluate("document.getElementById('batchReplayScenario')?.options.length === 7"));
     await evaluate("Array.from(document.querySelectorAll('button')).find(b => b.getAttribute('onclick') === \"switchTab('iot')\").click()");
     await evaluate("document.getElementById('workspaceReplayTab')?.click(); if(!document.getElementById('batchReplayLab').open)document.querySelector('#batchReplayLab > summary').click()");

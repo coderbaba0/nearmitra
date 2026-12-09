@@ -6,109 +6,41 @@ import (
 
 	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/capabilities"
+	"nearmitra-windows-app/internal/resource"
+	"nearmitra-windows-app/internal/windowsaudio"
 )
 
-const systemAudioCaptureID = "windows.wasapi.system_audio.capture"
+const systemAudioCaptureID = windowsaudio.SystemAudioCaptureID
 
-type audioDiscoveryStatus string
+type audioDiscoveryStatus = windowsaudio.DiscoveryStatus
 
 const (
-	audioEndpointsPresent  audioDiscoveryStatus = "endpoints_present"
-	audioEndpointsEmpty    audioDiscoveryStatus = "no_active_endpoints"
-	audioEnumerationFailed audioDiscoveryStatus = "enumeration_failed"
+	audioEndpointsPresent  audioDiscoveryStatus = windowsaudio.EndpointsPresent
+	audioEndpointsEmpty    audioDiscoveryStatus = windowsaudio.EndpointsEmpty
+	audioEnumerationFailed audioDiscoveryStatus = windowsaudio.EnumerationFailed
 )
 
-// systemAudioCapability describes an observed endpoint, not capture readiness.
-// ResourceID is the Windows endpoint ID; DefaultOutput is mutable metadata.
-type systemAudioCapability struct {
-	OperationID      string
-	Owner            string
-	Provider         string
-	ResourceID       string
-	DisplayName      string
-	DefaultOutput    bool
-	ObservedAt       time.Time
-	Presence         string
-	CaptureReadiness string
-}
+type systemAudioCapability = resource.AudioEndpoint
 
-type systemAudioDiscovery struct {
-	Status     audioDiscoveryStatus
-	ObservedAt time.Time
-	Endpoints  []systemAudioCapability
-	Err        error
-}
+// A defined compatibility type retains the existing local legacy projection.
+// All enumeration and metadata rules live in the shared Windows provider.
+type systemAudioDiscovery windowsaudio.Discovery
 
-// This provider only enumerates active render endpoints. It does not activate
-// IAudioClient, start loopback capture, or open an audio stream.
-var enumerateSystemAudioEndpoints = func() ([]renderDevice, error) {
-	var devices []renderDevice
-	err := withAudioCOM(func() error {
-		var err error
-		devices, err = listRenderDevices()
-		return err
-	})
-	return devices, err
-}
+// Keep the existing desktop test seam without a second native enumerator.
+var enumerateSystemAudioEndpoints = windowsaudio.Enumerate
 
-// discoverSystemAudio takes one observation for both internal capability data
-// and the legacy HTTP response. Failure is distinct from a successful empty list.
 func discoverSystemAudio(enumerate func() ([]renderDevice, error)) systemAudioDiscovery {
-	devices, err := enumerate()
-	result := systemAudioDiscovery{ObservedAt: time.Now(), Err: err}
-	if err != nil {
-		result.Status = audioEnumerationFailed
-		return result
-	}
-	result.Status = audioEndpointsEmpty
-	result.Endpoints = make([]systemAudioCapability, 0, len(devices))
-	for _, device := range devices {
-		result.Endpoints = append(result.Endpoints, systemAudioCapability{
-			OperationID: systemAudioCaptureID, Owner: "windows", Provider: "wasapi",
-			ResourceID: device.ID, DisplayName: device.Name, DefaultOutput: device.Default,
-			ObservedAt: result.ObservedAt, Presence: "present", CaptureReadiness: "unknown",
-		})
-	}
-	if len(result.Endpoints) > 0 {
-		result.Status = audioEndpointsPresent
-	}
-	return result
+	return systemAudioDiscovery(windowsaudio.Discover(enumerate))
 }
 
-// legacyDevices preserves /api/audio/devices' public schema, including [] for
-// a successful enumeration with no endpoints. Internal metadata stays internal.
 func (d systemAudioDiscovery) legacyDevices() []renderDevice {
-	devices := make([]renderDevice, 0, len(d.Endpoints))
-	for _, endpoint := range d.Endpoints {
-		devices = append(devices, renderDevice{ID: endpoint.ResourceID, Name: endpoint.DisplayName, Default: endpoint.DefaultOutput})
-	}
-	return devices
+	return windowsaudio.Discovery(d).LegacyDevices()
 }
 
-// DiscoverWindowsAudio adapts the existing WASAPI observations for the shared
-// local view. It never consults or starts a capture session. Native enumeration
-// is synchronous; cancellation is checked before entering COM enumeration.
+// DiscoverWindowsAudio retains the desktop's legacy entry point and injection.
+// Capture state remains independently owned by the existing session lifecycle.
 func DiscoverWindowsAudio(ctx context.Context) capabilities.AudioObservation {
-	result := capabilities.AudioObservation{ObservedAt: time.Now(), Endpoints: []capabilities.AudioEndpoint{}}
-	if ctx.Err() != nil {
-		result.Status = "unknown"
-		result.Reason = "Audio discovery was cancelled."
-		return result
-	}
-	observation := discoverSystemAudio(enumerateSystemAudioEndpoints)
-	result.ObservedAt, result.Status = observation.ObservedAt, string(observation.Status)
-	if observation.Err != nil {
-		result.Reason = "Windows audio endpoint enumeration failed."
-		return result
-	}
-	for _, endpoint := range observation.Endpoints {
-		result.Endpoints = append(result.Endpoints, capabilities.AudioEndpoint{
-			OperationID: endpoint.OperationID, Owner: endpoint.Owner, Provider: endpoint.Provider,
-			ResourceID: endpoint.ResourceID, DisplayName: endpoint.DisplayName, DefaultOutput: endpoint.DefaultOutput,
-			ObservedAt: endpoint.ObservedAt, Presence: endpoint.Presence, CaptureReadiness: endpoint.CaptureReadiness,
-		})
-	}
-	return result
+	return windowsaudio.ObserveWithEnumerator(ctx, enumerateSystemAudioEndpoints)
 }
 
 // loopbackCapture is a successfully started native capture. Discovery never

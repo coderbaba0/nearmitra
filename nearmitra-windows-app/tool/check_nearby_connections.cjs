@@ -1,3 +1,5 @@
+const localAPI = require('./local-api.cjs').createLocalClient();
+const fetch = localAPI.fetch;
 // Opt-in physical companion check. Start the current desktop with WAN disabled first.
 // Each stage is explicit; this script never changes phone Wi-Fi or grants permission.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');

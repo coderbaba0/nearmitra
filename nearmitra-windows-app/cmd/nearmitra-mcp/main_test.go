@@ -11,6 +11,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -109,6 +111,7 @@ func TestMCPStdioInitializeListAndCall(t *testing.T) {
 	if !names["list_windows_capabilities"] || !names["get_windows_audio_activity"] || !names["get_windows_resource_workspace"] || !names["get_windows_replay_result"] {
 		t.Fatal("unexpected tools")
 	}
+	assertMCPToolsListSchemas(t, tools)
 	called := request(3, "tools/call", map[string]any{"name": "list_windows_capabilities", "arguments": map[string]any{}})
 	result := called["structuredContent"].(map[string]any)
 	if result["ollama"].(map[string]any)["status"] != "available" || result["audio"] == nil || result["desktop_capture_session"].(map[string]any)["status"] != "unknown" || requests.Load() != 1 {
@@ -170,4 +173,39 @@ func TestMCPStdioInitializeListAndCall(t *testing.T) {
 		t.Fatal("secret logged")
 	}
 	t.Log("initialize, tools/list (four read-only tools), all tools/call, cached replay IPC states, and clean stdio EOF passed")
+}
+
+// Captured and inspected before the portable Workspace DTO extraction. Compare
+// every input/output schema field, including required/nullable/omitted fields,
+// independently of JSON object order or the server's tool registration order.
+// There is deliberately no update flag or test-generated golden write path.
+func assertMCPToolsListSchemas(t *testing.T, tools []any) {
+	t.Helper()
+	actual := make([]map[string]any, 0, len(tools))
+	for _, tool := range tools {
+		item, ok := tool.(map[string]any)
+		if !ok {
+			t.Fatal("invalid tools/list entry")
+		}
+		if _, ok := item["inputSchema"].(map[string]any); !ok {
+			t.Fatal("missing tools/list input schema", item["name"])
+		}
+		if _, ok := item["outputSchema"].(map[string]any); !ok {
+			t.Fatal("missing tools/list output schema", item["name"])
+		}
+		actual = append(actual, map[string]any{"name": item["name"], "inputSchema": item["inputSchema"], "outputSchema": item["outputSchema"]})
+	}
+	sort.Slice(actual, func(i, j int) bool { return actual[i]["name"].(string) < actual[j]["name"].(string) })
+	data, err := os.ReadFile(filepath.Join("testdata", "tools-list-schema.v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expected []map[string]any
+	if err := json.Unmarshal(data, &expected); err != nil {
+		t.Fatal("invalid pre-extraction schema golden", err)
+	}
+	if !reflect.DeepEqual(actual, expected) {
+		got, _ := json.MarshalIndent(actual, "", "  ")
+		t.Fatalf("complete tools/list input/output schema contract changed; review against the pre-extraction golden\ngot: %s", got)
+	}
 }

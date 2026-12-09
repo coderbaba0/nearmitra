@@ -160,8 +160,8 @@ func TestWorkspaceScaleBusyAndChangedConfigurationDiscardLateResult(t *testing.T
 }
 
 func TestResourceScaleActualHandlerAndCachedWorkspace(t *testing.T) {
-	w, _ := workspaceFixture()
-	w.initLocked()
+	w, source := workspaceFixture()
+	w.Snapshot()
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(out http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
@@ -171,9 +171,12 @@ func TestResourceScaleActualHandlerAndCachedWorkspace(t *testing.T) {
 		out.Write([]byte(`{"weight_kg":0}`))
 	}))
 	defer server.Close()
-	w.scale.config = func() iot.ScaleConfiguration { return iot.ScaleConfiguration{Endpoint: server.URL} }
+	scale := newWorkspaceScale()
+	scale.config = func() iot.ScaleConfiguration { return iot.ScaleConfiguration{Endpoint: server.URL} }
+	source.scale = scale.snapshot
 	hs := &HTTPServer{}
 	hs.resourceWorkspaceOnce.Do(func() { hs.workspace = w })
+	hs.resourceScaleOnce.Do(func() { hs.resourceScaleState = scale })
 	for _, tc := range []struct {
 		method, header string
 		status         int
@@ -187,7 +190,7 @@ func TestResourceScaleActualHandlerAndCachedWorkspace(t *testing.T) {
 		}
 	}
 	for i := 0; i < 3; i++ {
-		view := w.snapshot()
+		view := w.Snapshot()
 		if view.Scale.LastSuccess == nil || view.Scale.LastSuccess.WeightKG != 0 || view.Battery.OperationID == "" || view.Ollama.OperationID == "" {
 			t.Fatal("additive snapshot broken")
 		}

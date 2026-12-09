@@ -3,7 +3,7 @@ package wan
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math/big"
@@ -34,11 +34,24 @@ type WanService struct {
 	stopChan            chan struct{}
 	running             bool
 	onStateChange       func(*WanState)
+	preferenceErr       error
+	preferenceWarning   string
+	preferenceUsed      bool
+	// Configure before use. The service remains the sole preference owner.
+	preferences preferenceRepository
+	// Configure before use; trust cache and policy still belong to this service.
+	trusted        trustedRepository
+	trustedUsed    bool
+	trustedErr     error
+	trustedWarning string
+	// Test seam for WAN preferences only; set before use, never reenter mu.
+	writeConfigFile func(string, []byte, os.FileMode) error
 }
 
 var (
-	wanInstance *WanService
-	wanOnce     sync.Once
+	wanInstance   *WanService
+	wanOnce       sync.Once
+	ErrPreference = errors.New("WAN preferences could not be saved or loaded safely; this session may differ from the saved preference. Review the file before restarting.")
 )
 
 // GetWanService returns the singleton WanService instance.
@@ -62,7 +75,7 @@ func GetWanService() *WanService {
 
 // Init loads persisted WAN configuration and trusted devices from disk.
 func (ws *WanService) Init() {
-	ws.loadConfig()
+	loaded, err := ws.loadConfig()
 	ws.loadTrustedDevices()
 
 	// An owner-supplied URL is required; local operation does not need Firebase.
@@ -70,8 +83,19 @@ func (ws *WanService) Init() {
 		ws.config.FirebaseRTDBUrl = endpoint
 	}
 	ws.client = NewFirebaseClient(ws.config.FirebaseRTDBUrl)
-	if ws.client.baseURL != "" {
-		ws.Start()
+	if err != nil {
+		ws.mu.Lock()
+		ws.config.InternetModeEnabled = false
+		ws.mu.Unlock()
+		// A missing preference can use the configured owner default, but an
+		// unreadable/invalid saved preference cannot authorize WAN startup.
+		log.Println("[WanService] WAN disabled: saved configuration is unavailable or invalid; no automatic startup.")
+		return
+	}
+	if ws.client.baseURL != "" && (!loaded || ws.config.InternetModeEnabled) {
+		if ws.Start() != nil {
+			log.Println("[WanService] WAN startup refused: preferences could not be saved safely.")
+		}
 	}
 }
 
@@ -81,71 +105,125 @@ func (ws *WanService) getAppDataDir() string {
 	return dir
 }
 
-func (ws *WanService) loadConfig() {
+func (ws *WanService) loadConfig() (bool, error) {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
-
-	configFile := filepath.Join(ws.getAppDataDir(), "wan_config.json")
-	data, err := os.ReadFile(configFile)
-	if err == nil {
-		var cfg WanConfig
-		if json.Unmarshal(data, &cfg) == nil {
-			if cfg.DiscoveryMode == "" {
-				cfg.DiscoveryMode = ModePublicRadar
-			}
-			if cfg.FirebaseRTDBUrl == "" {
-				cfg.FirebaseRTDBUrl = DefaultFirebaseRTDBUrl
-			}
-			ws.config = cfg
-			ws.client = NewFirebaseClient(cfg.FirebaseRTDBUrl)
-		}
+	ws.preferenceUsed = true
+	if ws.preferenceErr != nil {
+		return false, ws.preferenceErr
 	}
+
+	cfg, loaded, err := ws.preferenceRepositoryLocked().Load()
+	if err != nil {
+		ws.preferenceErr = ErrPreference
+		return false, ws.preferenceErr
+	}
+	if !loaded {
+		return false, nil
+	}
+	if cfg.DiscoveryMode == "" {
+		cfg.DiscoveryMode = ModePublicRadar
+	}
+	if cfg.FirebaseRTDBUrl == "" {
+		cfg.FirebaseRTDBUrl = DefaultFirebaseRTDBUrl
+	}
+	ws.config = cfg
+	ws.client = NewFirebaseClient(cfg.FirebaseRTDBUrl)
+	return true, nil
 }
 
-func (ws *WanService) saveConfigLocked() {
-	configFile := filepath.Join(ws.getAppDataDir(), "wan_config.json")
-	data, err := json.MarshalIndent(ws.config, "", "  ")
-	if err == nil {
-		_ = os.WriteFile(configFile, data, 0644)
+func (ws *WanService) saveConfigLocked() error {
+	ws.preferenceUsed = true
+	if ws.preferenceErr != nil {
+		return ws.preferenceErr
 	}
+	if err := ws.preferenceRepositoryLocked().Save(ws.config); err == errPreferenceCommittedWarning {
+		// Publication is established. A cleanup warning cannot turn it into a
+		// failed save or discard the owner's proven choice. The store blocks
+		// further writes and the existing local WAN view displays the warning.
+		ws.preferenceWarning = preferenceCleanupWarning
+	} else if err != nil {
+		// The legacy writer may already have changed bytes. Preserve evidence
+		// and never automatically retry or repair through another action.
+		ws.preferenceErr = ErrPreference
+	} else {
+		ws.preferenceWarning = ""
+	}
+	return ws.preferenceErr
 }
 
 func (ws *WanService) loadTrustedDevices() {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
+	ws.trustedUsed = true
+	if _, guarded := ws.trusted.(*guardedTrustedRepository); guarded && ws.trustedErr != nil {
+		return
+	}
 
-	trustedFile := filepath.Join(ws.getAppDataDir(), "wan_trusted.json")
-	data, err := os.ReadFile(trustedFile)
-	if err == nil {
-		var list []*WanDevice
-		if json.Unmarshal(data, &list) == nil {
-			for _, d := range list {
-				d.IsTrusted = true
-				d.IsOnline = false
-				ws.trustedDevices[d.ID] = d
-			}
+	list, err := ws.trustedRepositoryLocked().Load()
+	if err != nil {
+		if _, guarded := ws.trusted.(*guardedTrustedRepository); guarded {
+			ws.trustedErr = errTrustedStorage
 		}
+		return // Preserve cached entries; guarded health reports the failure.
+	}
+	// Validate the complete staged list before changing any cached trust.
+	// A JSON null entry must not panic or publish a valid prefix.
+	for _, d := range list {
+		if d == nil {
+			log.Println("[WanService] Trusted devices were not loaded: saved list contains an invalid entry.")
+			return
+		}
+	}
+	for _, d := range list {
+		copy := *d // The repository must not retain a pointer into this cache.
+		copy.IsTrusted = true
+		copy.IsOnline = false
+		ws.trustedDevices[copy.ID] = &copy
 	}
 }
 
 func (ws *WanService) saveTrustedDevicesLocked() {
-	trustedFile := filepath.Join(ws.getAppDataDir(), "wan_trusted.json")
+	ws.trustedUsed = true
+	_, guarded := ws.trusted.(*guardedTrustedRepository)
+	if guarded && ws.trustedErr != nil {
+		return // Never retry file I/O; RAM and backend policy remain independent.
+	}
 	list := make([]*WanDevice, 0, len(ws.trustedDevices))
 	for _, d := range ws.trustedDevices {
-		list = append(list, d)
+		if d == nil {
+			list = append(list, nil) // Retain legacy JSON-null serialization.
+		} else {
+			copy := *d
+			list = append(list, &copy)
+		}
 	}
-	data, err := json.MarshalIndent(list, "", "  ")
-	if err == nil {
-		_ = os.WriteFile(trustedFile, data, 0644)
-	}
+	err := ws.trustedRepositoryLocked().Save(list)
+	if guarded {
+		switch err {
+		case errTrustedCommittedWarning:
+			ws.trustedWarning = trustedCleanupWarning
+		case nil:
+			ws.trustedWarning = ""
+		default:
+			ws.trustedErr = errTrustedStorage
+		}
+	} // Legacy callers retain their void facade and RAM/backend ordering.
 }
 
 // Start initiates background WAN workers (presence heartbeat, pair request polling, public discovery sweep).
-func (ws *WanService) Start() {
+func (ws *WanService) Start() error {
 	ws.mu.Lock()
+	if ws.preferenceErr != nil {
+		if !ws.running {
+			ws.config.InternetModeEnabled = false
+		}
+		ws.mu.Unlock()
+		return ErrPreference
+	}
 	if ws.running {
 		ws.mu.Unlock()
-		return
+		return nil
 	}
 	endpoint, err := url.Parse(ws.client.baseURL)
 	if err != nil || endpoint.Host == "" || (endpoint.Scheme != "https" &&
@@ -153,12 +231,16 @@ func (ws *WanService) Start() {
 		ws.config.InternetModeEnabled = false
 		ws.mu.Unlock()
 		log.Println("[WanService] WAN disabled: configure your own Firebase RTDB URL (see docs/FIREBASE_SETUP.md)")
-		return
+		return nil
+	}
+	ws.config.InternetModeEnabled = true
+	if err := ws.saveConfigLocked(); err != nil {
+		ws.config.InternetModeEnabled = false
+		ws.mu.Unlock()
+		return err
 	}
 	ws.running = true
 	ws.stopChan = make(chan struct{})
-	ws.config.InternetModeEnabled = true
-	ws.saveConfigLocked()
 	stop := ws.stopChan
 	ws.mu.Unlock()
 
@@ -167,18 +249,32 @@ func (ws *WanService) Start() {
 	go ws.incomingRequestsLoop(stop)
 	go ws.publicDiscoveryLoop(stop)
 	go ws.syncTrustedDevicesLoop(stop)
+	return nil
 }
 
-// Stop halts all WAN background workers and cleans up presence.
-func (ws *WanService) Stop() {
+// Stop is an explicit WAN disable: persist OFF even if the runtime is idle.
+func (ws *WanService) Stop() error {
+	return ws.stop(true)
+}
+
+// Shutdown stops this process's WAN runtime without changing the user's saved
+// enable preference. Root/tray exit uses this; an explicit OFF still uses Stop.
+func (ws *WanService) Shutdown() {
+	ws.stop(false)
+}
+
+func (ws *WanService) stop(disablePreference bool) error {
 	ws.mu.Lock()
+	var saveErr error
+	if disablePreference {
+		ws.config.InternetModeEnabled = false
+		saveErr = ws.saveConfigLocked()
+	}
 	if !ws.running {
 		ws.mu.Unlock()
-		return
+		return saveErr
 	}
 	ws.running = false
-	ws.config.InternetModeEnabled = false
-	ws.saveConfigLocked()
 	close(ws.stopChan)
 	if ws.presenceCancel != nil {
 		ws.presenceCancel()
@@ -189,28 +285,29 @@ func (ws *WanService) Stop() {
 
 	log.Println("[WanService] Stopping WAN Mesh and cleaning up Firebase presence...")
 	ws.cleanupPresence()
+	return saveErr
 }
 
 // SetInternetMode toggles the master WAN internet mesh.
-func (ws *WanService) SetInternetMode(enable bool) {
+func (ws *WanService) SetInternetMode(enable bool) error {
 	if enable {
-		ws.Start()
-	} else {
-		ws.Stop()
+		return ws.Start()
 	}
+	return ws.Stop()
 }
 
 // SetDiscoveryMode updates the privacy & visibility mode (publicRadar, privateGhost, pinOnly).
-func (ws *WanService) SetDiscoveryMode(mode WanDiscoveryMode) {
+func (ws *WanService) SetDiscoveryMode(mode WanDiscoveryMode) error {
 	ws.mu.Lock()
 	ws.config.DiscoveryMode = mode
-	ws.saveConfigLocked()
+	err := ws.saveConfigLocked()
 	running := ws.running
 	ws.mu.Unlock()
 
 	if running {
 		go ws.syncPresenceImmediate()
 	}
+	return err
 }
 
 // SetOnStateChange registers a callback for WAN state notifications.
@@ -262,18 +359,32 @@ func (ws *WanService) GetState() *WanState {
 	}
 
 	return &WanState{
-		InternetModeEnabled: ws.config.InternetModeEnabled,
-		DiscoveryMode:       ws.config.DiscoveryMode,
-		IsFirebaseConnected: ws.isFirebaseConnected && time.Since(ws.lastPresenceAt) < desktopPresenceLease,
-		IsPresenceOnline:    ws.isPresenceOnline && time.Since(ws.lastPresenceAt) < desktopPresenceLease,
-		MyDeviceID:          cfg.DeviceID,
-		MyDeviceName:        cfg.DeviceName,
-		MyAvatarEmoji:       cfg.AvatarEmoji,
-		PublicDevices:       publicList,
-		TrustedDevices:      trustedList,
-		ActivePairCode:      activeCode,
-		PendingRequests:     reqList,
+		TrustedStorageError:   ws.trustedStorageErrorLocked(),
+		TrustedStorageWarning: ws.trustedWarning,
+		PreferenceError:       ws.preferenceErrorLocked(),
+		PreferenceWarning:     ws.preferenceWarning,
+		InternetModeEnabled:   ws.config.InternetModeEnabled,
+		DiscoveryMode:         ws.config.DiscoveryMode,
+		IsFirebaseConnected:   ws.isFirebaseConnected && time.Since(ws.lastPresenceAt) < desktopPresenceLease,
+		IsPresenceOnline:      ws.isPresenceOnline && time.Since(ws.lastPresenceAt) < desktopPresenceLease,
+		MyDeviceID:            cfg.DeviceID,
+		MyDeviceName:          cfg.DeviceName,
+		MyAvatarEmoji:         cfg.AvatarEmoji,
+		PublicDevices:         publicList,
+		TrustedDevices:        trustedList,
+		ActivePairCode:        activeCode,
+		PendingRequests:       reqList,
 	}
+}
+
+func (ws *WanService) preferenceErrorLocked() string {
+	if ws.preferenceErr == nil {
+		return ""
+	}
+	if _, guarded := ws.preferences.(*guardedPreferenceRepository); guarded {
+		return guardedPreferenceFailure
+	}
+	return ErrPreference.Error()
 }
 
 // GeneratePairCode generates a random 6-digit PIN pairing code with 5-minute validity.
@@ -281,7 +392,9 @@ func (ws *WanService) GeneratePairCode() (*WanPairCode, error) {
 	ws.mu.Lock()
 	if !ws.running {
 		ws.mu.Unlock()
-		ws.Start()
+		if err := ws.Start(); err != nil {
+			return nil, err
+		}
 		ws.mu.Lock()
 	}
 
@@ -321,11 +434,11 @@ func (ws *WanService) GeneratePairCode() (*WanPairCode, error) {
 	}
 
 	if err := ws.client.Put(ctx, "pairCodes/"+code, payload); err != nil {
-		log.Printf("[WanService] Error saving pairCode to Firebase: %v", err)
+		log.Println("[WanService] Pairing code could not be saved to the configured backend.")
 		return nil, err
 	}
 
-	log.Printf("[WanService] Generated 6-digit pair code: %s (expires in 5m)", code)
+	log.Println("[WanService] Generated a pairing code; expires in 5m.")
 	return pairCode, nil
 }
 
@@ -356,7 +469,9 @@ func (ws *WanService) ClaimPairCode(code string) (*WanDevice, error) {
 	ws.mu.Lock()
 	if !ws.running {
 		ws.mu.Unlock()
-		ws.Start()
+		if err := ws.Start(); err != nil {
+			return nil, err
+		}
 		ws.mu.Lock()
 	}
 	ws.mu.Unlock()
@@ -406,7 +521,7 @@ func (ws *WanService) ClaimPairCode(code string) (*WanDevice, error) {
 		return nil, fmt.Errorf("failed to send pairing request: %v", err)
 	}
 
-	log.Printf("[WanService] Sent pairing request to %s (%s). Awaiting response...", targetName, targetDeviceID)
+	log.Println("[WanService] Pairing request sent; awaiting response.")
 
 	// Poll request status for acceptance (timeout 45s)
 	startTime := time.Now()
@@ -477,7 +592,9 @@ func (ws *WanService) SendDirectPairRequest(targetDeviceID, targetName, targetPl
 	ws.mu.Lock()
 	if !ws.running {
 		ws.mu.Unlock()
-		ws.Start()
+		if err := ws.Start(); err != nil {
+			return nil, err
+		}
 		ws.mu.Lock()
 	}
 	ws.mu.Unlock()
@@ -503,7 +620,7 @@ func (ws *WanService) SendDirectPairRequest(targetDeviceID, targetName, targetPl
 	}
 	cancel()
 
-	log.Printf("[WanService] Sent direct 1-tap pair request to %s (%s). Awaiting acceptance...", targetName, targetDeviceID)
+	log.Println("[WanService] Direct pairing request sent; awaiting acceptance.")
 
 	// Poll request status for acceptance (timeout 45s)
 	startTime := time.Now()
@@ -574,7 +691,7 @@ func (ws *WanService) SendDirectPairRequest(targetDeviceID, targetName, targetPl
 			}
 
 			ws.AddTrustedDevice(device)
-			log.Printf("[WanService] Direct pairing successful with %s! Peer added to trusted peers.", targetName)
+			log.Println("[WanService] Direct pairing succeeded; peer added to trusted peers.")
 			return device, nil
 		}
 
@@ -734,7 +851,7 @@ func (ws *WanService) syncPresenceImmediate() {
 	}
 	if mode == ModePublicRadar && err == nil {
 		if err := client.Put(ctx, "public_presence/"+cfg.DeviceID, payload); err != nil {
-			log.Printf("[WanService] Public presence refresh failed: %v", err)
+			log.Println("[WanService] Public presence refresh failed.")
 		}
 	} else {
 		_ = client.Delete(ctx, "public_presence/"+cfg.DeviceID)

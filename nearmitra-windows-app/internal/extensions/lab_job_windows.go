@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -16,19 +15,6 @@ import (
 )
 
 const JobFileLimit = 4096
-
-var jobIdentifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
-
-func validJob(j *JobStatus) bool {
-	if j == nil || !jobIdentifier.MatchString(j.JobID) || j.SourceTimestamp.IsZero() || time.Until(j.SourceTimestamp) > 5*time.Second {
-		return false
-	}
-	switch j.Status {
-	case "queued", "running", "completed", "failed", "cancelled":
-		return true
-	}
-	return false
-}
 
 type JobFileProvider struct{ path string }
 

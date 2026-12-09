@@ -5,34 +5,30 @@ import (
 	"errors"
 	"math"
 	"time"
+
+	"nearmitra-windows-app/internal/resource"
 )
 
 const LabJobID = "nearmitra.lab-job-status"
 const LabJobReadID = "software.lab-job.status.read"
 const JobReadPermission = "software.status.read"
 
-type JobStatus struct {
-	JobID           string    `json:"job_id"`
-	Status          string    `json:"status"`
-	SourceTimestamp time.Time `json:"source_timestamp"`
-}
-type AdapterValue struct {
-	Number *float64
-	Job    *JobStatus
-}
+type JobStatus = resource.JobStatus
+type AdapterValue = resource.ProviderValue
 
 // Providers run only for an explicit authenticated GET read. They receive no
 // remote path, command or arguments. Return only the supported typed payload.
-type AdapterProvider interface {
-	Read(context.Context) (AdapterValue, error)
-}
+type AdapterProvider = resource.ReadOnlyProvider
 type AdapterDefinition struct {
 	Manifest Manifest
 	Provider AdapterProvider
 }
-type AdapterProviderFunc func(context.Context) (AdapterValue, error)
+type AdapterProviderFunc = resource.ReadOnlyProviderFunc
 
-func (f AdapterProviderFunc) Read(ctx context.Context) (AdapterValue, error) { return f(ctx) }
+// Retain the existing callers and wall-clock policy while the reported-value
+// rule is usable independently of Windows file I/O. This is not freshness or
+// proof that the reported job was independently executed.
+func validJob(job *JobStatus) bool { return resource.ValidJobStatus(job, time.Now()) }
 
 func LabJobManifest() Manifest {
 	return Manifest{SchemaVersion: 1, ID: LabJobID, Name: "Lab Job Status", Version: "1.0.0", Category: "software_adapter", SupportedHosts: []string{"windows"}, Capabilities: []Capability{{OperationID: LabJobReadID, Name: "Read saved lab job status", Access: "read", ValueType: "job_status", Unit: "status", Simulated: false}}, RequestedPermissions: []string{JobReadPermission}}
@@ -94,16 +90,40 @@ func validateAdapterValue(m Manifest, v AdapterValue) bool {
 	}
 	return false
 }
-func validateAdapterObservation(m Manifest, o *Observation, identity string) bool {
-	if o == nil {
-		return false
+
+var errInvalidObservation = errors.New("invalid_observation")
+
+// Keep the public check category while retaining the portable typed cause for
+// internal callers. Payload scope mismatch is not a TLS identity mismatch and
+// must not change the existing pairing/grant state.
+type invalidObservationBindingError struct{ cause error }
+
+func (e *invalidObservationBindingError) Error() string { return errInvalidObservation.Error() }
+func (e *invalidObservationBindingError) Unwrap() error { return e.cause }
+func (e *invalidObservationBindingError) Is(target error) bool {
+	return target == errInvalidObservation
+}
+
+func validateAdapterObservation(m Manifest, o *Observation, identity string) error {
+	if len(m.Capabilities) != 1 {
+		return errInvalidObservation
 	}
 	c := m.Capabilities[0]
-	if o.ExtensionID != m.ID || o.OperationID != c.OperationID || o.DeviceID != identity || o.SourceID != identity+adapterSourceSuffix(c.OperationID) || o.ValueType != c.ValueType || o.Unit != c.Unit || o.Simulated != c.Simulated || o.ObservedAt.IsZero() || time.Since(o.ObservedAt) > time.Minute || time.Until(o.ObservedAt) > 5*time.Second {
-		return false
+	expected := resource.OperationRef{ExtensionID: m.ID, OperationID: c.OperationID, DeviceID: identity, SourceID: identity + adapterSourceSuffix(c.OperationID)}
+	if err := resource.ValidateObservationReference(expected, o); err != nil {
+		return &invalidObservationBindingError{cause: err}
+	}
+	if o.ValueType != c.ValueType || o.Unit != c.Unit || o.Simulated != c.Simulated || o.ObservedAt.IsZero() || time.Since(o.ObservedAt) > time.Minute || time.Until(o.ObservedAt) > 5*time.Second {
+		return errInvalidObservation
 	}
 	if c.ValueType == "job_status" {
-		return o.SourceKind == "operator_status_file" && validJob(o.Job)
+		if o.SourceKind != "operator_status_file" || !validJob(o.Job) {
+			return errInvalidObservation
+		}
+		return nil
 	}
-	return o.Job == nil && !math.IsNaN(o.Value) && !math.IsInf(o.Value, 0)
+	if o.Job != nil || math.IsNaN(o.Value) || math.IsInf(o.Value, 0) {
+		return errInvalidObservation
+	}
+	return nil
 }

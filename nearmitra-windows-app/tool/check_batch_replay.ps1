@@ -1,4 +1,5 @@
 param([switch]$Experiments, [switch]$CLIParity)
+. (Join-Path $PSScriptRoot 'local-api.ps1')
 # Opt-in current-source desktop UI test; no settings changes or hardware reads.
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent $PSScriptRoot
@@ -6,7 +7,7 @@ $installedPath = Join-Path $env:LOCALAPPDATA 'Programs/NearMitra/NearMitra.exe'
 $existing = @(Get-Process NearMitra -ErrorAction SilentlyContinue)
 if ($existing.Count -gt 1 -or ($existing.Count -eq 1 -and $existing[0].Path -ne $installedPath)) { throw 'Close other test desktops first' }
 if ($existing.Count) {
-    $state = Invoke-RestMethod 'http://127.0.0.1:43880/api/state'
+    $state = Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/state'
     if ($state.voice.active -or $state.voice.ringing -or $state.cctv.active -or @($state.transfers | Where-Object {$null -ne $_ -and $_.status -notin @('completed','failed','cancelled')}).Count) { throw 'Do not interrupt a call, camera or transfer' }
 }
 $desktop = $null; $restore = $false

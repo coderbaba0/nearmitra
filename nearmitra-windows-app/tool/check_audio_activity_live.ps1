@@ -1,4 +1,5 @@
 param([switch]$CheckWorkflow,[switch]$CheckWorkspace)
+. (Join-Path $PSScriptRoot 'local-api.ps1')
 # Opt-in live validation. Build both executables first. Temporarily runs the
 # current desktop instead of an idle installed copy, restoring that copy finally.
 $ErrorActionPreference = 'Stop'
@@ -8,9 +9,9 @@ $mcpPath = Join-Path $workspace 'build/mcp/NearMitra-MCP.exe'
 $installedPath = Join-Path $env:LOCALAPPDATA 'Programs/NearMitra/NearMitra.exe'
 $existing = @(Get-Process NearMitra -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $installedPath })
 if ($existing.Count -ne 1) { throw 'Expected one installed desktop to restore' }
-$before = Invoke-RestMethod 'http://127.0.0.1:43880/api/state'
+$before = Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/state'
 if ($before.voice.active -or $before.voice.ringing -or @($before.peers).Count -gt 0) { throw 'Do not interrupt a desktop with calls or peers' }
-$devices = Invoke-RestMethod 'http://127.0.0.1:43880/api/audio/devices'
+$devices = Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/audio/devices'
 $target = $devices.devices | Where-Object { $_.is_default } | Select-Object -First 1
 if (-not $target -or $target.name -notmatch 'VB-Audio') { throw 'Requires an existing VB-Audio default; no settings will be changed' }
 Add-Type -AssemblyName System.Net.Http
@@ -63,6 +64,7 @@ $desktop = $null; $restore = $false; $client = $null; $response = $null; $fixtur
 function Open-Capture {
     $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, ('http://127.0.0.1:43880/api/audio/loopback?device=' + [Uri]::EscapeDataString($target.id)))
     $null = $request.Headers.Add('X-NearMitra-Audio','loopback')
+    $null = $request.Headers.Add('X-NearMitra-Session',(Get-NearMitraLocalSession).token)
     try { return $client.SendAsync($request,[Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult() } finally { $request.Dispose() }
 }
 try {
@@ -97,18 +99,18 @@ try {
     if($CheckWorkspace){
         $initial=(Call-MCP 'tools/call' @{name='get_windows_resource_workspace';arguments=@{}}).structuredContent
         if(-not $initial.available -or $initial.battery.support -ne 'unknown' -or $initial.selected_peer){throw 'Initial workspace observation incorrect'}
-        $null=Invoke-RestMethod 'http://127.0.0.1:43880/api/manual-pair' -Method Post -ContentType 'application/json' -Body '{"ip":"127.0.0.2"}'
+        $null=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/manual-pair' -Method Post -ContentType 'application/json' -Body '{"ip":"127.0.0.2"}'
         for($i=0;$i -lt 30;$i++){
-            $view=Invoke-RestMethod 'http://127.0.0.1:43880/api/resources/workspace'
+            $view=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/resources/workspace'
             $fixturePeer=$view.peers | Where-Object {$_.route_ip -eq '127.0.0.2'} | Select-Object -First 1
             if($fixturePeer){break}
             Start-Sleep -Milliseconds 100
         }
         if(-not $fixturePeer){throw ('Fixture was not discovered: '+($view.peers | ConvertTo-Json -Compress))}
-        $null=Invoke-RestMethod 'http://127.0.0.1:43880/api/resources/select' -Method Post -ContentType 'application/json' -Headers @{'X-NearMitra-Workspace'='user-action'} -Body (@{peer_id=$fixturePeer.discovery_id}|ConvertTo-Json -Compress)
+        $null=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/resources/select' -Method Post -ContentType 'application/json' -Headers @{'X-NearMitra-Workspace'='user-action'} -Body (@{peer_id=$fixturePeer.discovery_id}|ConvertTo-Json -Compress)
         $beforeRequest=(Call-MCP 'tools/call' @{name='get_windows_resource_workspace';arguments=@{}}).structuredContent
         if((Get-Content -LiteralPath $countPath -Raw).Trim() -ne '0' -or $beforeRequest.battery.last_success){throw 'Read-only MCP triggered a phone request'}
-        $raw=(Invoke-WebRequest 'http://127.0.0.1:43880/api/resources/check' -UseBasicParsing -Method Post -Headers @{'X-NearMitra-Workspace'='user-action'} -TimeoutSec 95).Content
+        $raw=(Invoke-NearMitraWebRequest 'http://127.0.0.1:43880/api/resources/check' -UseBasicParsing -Method Post -Headers @{'X-NearMitra-Workspace'='user-action'} -TimeoutSec 95).Content
         if($raw -is [byte[]]){$raw=[Text.Encoding]::UTF8.GetString($raw)}
         $lines=@($raw -split "`n" | Where-Object {$_.Trim()})
         $result=($lines[-1] | ConvertFrom-Json).workspace
@@ -120,11 +122,11 @@ try {
         Record-Activity 'resource workspace protocol fixture result (Android approval NOT RUN)' $last
     }
     if($CheckWorkflow){
-        $workflow=Invoke-RestMethod 'http://127.0.0.1:43880/api/audio/activity-workflow'
+        $workflow=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/audio/activity-workflow'
         if($workflow.enabled){throw 'Workflow was not off by default'}
-        $null=Invoke-RestMethod 'http://127.0.0.1:43880/api/audio/activity-workflow' -Method Post -ContentType 'application/json' -Headers @{'X-NearMitra-Workflow'='local-ollama'} -Body '{"enabled":true}'
+        $null=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/audio/activity-workflow' -Method Post -ContentType 'application/json' -Headers @{'X-NearMitra-Workflow'='local-ollama'} -Body '{"enabled":true}'
     }
-    $client=[Net.Http.HttpClient]::new();$client.Timeout=[TimeSpan]::FromSeconds(5)
+    $captureHandler=[Net.Http.HttpClientHandler]::new();$captureHandler.AllowAutoRedirect=$false;$client=[Net.Http.HttpClient]::new($captureHandler);$client.Timeout=[TimeSpan]::FromSeconds(5)
     $response=Open-Capture
     if([int]$response.StatusCode -ne 200){throw 'Capture did not start'}
     $stream=$response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
@@ -151,7 +153,7 @@ try {
     if($CheckWorkflow){
         $decisions=@()
         for($i=0;$i -lt 40;$i++){
-            $logs=(Invoke-RestMethod 'http://127.0.0.1:43880/api/state').logs
+            $logs=(Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/state').logs
             $decisions=@($logs | Where-Object {$_ -match '\[WORKFLOW\] '} | ForEach-Object {($_ -split '\[WORKFLOW\] ',2)[1] | ConvertFrom-Json})
             if($decisions.Count -gt 0){break}
             Start-Sleep -Milliseconds 100
@@ -162,7 +164,7 @@ try {
         $during=Read-Activity
         if(-not $during.active -or $during.session.endpoint_id -ne $target.id){throw 'Readiness check disrupted native capture'}
         Record-Activity 'workflow runtime-unavailable decision while capture continues' $decision
-        $null=Invoke-RestMethod 'http://127.0.0.1:43880/api/audio/activity-workflow' -Method Post -ContentType 'application/json' -Headers @{'X-NearMitra-Workflow'='local-ollama'} -Body '{"enabled":false}'
+        $null=Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/audio/activity-workflow' -Method Post -ContentType 'application/json' -Headers @{'X-NearMitra-Workflow'='local-ollama'} -Body '{"enabled":false}'
     }
     $client.CancelPendingRequests();$response.Dispose();$response=$null
     for($i=0;$i -lt 20;$i++){Start-Sleep -Milliseconds 50;$snapshot=Read-Activity;if(-not $snapshot.active){break}}
