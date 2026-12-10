@@ -40,10 +40,11 @@ type verifiedAdapterBinding struct {
 func (result adapterCallResult) accept(request adapterRequest) (externalReply, error) {
 	binding := result.binding
 	operation := selectedOperation(request.config)
-	if request.attempt == nil || binding == nil || binding.attempt == nil || binding.attempt != request.attempt ||
+	expectedInstance := adapterInstanceID(request.config.Pin, operation)
+	if expectedInstance == "" || request.attempt == nil || binding == nil || binding.attempt == nil || binding.attempt != request.attempt ||
 		binding.host != request.config.Host || binding.port != request.config.Port || binding.pin != request.config.Pin ||
 		binding.operation != operation || binding.action != request.action ||
-		binding.instance != adapterInstanceID(request.config.Pin, operation) || result.reply.InstanceID != binding.instance {
+		binding.instance != expectedInstance || result.reply.InstanceID != binding.instance {
 		return externalReply{}, errInvalidTransportResult
 	}
 	return result.reply, nil

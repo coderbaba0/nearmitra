@@ -21,9 +21,11 @@ type RelaySchedule struct {
 
 var scheduleState = struct {
 	sync.Mutex
-	Path    string
-	Items   []RelaySchedule
-	Storage StorageObservation
+	Path       string
+	Items      []RelaySchedule
+	Storage    StorageObservation
+	Repository relayScheduleRepository
+	Used       bool
 }{}
 
 func LoadRelaySchedules(path string) error {
@@ -33,6 +35,15 @@ func LoadRelaySchedules(path string) error {
 func loadRelaySchedulesWithRepository(path string, repository relayScheduleRepository) error {
 	scheduleState.Lock()
 	defer scheduleState.Unlock()
+	return loadRelaySchedulesLocked(path, repository)
+}
+
+func loadRelaySchedulesLocked(path string, candidate relayScheduleRepository) error {
+	repository := scheduleRepositoryLocked(candidate)
+	if guarded, ok := repository.(*guardedRelayScheduleRepository); ok && (guarded.loaded || path != guarded.path) {
+		return errScheduleStorage
+	}
+	scheduleState.Used = true
 	scheduleState.Path = path
 	loaded, found, err := repository.Load(path, scheduleState.Items)
 	scheduleState.Storage = observeStorage("schedules", "load", found, err)
@@ -48,6 +59,8 @@ func persistSchedules() error {
 
 // The existing callers hold scheduleState's lock for this synchronous save.
 func persistSchedulesWithRepository(repository relayScheduleRepository) error {
+	scheduleState.Used = true
+	repository = scheduleRepositoryLocked(repository)
 	if scheduleState.Path == "" {
 		err := fmt.Errorf("schedule storage unavailable")
 		scheduleState.Storage = observeStorage("schedules", "save", false, err)
@@ -55,6 +68,11 @@ func persistSchedulesWithRepository(repository relayScheduleRepository) error {
 	}
 	err := repository.Save(scheduleState.Path, scheduleState.Items)
 	scheduleState.Storage = observeStorage("schedules", "save", false, err)
+	if _, guarded := repository.(*guardedRelayScheduleRepository); guarded && err == errScheduleCommittedWarning {
+		scheduleState.Storage.Outcome = "warning"
+		scheduleState.Storage = storageNotice("schedules", scheduleState.Storage)
+		return nil
+	}
 	return err
 }
 func GetRelaySchedules() []RelaySchedule {
@@ -88,6 +106,9 @@ func AddRelayScheduleWithStorageObservation(s RelaySchedule) (StorageObservation
 	off := RelaySchedule{ID: s.ID + "_off", Endpoint: s.Endpoint, Channel: s.Channel, At: s.At.Add(time.Duration(s.DurationSeconds) * time.Second), Power: false, Status: "pending"}
 	scheduleState.Lock()
 	defer scheduleState.Unlock()
+	if err := scheduleAdmissionErrorLocked(); err != nil {
+		return storageNotice("schedules", scheduleState.Storage), err
+	}
 	pendingOff := map[string]bool{}
 	for _, entry := range scheduleState.Items {
 		if !entry.Power && entry.Status == "pending" {
@@ -116,12 +137,28 @@ func RunRelaySchedules(now time.Time) {
 		if s.Status != "pending" || now.Before(s.At) {
 			continue
 		}
-		dirty = true
+		if s.Power && (scheduleAdmissionErrorLocked() != nil || !scheduleRecoveryKnownLocked(*s)) {
+			// Preserve pending OFF rows and their retries even after persistence
+			// becomes uncertain. A blocked ON is never sent to the provider.
+			continue
+		}
 		if s.Power && (now.Sub(s.At) > time.Minute || !now.Before(s.At.Add(time.Duration(s.DurationSeconds)*time.Second))) {
+			dirty = true
 			s.Status = "skipped"
 			s.Error = "Start time passed while app was closed"
 			continue
 		}
+		if s.Power {
+			if _, bound := scheduleState.Repository.(*guardedRelayScheduleRepository); bound {
+				// Revalidate the retained native revision before the side effect.
+				// A cached successful load cannot establish that the file is still
+				// writable/current or that recovery evidence has not appeared.
+				if persistSchedules() != nil || scheduleAdmissionErrorLocked() != nil {
+					continue
+				}
+			}
+		}
+		dirty = true
 		relayOperations.Lock()
 		_, err := setRelayEndpoint(context.Background(), s.Endpoint, s.Power)
 		relayOperations.Unlock()

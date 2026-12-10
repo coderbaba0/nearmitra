@@ -364,6 +364,11 @@ func RenderChatView(hdc uintptr, bounds RECT, activePeer *models.Peer, messages 
 
 // RenderCCTVView renders live video stream feed, OpenCV filter selector, live stream recording, and telemetry HUD.
 func RenderCCTVView(hdc uintptr, bounds RECT, streamState *streaming.StreamState, theme FluentPalette, fontTitle, fontBody, fontSmall, fontSubhead uintptr, hitboxes *[]HitBox) {
+	var streamSnapshot streaming.StreamSnapshot
+	if streamState != nil {
+		streamSnapshot = streamState.Snapshot()
+	}
+
 	// Top Header
 	headerR := RECT{Left: bounds.Left + Scale(24), Top: bounds.Top + Scale(16), Right: bounds.Right - Scale(24), Bottom: bounds.Top + Scale(44)}
 	DrawTextSimple(hdc, "CCTV Surveillance & Computer Vision AI", headerR, theme.TextTitle, fontTitle, DT_LEFT|DT_VCENTER|DT_SINGLELINE)
@@ -385,7 +390,7 @@ func RenderCCTVView(hdc uintptr, bounds RECT, streamState *streaming.StreamState
 
 	for _, f := range filters {
 		btnFR := RECT{Left: filterX, Top: filterY, Right: filterX + btnFW, Bottom: filterY + btnFH}
-		isSelected := streamState != nil && streamState.SelectedFilter == f
+		isSelected := streamState != nil && streamSnapshot.SelectedFilter == f
 		bgColor := theme.BgCard
 		textColor := theme.TextBody
 		borderColor := theme.BorderColor
@@ -415,12 +420,12 @@ func RenderCCTVView(hdc uintptr, bounds RECT, streamState *streaming.StreamState
 	DrawRoundedBox(hdc, hudR, RGB(15, 23, 42), theme.BorderColor, Scale(6))
 
 	hudText1 := "🔴 LIVE FEED • 1080p FHD • 30 FPS"
-	hudText2 := fmt.Sprintf("Pipeline: %s", streamState.SelectedFilter)
+	hudText2 := fmt.Sprintf("Pipeline: %s", streamSnapshot.SelectedFilter)
 	DrawTextSimple(hdc, hudText1, RECT{Left: hudR.Left + Scale(10), Top: hudR.Top + Scale(6), Right: hudR.Right, Bottom: hudR.Top + Scale(24)}, theme.BadgeOnline, fontSmall, DT_LEFT|DT_VCENTER|DT_SINGLELINE)
 	DrawTextSimple(hdc, hudText2, RECT{Left: hudR.Left + Scale(10), Top: hudR.Top + Scale(26), Right: hudR.Right, Bottom: hudR.Top + Scale(46)}, theme.TextTitle, fontSmall, DT_LEFT|DT_VCENTER|DT_SINGLELINE)
 
 	// Live Stream HUD Overlay (Top-Right: Recording Status)
-	if streamState != nil && streamState.IsRecording {
+	if streamState != nil && streamSnapshot.IsRecording {
 		recR := RECT{Left: viewR.Right - Scale(160), Top: viewR.Top + Scale(14), Right: viewR.Right - Scale(16), Bottom: viewR.Top + Scale(50)}
 		DrawRoundedBox(hdc, recR, RGB(220, 38, 38), RGB(220, 38, 38), Scale(6))
 		DrawTextSimple(hdc, "⏺ REC 00:01:42", recR, RGB(255, 255, 255), fontSubhead, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
@@ -428,21 +433,21 @@ func RenderCCTVView(hdc uintptr, bounds RECT, streamState *streaming.StreamState
 
 	// Center Monitor Text
 	monitorCenterR := RECT{Left: viewR.Left, Top: viewR.Top + (viewR.Bottom-viewR.Top)/2 - Scale(25), Right: viewR.Right, Bottom: viewR.Top + (viewR.Bottom-viewR.Top)/2 + Scale(25)}
-	if streamState == nil || !streamState.Active {
+	if streamState == nil || !streamSnapshot.Active {
 		DrawTextSimple(hdc, "📹  Live Camera Feed Ready • Click smartphone in Radar to stream", monitorCenterR, theme.TextMuted, fontSubhead, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
 	} else {
 		DrawTextSimple(hdc, "[ LIVE COMPUTER VISION STREAM ACTIVE ]", monitorCenterR, theme.BadgeOnline, fontTitle, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
 	}
 
 	// AI Filter Diagnostic Banner (Bottom of Viewport)
-	if streamState != nil && streamState.SelectedFilter == streaming.CVFilterCropHealth {
+	if streamState != nil && streamSnapshot.SelectedFilter == streaming.CVFilterCropHealth {
 		diagR := RECT{Left: viewR.Left + Scale(16), Top: viewR.Bottom - Scale(44), Right: viewR.Right - Scale(16), Bottom: viewR.Bottom - Scale(14)}
 		DrawRoundedBox(hdc, diagR, RGB(6, 95, 70), theme.PrimaryGreen, Scale(6))
-		DrawTextSimple(hdc, fmt.Sprintf("🍃 %s", streamState.CropHealthStatus), diagR, RGB(236, 253, 245), fontSmall, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
-	} else if streamState != nil && streamState.SelectedFilter == streaming.CVFilterMotionDetection {
+		DrawTextSimple(hdc, fmt.Sprintf("🍃 %s", streamSnapshot.CropHealthStatus), diagR, RGB(236, 253, 245), fontSmall, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
+	} else if streamState != nil && streamSnapshot.SelectedFilter == streaming.CVFilterMotionDetection {
 		diagR := RECT{Left: viewR.Left + Scale(16), Top: viewR.Bottom - Scale(44), Right: viewR.Right - Scale(16), Bottom: viewR.Bottom - Scale(14)}
 		DrawRoundedBox(hdc, diagR, RGB(180, 83, 9), RGB(245, 158, 11), Scale(6))
-		DrawTextSimple(hdc, fmt.Sprintf("⚠️ Motion Activity Index: %d%% • Cattle / Intruder tracking grid active", streamState.MotionScore), diagR, RGB(255, 255, 255), fontSmall, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
+		DrawTextSimple(hdc, fmt.Sprintf("⚠️ Motion Activity Index: %d%% • Cattle / Intruder tracking grid active", streamSnapshot.MotionScore), diagR, RGB(255, 255, 255), fontSmall, DT_CENTER|DT_VCENTER|DT_SINGLELINE)
 	}
 
 	// Bottom Action Bar: Recording, Snapshots, Torch, Flip
@@ -452,7 +457,7 @@ func RenderCCTVView(hdc uintptr, bounds RECT, streamState *streaming.StreamState
 	btnRecR := RECT{Left: bounds.Left + Scale(24), Top: barY, Right: bounds.Left + Scale(160), Bottom: barY + Scale(44)}
 	recBg := RGB(220, 38, 38)
 	recText := "⏺ Start REC"
-	if streamState != nil && streamState.IsRecording {
+	if streamState != nil && streamSnapshot.IsRecording {
 		recBg = theme.BgCardHover
 		recText = "⏹ Stop REC"
 	}
@@ -468,7 +473,7 @@ func RenderCCTVView(hdc uintptr, bounds RECT, streamState *streaming.StreamState
 
 	// Flashlight Button
 	torchText := "🔦 Torch: OFF"
-	if streamState != nil && streamState.TorchOn {
+	if streamState != nil && streamSnapshot.TorchOn {
 		torchText = "🔦 Torch: ON"
 	}
 	btnTorchR := RECT{Left: bounds.Left + Scale(310), Top: barY, Right: bounds.Left + Scale(440), Bottom: barY + Scale(44)}

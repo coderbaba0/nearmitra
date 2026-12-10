@@ -67,20 +67,7 @@ type pairRequest struct {
 	PairingCode string `json:"pairing_code"`
 }
 
-func validateExternalManifest(m *Manifest) error {
-	if m == nil || ValidateManifest(*m) != nil || len(m.Capabilities) != 1 {
-		return errors.New("Unsupported external adapter manifest")
-	}
-	expected, err := adapterManifest(m.Capabilities[0].OperationID)
-	if err != nil {
-		return err
-	}
-	c, want := m.Capabilities[0], expected.Capabilities[0]
-	if m.ID != expected.ID || m.Category != expected.Category || c.ValueType != want.ValueType || c.Unit != want.Unit || c.Simulated != want.Simulated || m.RequestedPermissions[0] != expected.RequestedPermissions[0] {
-		return errors.New("Manifest does not match the approved adapter capability")
-	}
-	return nil
-}
+func validateExternalManifest(m *Manifest) error { return defaultAdapterCatalog.validate(m) }
 
 // No proxy, DNS, redirects, connection pool, TOFU or default certificate bypass.
 // The explicit SPKI pin is the trust root; TLS proves possession of its key.
@@ -92,6 +79,11 @@ func externalCall(ctx context.Context, call adapterRequest) (adapterCallResult, 
 	}
 	if !validPin(c.Pin) {
 		return adapterCallResult{}, errors.New("A full SHA-256 identity fingerprint is required")
+	}
+	// Operation registration is an independent prerequisite; invalid private
+	// callers cannot turn an empty derived identity into transport authority.
+	if _, err := adapterManifest(selectedOperation(c)); err != nil {
+		return adapterCallResult{}, err
 	}
 	transport := &http.Transport{Proxy: nil, DisableKeepAlives: true, DialContext: (&net.Dialer{Timeout: 2 * time.Second}).DialContext, TLSHandshakeTimeout: 2 * time.Second,
 		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {

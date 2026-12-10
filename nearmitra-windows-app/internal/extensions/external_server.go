@@ -1,7 +1,6 @@
 package extensions
 
 import (
-	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -18,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"nearmitra-windows-app/internal/resource"
 )
 
 type simulatorIdentity struct {
@@ -46,6 +47,10 @@ type AdapterServer struct {
 	onCount                func(SimulatorCounts)
 	identityStore          adapterIdentityRepository
 	identityStorageWarning string
+	readAdmission          *resource.ExclusiveAdmission
+	grantEpoch             *adapterGrantEpoch
+	activeRead             *adapterReadSession
+	registeredCatalog      *adapterCatalog
 }
 
 func randomSecret() string {
@@ -75,13 +80,12 @@ func NewAdapterServer(path string, definition AdapterDefinition, onCount func(Si
 }
 
 func newAdapterServerWithIdentityRepository(path string, definition AdapterDefinition, onCount func(SimulatorCounts), repository adapterIdentityRepository) (*AdapterServer, error) {
-	if definition.Provider == nil || validateExternalManifest(&definition.Manifest) != nil {
+	catalog, catalogErr := catalogForAdapterDefinition(definition)
+	if catalogErr != nil || definition.Provider == nil || catalog.validate(&definition.Manifest) != nil {
 		return nil, errors.New("Unsupported read-only adapter definition")
 	}
-	definition.Manifest.Capabilities = append([]Capability(nil), definition.Manifest.Capabilities...)
-	definition.Manifest.SupportedHosts = append([]string(nil), definition.Manifest.SupportedHosts...)
-	definition.Manifest.RequestedPermissions = append([]string(nil), definition.Manifest.RequestedPermissions...)
-	s := &AdapterServer{path: path, definition: definition, code: randomSecret(), onCount: onCount, identityStore: repository}
+	definition.Manifest = resource.CloneExtensionManifest(definition.Manifest)
+	s := &AdapterServer{registeredCatalog: catalog, path: path, definition: definition, code: randomSecret(), onCount: onCount, identityStore: repository, readAdmission: resource.NewExclusiveAdmission(), grantEpoch: &adapterGrantEpoch{1}}
 	loaded, err := s.identityRepository().Load()
 	s.identity = cloneRepositoryIdentity(loaded)
 	if errors.Is(err, os.ErrNotExist) {
@@ -141,7 +145,11 @@ func (s *AdapterServer) IdentityStorageWarning() string {
 	return s.identityStorageWarning
 }
 func (s *AdapterServer) Identity() string {
-	return adapterInstanceID(s.pin, s.definition.Manifest.Capabilities[0].OperationID)
+	prefix, _, ok := s.catalog().recipe(s.definition.Manifest.Capabilities[0].OperationID)
+	if !ok {
+		return ""
+	}
+	return prefix + s.pin
 }
 func (s *AdapterServer) Fingerprint() string { return s.pin }
 
@@ -171,7 +179,7 @@ func (s *AdapterServer) ResetAccess() error {
 	if err := s.saveIdentity(next); err != nil {
 		return err
 	}
-	s.identity = next
+	s.publishAdapterIdentityLocked(next)
 	return nil
 }
 func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -211,7 +219,7 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			respond(500)
 			return
 		}
-		s.identity = next
+		s.publishAdapterIdentityLocked(next)
 		s.code = ""
 		manifest := s.definition.Manifest
 		reply.Manifest = &manifest
@@ -239,9 +247,23 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply.OperationID = s.definition.Manifest.Capabilities[0].OperationID
 	case r.URL.Path == externalPrefix+"read" && r.Method == "GET":
 		s.counts.Reads++
-		ctx, cancel := context.WithTimeout(r.Context(), externalTimeout)
-		defer cancel()
-		value, readErr := s.definition.Provider.Read(ctx)
+		read, readErr := s.beginAdapterReadLocked(r.Context(), token)
+		if readErr != nil {
+			reply.Error = "provider_read_error"
+			respond(422)
+			return
+		}
+		defer read.cancel()
+		// The trusted provider never executes under the server state mutex.
+		// Even an uncooperative provider gets at most one retained worker.
+		s.mu.Unlock()
+		value, readErr := s.executeAdapterRead(read)
+		s.mu.Lock()
+		if read.ctx.Err() != nil || !s.adapterReadGrantCurrentLocked(read) {
+			reply.Error = "provider_read_error"
+			respond(422)
+			return
+		}
 		if readErr != nil || !validateAdapterValue(s.definition.Manifest, value) {
 			reply.Error = "provider_read_error"
 			status := 422
@@ -256,13 +278,11 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		capability := s.definition.Manifest.Capabilities[0]
-		observation := &Observation{ExtensionID: s.definition.Manifest.ID, OperationID: capability.OperationID, DeviceID: s.Identity(), SourceID: s.Identity() + adapterSourceSuffix(capability.OperationID), ValueType: capability.ValueType, Unit: capability.Unit, ObservedAt: time.Now().UTC(), Simulated: capability.Simulated, Job: value.Job}
+		observation := &Observation{ExtensionID: s.definition.Manifest.ID, OperationID: capability.OperationID, DeviceID: s.Identity(), SourceID: s.Identity() + s.sourceSuffix(capability.OperationID), ValueType: capability.ValueType, Unit: capability.Unit, ObservedAt: time.Now().UTC(), Simulated: capability.Simulated, Job: value.Job}
 		if value.Number != nil {
 			observation.Value = *value.Number
 		}
-		if value.Job != nil {
-			observation.SourceKind = "operator_status_file"
-		}
+		observation.SourceKind = s.sourceKind()
 		reply.Observation = observation
 
 	case r.URL.Path == externalPrefix+"revoke" && r.Method == "POST":
@@ -274,7 +294,7 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			respond(500)
 			return
 		}
-		s.identity = next
+		s.publishAdapterIdentityLocked(next)
 	default:
 		reply.Error = "not_found"
 		respond(404)

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"nearmitra-windows-app/internal/audioipc"
@@ -71,6 +72,7 @@ type systemAudioCaptureSession struct {
 	workflow         *audioReadinessWorkflow
 	workflowSession  string
 	activitySequence uint64
+	cleanupOutcome   loopbackCleanupOutcome
 }
 
 func startSystemAudioCapture(id string) (*systemAudioCaptureSession, error) {
@@ -86,16 +88,56 @@ func startSystemAudioCapture(id string) (*systemAudioCaptureSession, error) {
 	}, nil
 }
 
-func (s *systemAudioCaptureSession) close() {
+func (s *systemAudioCaptureSession) close() loopbackCleanupOutcome {
 	if s.workflow != nil {
 		s.workflow.endSession(s.workflowSession)
 	}
 	if s.Active {
-		s.source.close()
+		// Legacy injected providers remain compatible. Only a provider that
+		// actually reports native cleanup can establish Stop acknowledgment.
+		if source, ok := s.source.(interface{ closeWithOutcome() loopbackCleanupOutcome }); ok {
+			s.cleanupOutcome = source.closeWithOutcome()
+		} else {
+			s.source.close()
+			s.cleanupOutcome = loopbackCleanupOutcome{Stop: loopbackStopUnknown}
+		}
 		s.Active = false
 	}
 	if s.liveState != nil {
 		s.liveState.End(s.liveToken)
 	}
 	s.activity.reset()
+	if s.cleanupOutcome.Stop == "" {
+		s.cleanupOutcome.Stop = loopbackStopUnknown
+	}
+	return s.cleanupOutcome
+}
+
+// Activity Logs consume this observation immediately. No new cleanup registry,
+// IPC field or physical-stop inference is needed. The existing request owns all
+// calls, on its COM thread, and releases admission only after this returns.
+func (hs *HTTPServer) closeSystemAudioCapture(session *systemAudioCaptureSession, lease *resource.AdmissionLease) {
+	wasActive := session.Active
+	var leaseID uint64
+	cancelRequested := false
+	if lease != nil {
+		leaseID = lease.ID()
+		if wasActive {
+			lease.RequestCancel()
+			cancelRequested = true
+		}
+	}
+	outcome := session.close()
+	if !wasActive {
+		return
+	}
+	references := "unknown"
+	if outcome.LocalReferencesReleased {
+		references = "returned"
+	}
+	hresult := "not_observed"
+	if outcome.Stop == loopbackStopAcknowledged || outcome.Stop == loopbackStopFailed {
+		hresult = fmt.Sprintf("0x%08x", outcome.HRESULT)
+	}
+	hs.AddLog(fmt.Sprintf("[AUDIO] Native capture inactive: endpoint=%s, started=%s; local_owner=inactive, local_cleanup=returned, cancel_requested=%t, native_stop=%s, hresult=%s, owned_release_calls=%s, physical_stop=unverified, lease=%d", session.ResourceID, session.StartedAt.Format(time.RFC3339Nano), cancelRequested, outcome.Stop, hresult, references, leaseID))
 }

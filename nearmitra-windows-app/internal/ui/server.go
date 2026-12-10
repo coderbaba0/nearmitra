@@ -5,6 +5,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -55,7 +56,7 @@ type HTTPServer struct {
 	iotAuto                *iot.AutomationEngine
 	logs                   []string
 	transfers              []models.TransferProgress
-	streamSignals          []StreamSignalEvent
+	signalJournal          *streamSignalJournal
 	signalMu               sync.Mutex
 	typingPeers            map[string]time.Time
 	typingMu               sync.RWMutex
@@ -102,20 +103,19 @@ func NewHTTPServer(
 	iotAuto *iot.AutomationEngine,
 ) *HTTPServer {
 	hs := &HTTPServer{
-		port:          43880,
-		cfgMgr:        cfgMgr,
-		discovery:     discovery,
-		server:        server,
-		chatMgr:       chatMgr,
-		aiService:     aiService,
-		cctv:          cctv,
-		signaling:     signaling,
-		iotMgr:        iotMgr,
-		iotAuto:       iotAuto,
-		logs:          make([]string, 0),
-		transfers:     make([]models.TransferProgress, 0),
-		streamSignals: make([]StreamSignalEvent, 0),
-		typingPeers:   make(map[string]time.Time),
+		port:        43880,
+		cfgMgr:      cfgMgr,
+		discovery:   discovery,
+		server:      server,
+		chatMgr:     chatMgr,
+		aiService:   aiService,
+		cctv:        cctv,
+		signaling:   signaling,
+		iotMgr:      iotMgr,
+		iotAuto:     iotAuto,
+		logs:        make([]string, 0),
+		transfers:   make([]models.TransferProgress, 0),
+		typingPeers: make(map[string]time.Time),
 	}
 	globalHTTPServer = hs
 	return hs
@@ -172,13 +172,7 @@ func (hs *HTTPServer) PushStreamSignal(peerIP string, header models.WireHeader) 
 	if hs.interceptIncomingMedia(peerIP, header) {
 		return
 	}
-	hs.signalMu.Lock()
-	defer hs.signalMu.Unlock()
-	hs.streamSignals = append(hs.streamSignals, StreamSignalEvent{
-		PeerIP:   peerIP,
-		Header:   header,
-		Received: time.Now(),
-	})
+	hs.appendStreamSignalEvent(StreamSignalEvent{PeerIP: peerIP, Header: header, Received: time.Now()})
 	hs.AddLog(fmt.Sprintf("[SIGNAL] WebRTC Stream Signal [%s] received from %s", mediaSignalAuditType(header.Type), peerIP))
 	if strings.HasPrefix(header.Type, "wireless_audio_") && header.Reason != "" {
 		hs.AddLog(fmt.Sprintf("[AUDIO] %s from %s (peer details omitted)", mediaSignalAuditType(header.Type), peerIP))
@@ -218,7 +212,7 @@ func serveEmbeddedUI(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write(data)
 			return
 		}
-	} else if path == "app.js" || path == "local-session.js" || path == "box-counter.js" || path == "box-pilot.js" || path == "resource-workspace.js" || path == "extension-center.js" || path == "agent-connections.js" || path == "incoming-media.js" || path == "pilot-replay-inputs.js" || path == "replay-experiment.js" || path == "replay-publication.js" || path == "replay-comparison.js" || path == "replay-comparison-ui.js" || path == "batch-replay.js" || path == "batch-replay-fixtures.js" || path == "batch-replay-ui.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "history-pages.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
+	} else if path == "signal-feed.js" || path == "app.js" || path == "local-session.js" || path == "box-counter.js" || path == "box-pilot.js" || path == "resource-workspace.js" || path == "extension-center.js" || path == "agent-connections.js" || path == "incoming-media.js" || path == "pilot-replay-inputs.js" || path == "replay-experiment.js" || path == "replay-publication.js" || path == "replay-comparison.js" || path == "replay-comparison-ui.js" || path == "batch-replay.js" || path == "batch-replay-fixtures.js" || path == "batch-replay-ui.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "history-pages.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
 		data, err := fs.ReadFile(webFS, "web/"+path)
 		if err == nil {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -396,6 +390,9 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 	if hs.handleHistoryContinuation(w, r) {
 		return
 	}
+	// Read the CCTV owner's scalars before taking the unrelated server lock.
+	// Recording callbacks may use the server log; never nest these locks.
+	cctv := hs.cctvStatusSnapshot()
 	hs.mu.RLock()
 	peers := hs.discovery.GetPeers()
 	lanDevs := hs.discovery.GetLANDevices()
@@ -434,12 +431,7 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 			"theme":         hs.cfgMgr.GetConfig().ThemeMode,
 			"save_dir":      hs.cfgMgr.GetConfig().SaveDirectory,
 		},
-		"cctv": map[string]interface{}{
-			"active":          hs.cctv.Active,
-			"selected_filter": hs.cctv.SelectedFilter,
-			"is_recording":    hs.cctv.IsRecording,
-			"torch_on":        hs.cctv.TorchOn,
-		},
+		"cctv":  cctv,
 		"voice": pendingCall,
 		"ai": map[string]interface{}{
 			"provider":      aiCfg.Provider,
@@ -453,6 +445,16 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 	hs.addChatState(resp, r)
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
+}
+
+// Preserve the existing public four-field projection. Snapshot has no frames,
+// provider callbacks or actions, and reading it cannot start camera/recording.
+func (hs *HTTPServer) cctvStatusSnapshot() map[string]interface{} {
+	state := hs.cctv.Snapshot()
+	return map[string]interface{}{
+		"active": state.Active, "selected_filter": state.SelectedFilter,
+		"is_recording": state.IsRecording, "torch_on": state.TorchOn,
+	}
 }
 
 func (hs *HTTPServer) handleLANScan(w http.ResponseWriter, r *http.Request) {
@@ -1158,6 +1160,12 @@ func (hs *HTTPServer) handleCCTVSignalWithSender(w http.ResponseWriter, r *http.
 		signalPayload["type"] = sigType
 	}
 
+	wireID, _ := signalPayload["session_id"].(string)
+	finish, allowed := hs.beginStreamSignalDispatch(w, r, targetIP, sigType, wireID)
+	if !allowed {
+		return
+	}
+	defer finish()
 	if targetIP != "" {
 		err := send(targetIP, signalPayload)
 		if err != nil {
@@ -1175,16 +1183,7 @@ func (hs *HTTPServer) handleCCTVSignalWithSender(w http.ResponseWriter, r *http.
 
 // handleCCTVPollSignals returns any incoming WebRTC stream signals received from peers
 func (hs *HTTPServer) handleCCTVPollSignals(w http.ResponseWriter, r *http.Request) {
-	hs.signalMu.Lock()
-	signals := hs.streamSignals
-	hs.streamSignals = nil
-	hs.signalMu.Unlock()
-
-	w.Header().Set("Content-Type", "application/json")
-	if signals == nil {
-		signals = make([]StreamSignalEvent, 0)
-	}
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{"signals": signals})
+	hs.handleStreamSignalJournalPoll(w, r)
 }
 
 // handleStreamingSecurity handles GET (retrieve) and POST (update) for streaming security permissions
@@ -1267,7 +1266,27 @@ func (hs *HTTPServer) handleVoiceMute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleVoiceEnd(w http.ResponseWriter, r *http.Request) {
-	hs.signaling.EndCall()
+	ref := hs.signaling.SessionReference()
+	hs.handleVoiceEndWithProvider(w, r, func() error {
+		if ref.PeerIP() == "" {
+			return nil
+		}
+		if !hs.signaling.EndCallIfCurrent(ref) {
+			return fmt.Errorf("call session changed")
+		}
+		return nil
+	}, ref.PeerIP())
+}
+func (hs *HTTPServer) handleVoiceEndWithProvider(w http.ResponseWriter, r *http.Request, end func() error, selectedPeer ...string) {
+	finish, allowed := hs.beginCurrentCallDelivery(w, r, "call_ended", selectedPeer...)
+	if !allowed {
+		return
+	}
+	defer finish()
+	if err := end(); err != nil {
+		http.Error(w, "Call session changed; refresh before retrying", 409)
+		return
+	}
 	hs.AddLog("Voice call session ended.")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
@@ -1285,6 +1304,11 @@ func (hs *HTTPServer) handleCallInviteWithProvider(w http.ResponseWriter, r *htt
 		IsVideo  bool   `json:"is_video"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	finish, allowed := hs.beginStreamSignalDispatch(w, r, body.TargetIP, "call_invite", "")
+	if !allowed {
+		return
+	}
+	defer finish()
 	if err := invite(body.TargetIP, body.PeerID, body.PeerName, body.IsVideo); err != nil {
 		http.Error(w, err.Error(), 502)
 		return
@@ -1299,12 +1323,27 @@ func (hs *HTTPServer) handleCallInviteWithProvider(w http.ResponseWriter, r *htt
 }
 
 func (hs *HTTPServer) handleCallAnswer(w http.ResponseWriter, r *http.Request) {
-	hs.handleCallAnswerWithProvider(w, r, hs.signaling.AnswerCall)
+	ref := hs.signaling.SessionReference()
+	hs.handleCallAnswerWithProvider(w, r, func() error {
+		if ref.PeerIP() == "" {
+			return fmt.Errorf("no incoming call to answer")
+		}
+		return hs.signaling.AnswerCallIfCurrent(ref)
+	}, ref.PeerIP())
 }
 
-func (hs *HTTPServer) handleCallAnswerWithProvider(w http.ResponseWriter, r *http.Request, answer func() error) {
+func (hs *HTTPServer) handleCallAnswerWithProvider(w http.ResponseWriter, r *http.Request, answer func() error, selectedPeer ...string) {
+	finish, allowed := hs.beginCurrentCallDelivery(w, r, "call_accepted", selectedPeer...)
+	if !allowed {
+		return
+	}
+	defer finish()
 	if err := answer(); err != nil {
-		http.Error(w, err.Error(), 502)
+		status := http.StatusBadGateway
+		if modern, _ := signalVersion(r); modern && errors.Is(err, calling.ErrCallSessionChanged) {
+			status = http.StatusConflict
+		}
+		http.Error(w, err.Error(), status)
 		return
 	}
 	hs.AddLog("[CALL] Call answered.")
@@ -1313,7 +1352,27 @@ func (hs *HTTPServer) handleCallAnswerWithProvider(w http.ResponseWriter, r *htt
 }
 
 func (hs *HTTPServer) handleCallDecline(w http.ResponseWriter, r *http.Request) {
-	hs.signaling.DeclineCall()
+	ref := hs.signaling.SessionReference()
+	hs.handleCallDeclineWithProvider(w, r, func() error {
+		if ref.PeerIP() == "" {
+			return nil
+		}
+		if !hs.signaling.DeclineCallIfCurrent(ref) {
+			return fmt.Errorf("call session changed")
+		}
+		return nil
+	}, ref.PeerIP())
+}
+func (hs *HTTPServer) handleCallDeclineWithProvider(w http.ResponseWriter, r *http.Request, decline func() error, selectedPeer ...string) {
+	finish, allowed := hs.beginCurrentCallDelivery(w, r, "call_declined", selectedPeer...)
+	if !allowed {
+		return
+	}
+	defer finish()
+	if err := decline(); err != nil {
+		http.Error(w, "Call session changed; refresh before retrying", 409)
+		return
+	}
 	hs.AddLog("[CALL] Incoming call declined.")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true})

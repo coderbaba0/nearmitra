@@ -114,7 +114,15 @@ func (hs *HTTPServer) handleIncomingMedia(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Expected one media action", 400)
 		return
 	}
+	if versions := r.Header.Values(incomingMediaEventsHeader); len(versions) != 0 {
+		if a.Action != "attach" || len(versions) != 1 || versions[0] != "1" {
+			http.Error(w, "Unsupported incoming media event negotiation; use version 1 on attach", 400)
+			return
+		}
+		a.eventVersion = 1
+	}
 	result, err := hs.incomingMedia().action(a)
+	incomingMediaEventHeaders(w, result)
 	if err != nil {
 		agentJSON(w, 409, map[string]any{"error": err.Error(), "request": result.Request})
 		return

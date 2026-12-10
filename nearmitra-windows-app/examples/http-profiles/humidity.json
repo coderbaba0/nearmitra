@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "lab-humidity",
+  "name": "Lab humidity fixture",
+  "unit": "percent",
+  "endpoint": "http://127.0.0.1:43922/reading",
+  "value_path": ["sensor", "value"],
+  "simulated": true,
+  "enabled": false
+}

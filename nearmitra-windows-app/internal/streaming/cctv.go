@@ -54,6 +54,31 @@ type StreamState struct {
 	OnRecordingUpdate func(bool, string)
 }
 
+// StreamSnapshot contains only the scalar state used by existing CCTV displays.
+// It does not expose frames, callbacks, peer routes, or recording paths.
+type StreamSnapshot struct {
+	Active           bool
+	SelectedFilter   CVFilter
+	IsRecording      bool
+	TorchOn          bool
+	MotionScore      int
+	CropHealthStatus string
+}
+
+// Snapshot returns one coherent display observation without sharing mutable state.
+func (ss *StreamState) Snapshot() StreamSnapshot {
+	ss.mu.RLock()
+	defer ss.mu.RUnlock()
+	return StreamSnapshot{
+		Active:           ss.Active,
+		SelectedFilter:   ss.SelectedFilter,
+		IsRecording:      ss.IsRecording,
+		TorchOn:          ss.TorchOn,
+		MotionScore:      ss.MotionScore,
+		CropHealthStatus: ss.CropHealthStatus,
+	}
+}
+
 var (
 	streamInstance = &StreamState{
 		FPS:              30,

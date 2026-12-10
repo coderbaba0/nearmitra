@@ -19,8 +19,9 @@ import (
 )
 
 type Options struct {
-	Mode       string
-	StatusFile string
+	Mode        string
+	StatusFile  string
+	HTTPProfile string
 }
 
 func Run(defaultProfile, defaultListen string, factory func(Options) (extensions.AdapterDefinition, error)) error {
@@ -32,8 +33,12 @@ func Run(defaultProfile, defaultListen string, factory func(Options) (extensions
 	announceIP := flag.String("announce-interface", "", "Opt-in Nearby multicast on this explicit LAN IPv4; must match --listen")
 	name := flag.String("name", "", "Unverified discovery display name (does not define identity)")
 	statusFile := flag.String("status-file", "", "Operator-configured local JSON file (software adapter only)")
+	httpProfile := flag.String("http-profile", "", "Explicit local numeric HTTP profile JSON; no startup sensor read")
 	flag.Parse()
-	definition, err := factory(Options{Mode: *mode, StatusFile: *statusFile})
+	if *httpProfile != "" && *profile == "" {
+		return fmt.Errorf("--http-profile requires an explicit separate --profile identity directory")
+	}
+	definition, err := factory(Options{Mode: *mode, StatusFile: *statusFile, HTTPProfile: *httpProfile})
 	if err != nil {
 		return err
 	}
@@ -85,10 +90,7 @@ func Run(defaultProfile, defaultListen string, factory func(Options) (extensions
 	defer listener.Close()
 	counts(sim.Counts())
 	// Pairing secret is shown only on the local owner's console, never an HTTP endpoint.
-	label := "SOFTWARE STATUS from an operator-configured file"
-	if definition.Manifest.Capabilities[0].Simulated {
-		label = "SIMULATED generated data"
-	}
+	label := definition.SourceDescription()
 	fmt.Printf("%s; read-only extension contract v1\nListen: %s\nInstance: %s\nFingerprint: %s\nOne-time pairing secret: %s\n", label, listener.Addr(), sim.Identity(), sim.Fingerprint(), sim.PairingCode())
 	fmt.Printf("Extension: %s\nOperation: %s\nRequested access: %s\n", definition.Manifest.ID, definition.Manifest.Capabilities[0].OperationID, definition.Manifest.RequestedPermissions[0])
 	handler := withIdentityStorageNotice(sim, func(notice string) { fmt.Fprintln(os.Stderr, notice) })

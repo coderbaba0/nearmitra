@@ -2,13 +2,17 @@ package ai
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -18,6 +22,11 @@ import (
 
 const LocalOllamaInferenceID = resource.LocalOllamaInferenceID
 const localOllamaProbeTimeout = 3 * time.Second
+
+// One process-local metadata dispatch owner, not inference capacity or a grant.
+// Separate desktop/MCP processes do not share this limit. Never queue probes.
+var localOllamaProbeAdmission = resource.NewSharedAdmission(2)
+var localOllamaProbeSequence atomic.Uint64
 
 // Winsock errors are distinct from Go's synthetic POSIX errno values on Windows.
 const (
@@ -60,6 +69,24 @@ func DiscoverLocalOllama(ctx context.Context, cfg models.AIConfig) (result Local
 	result.LocalEndpoint = true
 	ctx, cancel := context.WithTimeout(ctx, localOllamaProbeTimeout)
 	defer cancel()
+	scope, ok := localOllamaMetadataScope(u.String(), cfg.OllamaModel)
+	if !ok {
+		result.Reason = "Local metadata admission is unavailable."
+		return
+	}
+	lease, err := localOllamaProbeAdmission.Acquire(ctx, scope, resource.AdmissionDecision{Outcome: resource.AdmissionAllow, Scope: scope})
+	if err != nil {
+		result.Reason = "Local metadata admission is unavailable."
+		if errors.Is(err, resource.ErrAdmissionBusy) {
+			result.Reason = "Local Ollama metadata checks are busy; retry this on-demand check."
+		} else if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			result.Reason = "The metadata check was cancelled or timed out."
+		}
+		return
+	}
+	// Body/transport cleanup below runs before release. Cancellation does not
+	// free a still-executing request or assert the server has stopped its work.
+	defer lease.Release()
 	// Never use an environment proxy or resolve localhost through DNS. Recheck
 	// the dial destination as well as the URL; redirects are never followed.
 	transport := &http.Transport{
@@ -141,6 +168,33 @@ func DiscoverLocalOllama(ctx context.Context, cfg models.AIConfig) (result Local
 		result.Reason = "The local runtime lists the selected model; inference has not been tested."
 	}
 	return
+}
+
+func localOllamaMetadataScope(endpoint, model string) (resource.AdmissionScope, bool) {
+	var sequence uint64
+	for {
+		previous := localOllamaProbeSequence.Load()
+		if previous == ^uint64(0) {
+			return resource.AdmissionScope{}, false
+		}
+		if localOllamaProbeSequence.CompareAndSwap(previous, previous+1) {
+			sequence = previous + 1
+			break
+		}
+	}
+	// A configuration target hash is an identity for this probe's selection,
+	// not authenticated device identity. Do not retain a raw endpoint in scope.
+	target := sha256.New()
+	_, _ = io.WriteString(target, endpoint)
+	_, _ = target.Write([]byte{0})
+	_, _ = io.WriteString(target, model)
+	return resource.AdmissionScope{
+		// The trusted adapter's role after local configuration checks; this is
+		// neither a caller credential nor a remote permission decision.
+		Principal: resource.PrincipalRef{Namespace: "local-metadata-provider", Key: [32]byte{1}},
+		RequestID: strconv.FormatUint(sequence, 10), OperationID: LocalOllamaInferenceID,
+		Action: "describe", RequestedResourceID: hex.EncodeToString(target.Sum(nil)),
+	}, true
 }
 
 func localOllamaHost(host string) bool {

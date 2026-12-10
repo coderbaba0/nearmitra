@@ -117,7 +117,7 @@ func TestWASAPIHandlerEmitsActivityForResolvedEndpointWithoutChangingPCM(t *test
 	hs, w := &HTTPServer{}, httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/api/audio/loopback", nil)
 	r.Header.Set("X-NearMitra-Audio", "loopback")
-	hs.handleAudioLoopback(w, r)
+	hs.handleAudioLoopback(w, authorizedAudioFixtureRequest(r))
 	logs := strings.Join(hs.logs, "\n")
 	for _, event := range []string{audioActivityStarted, audioActivityQuiet} {
 		if strings.Count(logs, event) != 1 || !strings.Contains(logs, event+": endpoint=resolved-default-id, observed=") {

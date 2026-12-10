@@ -5,9 +5,7 @@ import "nearmitra-windows-app/internal/resource"
 // cloneExtensionState detaches the existing owner's saved projection. Keep nil
 // versus empty slices and all fields intact; no second state owner is created.
 func cloneExtensionState(state State) State {
-	state.Manifest.SupportedHosts = append(state.Manifest.SupportedHosts[:0:0], state.Manifest.SupportedHosts...)
-	state.Manifest.Capabilities = append(state.Manifest.Capabilities[:0:0], state.Manifest.Capabilities...)
-	state.Manifest.RequestedPermissions = append(state.Manifest.RequestedPermissions[:0:0], state.Manifest.RequestedPermissions...)
+	state.Manifest = resource.CloneExtensionManifest(state.Manifest)
 	if state.LastCheck.StartedAt != nil {
 		at := state.LastCheck.StartedAt.Round(0)
 		state.LastCheck.StartedAt = &at
