@@ -30,9 +30,10 @@ func NewManager() *Manager {
 	mgr.support = ProbeHardwareCapabilities()
 	if dir, err := os.UserConfigDir(); err == nil {
 		loadGatewayConfigForManager(filepath.Join(dir, "NearMitra", "hardware.json"), true)
-		_ = LoadRelaySchedules(filepath.Join(dir, "NearMitra", "relay-schedules.json"))
+		loadRelaySchedulesForManager(filepath.Join(dir, "NearMitra", "relay-schedules.json"), true)
 	} else {
 		loadGatewayConfigForManager("", false)
+		loadRelaySchedulesForManager("", false)
 	}
 	go func() {
 		ticker := time.NewTicker(time.Second)

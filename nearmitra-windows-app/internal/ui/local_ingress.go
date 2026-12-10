@@ -157,6 +157,9 @@ func localIngressWithAuthority(next http.Handler, port int, authorized func(*htt
 			rejectLocalIngress(w, "Local session required; reopen from the trusted NearMitra launcher", http.StatusUnauthorized)
 			return
 		}
+		if api && authorized != nil && r.URL.Path != "/api/local/session" {
+			r = withLocalOperationAuthority(r)
+		}
 		if !localBulkBody(r.URL.Path) && r.Body != nil {
 			limit := localControlBodyLimit
 			if r.URL.Path == "/api/local/session" {

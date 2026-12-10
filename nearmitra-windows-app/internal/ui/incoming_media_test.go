@@ -479,17 +479,17 @@ func TestIncomingMediaOfferNeverReachesLegacySignalQueue(t *testing.T) {
 	hs.incomingMediaSend = func(_ context.Context, _ string, h map[string]any) error { sends = append(sends, h); return nil }
 	h := models.WireHeader{Type: "stream_offer", SenderID: "peer-a", InternetDeviceID: "internet-a", StreamType: "camera", SDP: incomingTestSDP("recvonly", "recvonly")}
 	hs.PushStreamSignal(incomingTestIP, h)
-	if len(hs.streamSignals) != 0 || f.m.request == nil || f.m.request.State != "pending" || len(sends) != 0 {
+	if len(savedStreamSignals(hs)) != 0 || f.m.request == nil || f.m.request.State != "pending" || len(sends) != 0 {
 		t.Fatal("raw offer exposed to stale browser or auto-replied")
 	}
 	f.m.action(incomingMediaAction{Action: "detach", UIID: f.ui})
 	hs.PushStreamSignal(incomingTestIP, h)
-	if len(hs.streamSignals) != 0 || len(sends) != 1 || sends[0]["type"] != "stream_rejected" {
+	if len(savedStreamSignals(hs)) != 0 || len(sends) != 1 || sends[0]["type"] != "stream_rejected" {
 		t.Fatal("absent UI did not fail closed")
 	}
 	// Unrelated protocols still follow the existing signaling path.
 	hs.PushStreamSignal(incomingTestIP, models.WireHeader{Type: "wireless_audio_offer"})
-	if len(hs.streamSignals) != 1 || hs.streamSignals[0].Header.Type != "wireless_audio_offer" {
+	if len(savedStreamSignals(hs)) != 1 || savedStreamSignals(hs)[0].Header.Type != "wireless_audio_offer" {
 		t.Fatal("unrelated signaling changed")
 	}
 }

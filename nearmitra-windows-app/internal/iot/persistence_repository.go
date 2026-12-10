@@ -69,6 +69,16 @@ func (fileRelayScheduleRepository) Load(path string, prior []RelaySchedule) ([]R
 	if err != nil {
 		return nil, false, err
 	}
+	loaded, err := decodeRelaySchedules(data, prior)
+	if err != nil {
+		return nil, false, err
+	}
+	return loaded, true, nil
+}
+
+// Both adapters retain legacy null/empty, duplicate/unknown fields and warm
+// omitted-field inheritance without mutating borrowed backing storage.
+func decodeRelaySchedules(data []byte, prior []RelaySchedule) ([]RelaySchedule, error) {
 	// Unmarshal can mutate earlier rows before a later type error. Copy the
 	// full backing capacity only after a successful read, preserving successful
 	// warm-load omitted fields even if decoding extends the visible slice.
@@ -79,9 +89,9 @@ func (fileRelayScheduleRepository) Load(path string, prior []RelaySchedule) ([]R
 		loaded = loaded[:len(prior)]
 	}
 	if err := json.Unmarshal(data, &loaded); err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return loaded, true, nil
+	return loaded, nil
 }
 
 func (fileRelayScheduleRepository) Save(path string, rows []RelaySchedule) error {

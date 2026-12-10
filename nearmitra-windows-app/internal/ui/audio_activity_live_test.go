@@ -39,7 +39,10 @@ func TestAudioActivityLiveWASAPI(t *testing.T) {
 	}
 	hs := &HTTPServer{}
 	handlerDone := make(chan struct{})
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { defer close(handlerDone); hs.handleAudioLoopback(w, r) }))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(handlerDone)
+		hs.handleAudioLoopback(w, authorizedAudioFixtureRequest(r))
+	}))
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()

@@ -8,7 +8,6 @@ import (
 	"log"
 	"net"
 	"os"
-	"path/filepath"
 	"time"
 
 	"nearmitra-windows-app/internal/ai"
@@ -22,16 +21,6 @@ import (
 	"nearmitra-windows-app/internal/ui"
 	"nearmitra-windows-app/internal/wan"
 )
-
-type syncWriter struct {
-	file *os.File
-}
-
-func (s *syncWriter) Write(p []byte) (n int, err error) {
-	n, err = s.file.Write(p)
-	_ = s.file.Sync()
-	return
-}
 
 func main() {
 	controlOptions, controlErr := parseNearbyControlOptions(os.Args[1:])
@@ -47,17 +36,15 @@ func main() {
 		return // Maintenance never starts desktop, discovery or live providers.
 	}
 
-	// Setup persistent logging
-	logDir := filepath.Join(os.Getenv("LOCALAPPDATA"), "NearMitra")
-	_ = os.MkdirAll(logDir, 0755)
-	logFile, err := os.OpenFile(filepath.Join(logDir, "app.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
-	if err == nil {
-		log.SetOutput(&syncWriter{file: logFile})
-		defer logFile.Close()
-	}
+	// Diagnostics are separate from saved resource data. Full or unsupported
+	// files are kept; no rotation, truncation or unsafe fallback is performed.
+	diagnostics := openDesktopDiagnostics(os.Getenv("LOCALAPPDATA"), os.Stderr)
+	log.SetOutput(diagnostics.output())
+	defer diagnostics.close()
 
 	defer func() {
 		if r := recover(); r != nil {
+			diagnostics.recordPanic()
 			log.Println("[Main] Fatal panic recovered; private diagnostic details omitted.")
 		}
 	}()
@@ -135,6 +122,10 @@ func main() {
 		log.Println("[Main] Hardware settings storage binding failed; no legacy fallback was attempted.")
 		return
 	}
+	if err := configureIOTScheduleStore(); err != nil {
+		log.Println("[Main] Relay schedule storage binding failed; no legacy fallback was attempted.")
+		return
+	}
 	iotMgr := iot.NewManager()
 	defer iotMgr.Close()
 
@@ -182,7 +173,7 @@ func main() {
 		if controlOwner != nil {
 			_ = controlOwner.Close() // log.Fatalf bypasses deferred cleanup.
 		}
+		diagnostics.recordPanic()
 		log.Fatalf("Application runtime error: %v", err)
-		_ = os.WriteFile(filepath.Join(logDir, "panic.log"), []byte(fmt.Sprintf("%v", err)), 0644)
 	}
 }

@@ -674,3 +674,78 @@ independent route evidence.
 - `tool/check_external_extensions.cjs`, `check_external_extensions.ps1`: built UI,
   standalone process, same-user IPC/MCP and local test-model evidence; exact restore.
 - This document. All prior uncommitted milestones are preserved.
+
+
+## P5 configured numeric HTTP profiles - standalone host slice
+
+The existing simulator executable now accepts `--http-profile` for an installed
+read-only HTTP/JSON provider. Default temperature and Lab Job modes retain their
+v1 declarations and grants. **Custom profiles are not yet accepted by the desktop
+Extension Center/Workspace/MCP client**; its default approval catalog still has
+only the original two operations. Do not infer approval from a discovered manifest.
+
+Editable examples: `examples/http-profiles/temperature.json` and `humidity.json`.
+Both are disabled initially. Configure an actual compatible upstream endpoint and
+set `enabled:true` explicitly before launch. The examples declare simulated lab
+reports; no real hardware or upstream producer is bundled or automatically started.
+Each upstream must return an object such as `{"sensor":{"value":22.5}}`.
+
+When a source build is needed, overwrite the existing output; avoid new EXE copies:
+
+```powershell
+go build -o build/external-extensions/NearMitra-Simulator.exe ./cmd/nearmitra-simulator
+
+# Use dedicated identity directories for independent instances.
+.\build\external-extensions\NearMitra-Simulator.exe --listen 127.0.0.1:43917 --profile "$env:LOCALAPPDATA\NearMitraHTTP\temperature" --http-profile .\examples\http-profiles\temperature.json
+.\build\external-extensions\NearMitra-Simulator.exe --listen 127.0.0.1:43918 --profile "$env:LOCALAPPDATA\NearMitraHTTP\humidity" --http-profile .\examples\http-profiles\humidity.json
+```
+
+An explicit `--profile` is required before file/identity/listener work. This prevents
+implicit reuse of the simulator default; it cannot prevent an operator explicitly
+choosing an existing directory. Use a different directory for each independent key.
+Existing opt-in discovery and its `adapter.<SPKI>` announcement shape are reused;
+announcements remain unverified candidates. Discovery names have the existing80-byte
+limit; use a shorter `--name` override for a longer profile display name. Real LAN
+and DirectP2P profile tests are NOT RUN.
+
+Profile schema1 requires exactly `schema_version`, `id`, `name`, `unit`, `endpoint`,
+`value_path`, `simulated`, `enabled`. File4KiB, ID32bytes/name128bytes/unit32ASCII,
+path1-8literal object keys of at most64bytes; no expressions, arrays or evaluation.
+Endpoints use literal private/loopback IPv4 HTTP(S), fixed GET, no credentials,
+query, fragment, DNS, environment proxy or redirect. HTTPS uses normal certificate
+verification and TLS1.3 minimum. Responses4KiB/headers8KiB; total request/body3s,
+JSON depth16/members128/nodes512, decoded duplicate keys and malformed UTF8 rejected.
+Missing/null/string/nonfinite values are errors; numeric zero is valid. Only the
+selected finite float64 is returned; no raw body, URL or configuration path.
+
+The operation/source include a full SHA256 of canonical normalized configuration,
+including endpoint, mapping, unit and provenance. A changed profile cannot use an
+old grant. Configuration is read once: edits require restart and are not live
+cancellation. Disabled launch creates no identity/listener/upstream connection;
+it does not erase a durable grant. Restoring the same original configuration can
+restore its still-valid original grant until it is explicitly revoked/replaced.
+The existing authenticated `/extension/v1/revoke` remains the revocation operation.
+
+`source_kind:configured_http_report` is fixed by the installed factory. Units and
+simulated flag are declarations. `observed_at` is adapter read time, not sensor
+measurement time/stability or independent verification. Plain HTTP does not prove
+upstream identity. Choose a genuinely read-only upstream GET endpoint; the adapter
+cannot prove that an arbitrary service has no side effects. Process separation is
+not a complete OS sandbox.
+
+Actual same-PC current-build evidence: two sequential configurations returned
+SIMULATED22.5degC and60percent with separate keys/grants; exactly2upstream requests.
+Startup/pairing/metadata/denied/revoked requests added0reads. Missing identity-dir
+and disabled launches failed before identity creation. Source fixtures also cover
+simultaneous independent server owners, zero, stale results on revoke, changed
+configuration and explicit restoration. This is not desktop custom-profile support.
+Opt-in reproduction (uses temporary files/owned loopback fixtures, no hardware):
+
+```powershell
+$env:NEARMITRA_HTTP_PROFILE_HOST_EXE = (Resolve-Path .\build\external-extensions\NearMitra-Simulator.exe).Path
+go test -count=1 ./cmd/nearmitra-simulator -run '^TestHTTPProfileBuiltHost' -v
+Remove-Item Env:NEARMITRA_HTTP_PROFILE_HOST_EXE
+```
+
+Test bootstrap/grant values stay in memory. The current phase report and repository-root
+`build/p5-http-profile-baseline` contain exact hashes, commands and isolated rollback.

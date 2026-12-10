@@ -2664,36 +2664,60 @@ let isRemoteCctvConnected = false;
 let isRemoteTorchActive = false;
 let isRemoteMicMuted = false;
 let streamSignalPollerInterval = null;
+let streamSignalFeed = null;
+function getStreamSignalFeed() {
+  if (!streamSignalFeed && typeof NearMitraSignalFeed !== 'undefined') {
+    streamSignalFeed = new NearMitraSignalFeed({fetch:(...args)=>fetch(...args),handle:handleIncomingStreamSignal,onLost:stopSignalFeedConsumers});
+  }
+  return streamSignalFeed;
+}
+async function streamSignalHeaders() { return await getStreamSignalFeed()?.headers() || {}; }
+function stopSignalFeedConsumers(reason) {
+  // R02 version1 owns its separate approved-request journal. A local camera
+  // preview is independent too; neither is ended by this delivery failure.
+  const cleanup=[];
+  if (wirelessAudio?.session) cleanup.push(wirelessAudio.stop(true,reason));
+  wirelessAudio?.early?.clear();
+  if (desktopCall?.session) cleanup.push(desktopCall.stop(true));
+  if (remoteCctvSession) disconnectRemoteCctv(reason);
+  if (incomingMediaController?.eventVersion===0 && incomingMediaController?.session) void incomingMediaController.stop(reason);
+  pendingRemoteCandidates=[];
+  showToast(reason);
+  return Promise.allSettled(cleanup);
+}
 
 async function sendWebRTCSignalToTarget(targetIP, header) {
   if (!targetIP) return;
+  const session=remoteCctvSession;
+  if(session && header.type==='stream_stopped')session.sendingStop=true;
   try {
-    const payload = { target_ip: targetIP, ...header };
-    await fetch("/api/cctv/signal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-  } catch (err) {
-    console.error("sendWebRTCSignal error:", err);
+    const delivery=session?.deliveryHeaders || await streamSignalHeaders();
+    if(session && remoteCctvSession!==session && header.type!=='stream_stopped')return;
+    const response=await fetch('/api/cctv/signal',{method:'POST',headers:{'Content-Type':'application/json',...delivery},body:JSON.stringify({target_ip:targetIP,...header})});
+    if(!response.ok)throw Error('Stream signaling unavailable');
+  } catch (_) {
+    if(session && remoteCctvSession===session)disconnectRemoteCctv('Stream signaling unavailable; reconnect explicitly');
+  } finally {
+    if(session && header.type==='stream_stopped')getStreamSignalFeed()?.release(session.deliveryHeaders,session.ip,'stream_offer');
   }
 }
 
 function startStreamSignalPoller() {
   if (streamSignalPollerInterval) return;
+  const feed=getStreamSignalFeed();
+  if(feed) {
+    void feed.poll();
+    streamSignalPollerInterval=setInterval(()=>{void feed.poll();},200);
+    window.addEventListener('beforeunload',()=>feed.close());
+    return;
+  }
+  // Older embedded asset/test consumers keep the legacy response contract.
   let polling=false;
-  streamSignalPollerInterval = setInterval(async () => {
+  streamSignalPollerInterval=setInterval(async()=>{
     if(polling)return;polling=true;
-    try {
-      const res = await fetch("/api/cctv/poll-signals");
-      if (!res.ok) return;
-      const data = await res.json();
-      const signals = data.signals || [];
-      for (const sig of signals) {
-        await handleIncomingStreamSignal(sig);
-      }
-    } catch (e) { } finally {polling=false;}
-  }, 200);
+    try {const response=await fetch('/api/cctv/poll-signals');if(response.ok)for(const signal of (await response.json()).signals || [])await handleIncomingStreamSignal(signal);}
+    catch(_) {} finally {polling=false;}
+  },200);
 }
 
 async function handleIncomingStreamSignal(sig) {
@@ -2708,8 +2732,9 @@ async function handleIncomingStreamSignal(sig) {
   }
 
   if(hdr.type.startsWith('webrtc_') || hdr.type.startsWith('call_')) {
+    const session=desktopCall.session;
     try {await desktopCall.handle(sig.peer_ip || sig.sender_ip,hdr);}
-    catch(error){await desktopCall.fail(error);}
+    catch(error){if(desktopCall.session===session)await desktopCall.fail(error);}
     return;
   }
   console.log("📥 [WebRTC Signal Received]", hdr.type, hdr);
@@ -2767,16 +2792,19 @@ async function handleIncomingStreamSignal(sig) {
       }
 
       if (pendingRemoteCandidates && pendingRemoteCandidates.length > 0) {
-        for (const cand of pendingRemoteCandidates) {
+        const candidates=pendingRemoteCandidates;
+        pendingRemoteCandidates=[];
+        for (const cand of candidates) {
+          if (remoteCctvSession !== session || remotePeerConnection !== pc) return;
           try {
             await pc.addIceCandidate(new RTCIceCandidate(cand));
           } catch (e) {
             console.warn("Error adding pending ice candidate:", e);
           }
         }
-        pendingRemoteCandidates = [];
       }
     }
+    if (remoteCctvSession !== session || remotePeerConnection !== pc) return;
     startCctvVisionPipeline();
     showToast(`[CCTV] Connected to ${peerDisplayName} Live Stream!`);
   } else if (hdr.type === 'stream_ice') {
@@ -2794,6 +2822,7 @@ async function handleIncomingStreamSignal(sig) {
           console.warn("Error adding ice candidate:", e);
         }
       } else {
+        if (pendingRemoteCandidates.length>=128) { disconnectRemoteCctv('Too many pending camera signals'); return; }
         pendingRemoteCandidates.push(candidateInit);
       }
     }
@@ -2827,14 +2856,38 @@ function initIncomingMediaAuthorization() {
   // Missing controls must never register a supposedly usable approval UI.
   if (ids.some(id => !nodes[id]) || !navigator.mediaDevices?.getUserMedia) return;
   let displayedRequest = '', previousFocus = null, closedNotice = '';
-  const request = async body => {
+  const request = async (body,options) => {
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(),2000);
+    let response, metadata;
     try {
-      const response = await fetch('/api/cctv/incoming-media',{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body),signal:abort.signal,keepalive:true});
+      const headers = {'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'};
+      if (body.action === 'attach' && options?.events === 1) headers['X-NearMitra-Media-Events'] = '1';
+      response = await fetch('/api/cctv/incoming-media',{method:'POST',headers,body:JSON.stringify(body),signal:abort.signal,keepalive:true});
+      const version = response.headers.get('X-NearMitra-Media-Events');
+      if (version !== null) {
+        if (version !== '1') throw Error('Unsupported incoming media event version');
+        metadata = {version:1};
+        const id = response.headers.get('X-NearMitra-Media-Request');
+        if (id !== null) metadata.requestID = id;
+        for (const field of ['Oldest','Latest','Cursor']) {
+          const raw = response.headers.get('X-NearMitra-Media-'+field);
+          if (raw === null) continue;
+          const value = Number(raw);
+          if (!/^(0|[1-9][0-9]*)$/.test(raw) || !Number.isSafeInteger(value)) throw Error('Invalid incoming media event cursor');
+          metadata[field.toLowerCase()] = value;
+        }
+        const resync = response.headers.get('X-NearMitra-Media-Resync');
+        if (resync !== null && resync !== 'required') throw Error('Invalid incoming media event resync state');
+        metadata.resync = resync === 'required';
+      }
       const json = (response.headers.get('content-type') || '').includes('application/json');
       const data = json ? await response.json() : {error:await response.text()};
       if (!response.ok) throw Error(data.error || 'Incoming media authorization unavailable');
-      return data;
+      return metadata ? {...data,_mediaEvents:metadata} : data;
+    } catch(e) {
+      if (response) e.status = response.status;
+      if (metadata) e._mediaEvents = metadata;
+      throw e;
     } finally { clearTimeout(timer); }
   };
   incomingMediaController = new NearMitraIncomingMedia.IncomingMedia({
@@ -2896,6 +2949,8 @@ function initIncomingMediaAuthorization() {
 }
 
 function disconnectRemoteCctv(reason = "") {
+  const endedSession=remoteCctvSession;
+  if(endedSession && !endedSession.sendingStop) getStreamSignalFeed()?.release(endedSession.deliveryHeaders,endedSession.ip,'stream_offer');
   if (typeof boxPilot !== 'undefined') boxPilot.lose(reason || 'CCTV stopped');
   remoteCctvSession = null;
   isRemoteCctvConnected = false;
@@ -2985,6 +3040,8 @@ async function toggleRemoteCctvConnection() {
       const session = { id: crypto.randomUUID(), peerID: targetPeer.id, identityID: targetPeer.internet_device_id || '', name: targetPeer.name, ip: targetPeer.ip, pc, accepted: false, track: null, startedAt: Date.now() };
       remoteCctvSession = session;
       requestedSession = session;
+      session.deliveryHeaders=await getStreamSignalFeed()?.begin(session.ip,'stream_offer') || {};
+      if(remoteCctvSession!==session){getStreamSignalFeed()?.release(session.deliveryHeaders,session.ip,'stream_offer');return;}
 
       remotePeerConnection.addTransceiver('video', { direction: 'recvonly' });
       remotePeerConnection.addTransceiver('audio', { direction: 'recvonly' });
@@ -7586,8 +7643,9 @@ function streamFileOverWan(file,peerId,peerName,folder=false) {
  return send;
 }
 
-async function callRequest(path,body) {
- const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body || {})});
+async function callRequest(path,body,scopedHeaders) {
+ const delivery=scopedHeaders || (path==='/api/cctv/signal' || path.startsWith('/api/call/') ? await streamSignalHeaders() : {});
+ const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...delivery},body:JSON.stringify(body || {}),signal:globalThis.AbortSignal?.timeout?.(5000)});
  if(!response.ok)throw new Error(await response.text());
 }
 function callElement(id){return document.getElementById(id);}
@@ -7627,6 +7685,8 @@ function startCallAudioStats(){
  callAudioStatsTimer=setInterval(updateCallAudioStats,1000);updateCallAudioStats();
 }
 const desktopCall=new NearMitraCall({
+ prepare:async(peer,session)=>{session.deliveryHeaders=await getStreamSignalFeed()?.begin(peer.ip,'call_invite') || {};if(desktopCall.session!==session)getStreamSignalFeed()?.release(session.deliveryHeaders,peer.ip,'call_invite');},
+ releaseDelivery:session=>getStreamSignalFeed()?.release(session.deliveryHeaders,session.peer.ip,'call_invite'),
  createPeerConnection:config=>new RTCPeerConnection(config),
  getUserMedia:async constraints=>{
   const session=desktopCall.session;
@@ -7640,10 +7700,10 @@ const desktopCall=new NearMitraCall({
  onMedia:session=>syncCallMedia(session),
  createStream:tracks=>new MediaStream(tracks),
  releaseMedia:stream=>pcAudioCapture.release(stream),
- invite:(peer,video)=>callRequest('/api/call/invite',{target_ip:peer.ip,peer_id:peer.id,peer_name:peer.name,is_video:video}),
- answer:()=>callRequest('/api/call/answer'),
- end:()=>callRequest('/api/call/end'),
- sendSignal:(ip,header)=>callRequest('/api/cctv/signal',{target_ip:ip,...header}),
+ invite:(peer,video,session)=>callRequest('/api/call/invite',{target_ip:peer.ip,peer_id:peer.id,peer_name:peer.name,is_video:video},session.deliveryHeaders),
+ answer:(peer,session)=>callRequest('/api/call/answer',null,session.deliveryHeaders),
+ end:(peer,session)=>callRequest('/api/call/end',null,session.deliveryHeaders || {}),
+ sendSignal:(ip,header,session)=>callRequest('/api/cctv/signal',{target_ip:ip,...header},session.deliveryHeaders),
  onLocal:stream=>{localMediaStream=stream;peerConnection=desktopCall.session?.pc;const video=callElement('localVideo');if(video)video.srcObject=stream;},
  onRemote:stream=>{
   let audio=callElement('remoteCallAudio');
@@ -7684,7 +7744,7 @@ async function startCallWithPeer(ip,name,isVideo=false,mode='duplex') {
  catch(error){showToast('Could not start call: '+describePcMediaError(error));}
 }
 function showIncomingCallOverlay(name,ip,isVideo) {
- if(wirelessAudio?.session){callRequest('/api/call/decline').catch(()=>{});return;}
+ if(wirelessAudio?.session){declineCallForPeer(ip).catch(()=>{});return;}
  incomingCallData={peerName:name,peerIP:ip,isVideo};
  callText('icPeerName',name);callText('icAvatar',getInitials(name || 'Peer'));callText('icCallType',isVideo?'Nearby video call':'Nearby audio call');
  callDisplay('incomingCallOverlay','flex');
@@ -7697,9 +7757,14 @@ async function answerIncomingCall(){
   switchTab('voice',true);setCallMode(incoming.isVideo?'video':'audio');
   const peer=(appState.peers || []).find(p=>p.ip===incoming.peerIP) || {id:incoming.peerIP,ip:incoming.peerIP,name:incoming.peerName};
   await desktopCall.accept(peer,incoming.isVideo);
- }catch(error){await callRequest('/api/call/decline').catch(()=>{});showToast('Could not answer call: '+error.message);}
+ }catch(error){if(!desktopCall.session)await declineCallForPeer(incoming.peerIP).catch(()=>{});showToast('Could not answer call: '+error.message);}
 }
-async function declineIncomingCall(){hideIncomingCallOverlay();await callRequest('/api/call/decline').catch(error=>showToast(error.message));}
+async function declineCallForPeer(ip){
+ const feed=getStreamSignalFeed(),delivery=await feed?.begin(ip,'call_invite') || {};
+ try {await callRequest('/api/call/decline',null,delivery);}
+ finally {feed?.release(delivery,ip,'call_invite');}
+}
+async function declineIncomingCall(){const incoming=incomingCallData;hideIncomingCallOverlay();if(incoming)await declineCallForPeer(incoming.peerIP).catch(error=>showToast(error.message));}
 
 function describePcMediaError(error){
  if(['NotFoundError','DevicesNotFoundError','OverconstrainedError'].includes(error?.name))return 'A PC microphone/camera could not be opened. The selected Nearby phone was not the missing device. Refresh the microphone list or enable a capture device in Windows.';
@@ -7753,7 +7818,13 @@ const wirelessAudio = typeof NearMitraWirelessAudio === 'undefined' ? null : new
  isOccupied:()=>!!(desktopCall.session || remotePeerConnection || hostPeerConnection || localHostCameraStream || incomingMediaController?.busy),
  capture:source=>wirelessAudioCapture.capture({audio:true,video:false},source,callElement('pcMicrophoneDevice')?.value || ''),
  release:stream=>wirelessAudioCapture.release(stream),
- send:(ip,header)=>callRequest('/api/cctv/signal',{target_ip:ip,...header}),
+ send:async(ip,header,session)=>{
+  if(session && wirelessAudio.session!==session && !session.deliveryHeaders)return;
+  const delivery=session?.deliveryHeaders || await streamSignalHeaders();
+  if(session){if(!session.deliveryHeaders)session.deliveryHeaders=delivery;if(wirelessAudio.session!==session && !['wireless_audio_stop','wireless_audio_reject'].includes(header.type))return;}
+  return callRequest('/api/cctv/signal',{target_ip:ip,...header},delivery);
+ },
+ releaseDelivery:session=>getStreamSignalFeed()?.release(session.deliveryHeaders,session.peer.ip,'wireless_audio_offer',session.id),
  play:async stream=>{const audio=callElement('wirelessAudioPlayback');if(!audio)throw new Error('Playback control unavailable');audio.srcObject=stream;audio.muted=false;await audio.play();},
  stopPlayback:()=>{const audio=callElement('wirelessAudioPlayback');if(audio){audio.pause();audio.srcObject=null;}},
  onChange:service=>{renderWirelessAudio();if(service.session?.pending)switchTab('voice',true);}

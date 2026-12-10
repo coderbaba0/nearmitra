@@ -240,7 +240,7 @@ func TestSlowWorkflowDoesNotDelayActualAudioStream(t *testing.T) {
 	request.Header.Set("X-NearMitra-Audio", "loopback")
 	response := httptest.NewRecorder()
 	done := make(chan struct{})
-	go func() { defer close(done); hs.handleAudioLoopback(response, request) }()
+	go func() { defer close(done); hs.handleAudioLoopback(response, authorizedAudioFixtureRequest(request)) }()
 	select {
 	case <-done:
 	case <-time.After(time.Second):

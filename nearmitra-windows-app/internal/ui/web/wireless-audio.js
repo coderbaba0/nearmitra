@@ -12,7 +12,7 @@
    const s={id:id || 'wa-'+this.o.newID(),peer,source,sending:false,pending:false,awaitingOffer:false,live:false,pc:null,local:null,remote:null,candidates:[],hasRemote:false};
    this.session=s;this.arm(s,'Peer did not respond. Update NearMitra on both devices and retry.');return s;
   }
-  signal(s,kind,extra={}){return this.o.send(s.peer.ip,{type:'wireless_audio_'+kind,session_id:s.id,stream_type:'wireless_audio',audio_mode:s.source,...extra});}
+  signal(s,kind,extra={}){return this.o.send(s.peer.ip,{type:'wireless_audio_'+kind,session_id:s.id,stream_type:'wireless_audio',audio_mode:s.source,...extra},s);}
   async requestMic(peer){const s=this.create(peer,'mic');s.awaitingOffer=true;this.changed('Waiting for '+peer.name+' to allow microphone access');
    try{await this.signal(s,'request');}catch(e){if(this.current(s))await this.stop(false,e.message);}}
   async start(peer,source='system'){const s=this.create(peer,source);await this.sendAudio(s);}
@@ -127,7 +127,8 @@
   async resume(){const s=this.session;if(!s?.remote)return;await this.o.play(s.remote);s.playbackBlocked=false;this.changed();}
   async stop(notify=true,reason='Wireless audio stopped'){
    const s=this.session;if(!s)return;this.session=null;this.clear(s);if(s.statsTimer)(this.o.clearInterval || clearInterval)(s.statsTimer);this.early.delete(s.peer.ip+'/'+s.id);
-   if(notify)this.signal(s,'stop',{reason}).catch(()=>{});
+   if(notify)this.signal(s,'stop',{reason}).catch(()=>{}).finally(()=>this.o.releaseDelivery?.(s));
+   else this.o.releaseDelivery?.(s);
    if(s.pc){s.pc.ontrack=null;s.pc.onicecandidate=null;s.pc.onconnectionstatechange=null;s.pc.close();}
    if(s.local)this.o.release(s.local);if(s.remote)this.o.release(s.remote);this.o.stopPlayback?.();this.changed(reason);
   }

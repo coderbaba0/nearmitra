@@ -49,7 +49,7 @@ func TestMediaAuditIncomingSignalsKeepPayloadOutsideDiagnostics(t *testing.T) {
 				SDP: "private-media-sdp", Candidate: "private-media-candidate",
 			}
 			hs.PushStreamSignal("192.0.2.17", header)
-			if len(hs.streamSignals) != 1 || !reflect.DeepEqual(hs.streamSignals[0].Header, header) || hs.streamSignals[0].PeerIP != "192.0.2.17" || hs.streamSignals[0].Received.IsZero() {
+			if len(savedStreamSignals(hs)) != 1 || !reflect.DeepEqual(savedStreamSignals(hs)[0].Header, header) || savedStreamSignals(hs)[0].PeerIP != "192.0.2.17" || savedStreamSignals(hs)[0].Received.IsZero() {
 				t.Fatal("audit projection changed signaling payload, route or timestamp")
 			}
 			assertPrivateMediaAuditAbsent(t, hs, standard)
@@ -76,7 +76,7 @@ func TestMediaAuditAbsentApprovalStillWithholdsOffer(t *testing.T) {
 		return nil
 	}
 	hs.PushStreamSignal("192.0.2.17", models.WireHeader{Type: "stream_offer", Sender: "private-media-sender", SenderID: "private-media-claim", StreamType: "camera", SDPType: "offer", SDP: incomingTestSDP("recvonly", "")})
-	if sends != 1 || len(hs.streamSignals) != 0 || len(hs.logs) != 0 {
+	if sends != 1 || len(savedStreamSignals(hs)) != 0 || len(hs.logs) != 0 {
 		t.Fatal("missing approval reached legacy signaling or success diagnostics")
 	}
 	assertPrivateMediaAuditAbsent(t, hs, standard)

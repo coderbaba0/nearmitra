@@ -47,16 +47,15 @@ func TestBusyAndFailedNativeStartupPreserveDesktopSnapshot(t *testing.T) {
 	hs.audioState.Transition(token, audioipc.Active, time.Now())
 	openSystemAudioCapture = func(string) (loopbackCapture, error) { return nil, errors.New("startup failure") }
 	for _, busy := range []bool{false, true} {
+		release := func() {}
 		if busy {
-			loopbackMu.Lock()
+			release = reserveSystemAudioFixture(t).Release
 		}
 		r := httptest.NewRequest("POST", "/api/audio/loopback", nil)
 		r.Header.Set("X-NearMitra-Audio", "loopback")
 		w := httptest.NewRecorder()
-		hs.handleAudioLoopback(w, r)
-		if busy {
-			loopbackMu.Unlock()
-		}
+		hs.handleAudioLoopback(w, authorizedAudioFixtureRequest(r))
+		release()
 		got := hs.audioState.Snapshot()
 		if !got.Active || got.Session.EndpointID != "existing-endpoint" || got.Session.Activity != audioipc.Active {
 			t.Fatal("failed/busy attempt changed live state")

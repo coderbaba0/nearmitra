@@ -43,6 +43,7 @@ type incomingMediaRequest struct {
 	answerSent    bool
 	iceCount      int
 	earlyICE      []models.WireHeader
+	events        *incomingMediaEvents
 	ctx           context.Context
 	cancel        context.CancelFunc
 }
@@ -55,6 +56,8 @@ type incomingMediaAction struct {
 	ApprovalToken string               `json:"approval_token,omitempty"`
 	Reason        string               `json:"reason,omitempty"`
 	Signal        map[string]any       `json:"signal,omitempty"`
+	After         *uint64              `json:"after,omitempty"`
+	eventVersion  int
 }
 type incomingMediaReply struct {
 	Revision      uint64                `json:"revision"`
@@ -65,6 +68,8 @@ type incomingMediaReply struct {
 	Offer         *models.WireHeader    `json:"offer,omitempty"`
 	ICE           []models.WireHeader   `json:"ice,omitempty"`
 	send          *incomingMediaDispatch
+	eventVersion  int
+	events        *incomingMediaEventBatch
 }
 type incomingMediaDispatch struct {
 	ctx    context.Context
@@ -75,18 +80,19 @@ type incomingMediaDispatch struct {
 // A single incoming host session. Bounded replay tombstones; no durable grants,
 // capture handles, generic kernel, or background listener belongs here.
 type incomingMediaManager struct {
-	mu          sync.Mutex
-	now         func() time.Time
-	policy      func() models.StreamingSecurityConfig
-	peerCurrent func(incomingMediaBinding) bool
-	notify      func(incomingMediaBinding, string, string)
-	uiID        string
-	uiUntil     time.Time
-	request     *incomingMediaRequest
-	seen        map[string]time.Time
-	timer       *time.Timer
-	notice      *incomingMediaRequest
-	revision    uint64
+	mu           sync.Mutex
+	now          func() time.Time
+	policy       func() models.StreamingSecurityConfig
+	peerCurrent  func(incomingMediaBinding) bool
+	notify       func(incomingMediaBinding, string, string)
+	uiID         string
+	uiUntil      time.Time
+	request      *incomingMediaRequest
+	seen         map[string]time.Time
+	timer        *time.Timer
+	notice       *incomingMediaRequest
+	revision     uint64
+	eventVersion int
 }
 
 func newIncomingMediaManager() *incomingMediaManager {
@@ -123,6 +129,7 @@ func (m *incomingMediaManager) closeLocked(reason string, notify bool) {
 		r.cancel()
 	}
 	r.earlyICE = nil
+	r.events = nil
 	r.header = models.WireHeader{}
 	if m.timer != nil {
 		m.timer.Stop()
@@ -191,12 +198,13 @@ func (m *incomingMediaManager) replyLocked() incomingMediaReply {
 	} else if remaining > incomingMediaLease {
 		remaining = incomingMediaLease
 	}
-	out := incomingMediaReply{Revision: m.revision, LeaseMS: int(remaining / time.Millisecond)}
+	out := incomingMediaReply{Revision: m.revision, LeaseMS: int(remaining / time.Millisecond), eventVersion: m.eventVersion}
 	if m.request != nil {
 		r := *m.request
 		r.header = models.WireHeader{}
 		r.approval = ""
 		r.earlyICE = nil
+		r.events = nil
 		r.ctx = nil
 		r.cancel = nil
 		out.Request = &r
@@ -319,6 +327,9 @@ func (m *incomingMediaManager) offer(b incomingMediaBinding, h models.WireHeader
 	ctx, cancel := context.WithCancel(context.Background())
 	storedOffer := models.WireHeader{Type: "stream_offer", SDP: h.SDP, SDPType: h.SDPType, StreamType: h.StreamType, SessionID: h.SessionID}
 	m.request = &incomingMediaRequest{ID: id, PeerName: h.Sender, IdentityTrust: "unverified_peer_claim", Binding: b, State: "pending", Reason: "Explicit owner approval required. Peer identity is not authenticated.", ExpiresAt: m.now().Add(time.Minute), header: storedOffer, ctx: ctx, cancel: cancel}
+	if m.eventVersion == 1 {
+		m.request.events = &incomingMediaEvents{}
+	}
 	if m.request.PeerName == "" {
 		m.request.PeerName = h.Name
 	}
@@ -336,6 +347,9 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 	m.checkLocked()
 	fail := func(reason string) (incomingMediaReply, error) { return m.replyLocked(), errors.New(reason) }
 	if a.Action == "attach" {
+		if a.eventVersion != 0 && a.eventVersion != 1 {
+			return fail("Unsupported incoming media event version")
+		}
 		if m.uiID != "" && m.now().Before(m.uiUntil) {
 			return fail("Another approval interface owns the current lease")
 		}
@@ -344,6 +358,7 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 			return fail("Cannot register approval interface")
 		}
 		m.uiUntil = m.now().Add(incomingMediaLease)
+		m.eventVersion = a.eventVersion
 		out := m.replyLocked()
 		out.UIID = m.uiID
 		return out, nil
@@ -363,6 +378,7 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 		m.closeLocked("Approval interface closed.", true)
 		m.uiID = ""
 		m.uiUntil = time.Time{}
+		m.eventVersion = 0
 		return m.replyLocked(), nil
 	}
 	r := m.request
@@ -398,6 +414,11 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 		if r.State != "approved" || a.ApprovalToken == "" || a.ApprovalToken != r.approval {
 			return fail("Approval missing, mismatched or previously consumed")
 		}
+		// A new browser must not start capture with an already incomplete
+		// candidate history. No offer or candidate payload is released here.
+		if r.events != nil && r.events.oldest() > 1 {
+			return fail("Incoming media event history lost; stop and approve a new request")
+		}
 		r.approval = ""
 		r.State = "starting"
 		r.Reason = "Approval consumed; waiting for bounded browser startup."
@@ -405,10 +426,18 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 		out := m.replyLocked()
 		h := r.header
 		out.Offer = &h
-		out.ICE = r.earlyICE
-		r.earlyICE = nil
+		if r.events != nil {
+			// Consume is approval, not event delivery. Its cursor stays zero;
+			// stateless event reads deliver the retained early and later ICE.
+			out.events = &incomingMediaEventBatch{requestID: r.ID, oldest: r.events.oldest(), latest: r.events.latest}
+		} else {
+			out.ICE = r.earlyICE
+			r.earlyICE = nil
+		}
 		m.armLocked()
 		return out, nil
+	case "events":
+		return m.readEventsLocked(a, r)
 	case "activate":
 		if r.State != "starting" {
 			return fail("Media startup is expired, cancelled or already active")
@@ -492,6 +521,12 @@ func (m *incomingMediaManager) remote(ip string, h models.WireHeader) (owned, fo
 		return true, false
 	case "stream_ice":
 		if len(h.Candidate) == 0 || len(h.Candidate) > 4096 || len(h.SDPMid) > 128 || h.SDPMLineIdx < 0 || h.SDPMLineIdx > 32 {
+			return true, false
+		}
+		if r.events != nil {
+			if !r.events.append(h) {
+				m.closeLocked("Incoming media event sequence exhausted; approve a new request.", true)
+			}
 			return true, false
 		}
 		if r.State == "pending" || r.State == "approved" {

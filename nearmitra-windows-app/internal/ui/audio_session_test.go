@@ -77,6 +77,16 @@ type failingAudioWriter struct{ *httptest.ResponseRecorder }
 
 func (f failingAudioWriter) Write([]byte) (int, error) { return 0, errors.New("client write failed") }
 
+type sessionCancelOnAudioFlush struct {
+	*httptest.ResponseRecorder
+	cancel context.CancelFunc
+}
+
+func (w sessionCancelOnAudioFlush) Flush() {
+	w.ResponseRecorder.Flush()
+	w.cancel()
+}
+
 func TestLoopbackHandlerSessionCleanupAndDiagnostics(t *testing.T) {
 	original := openSystemAudioCapture
 	t.Cleanup(func() { openSystemAudioCapture = original })
@@ -89,18 +99,19 @@ func TestLoopbackHandlerSessionCleanupAndDiagnostics(t *testing.T) {
 			openSystemAudioCapture = func(string) (loopbackCapture, error) { return source, nil }
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			if reason == "cancelled" {
-				cancel()
-			}
 			r := httptest.NewRequest(http.MethodPost, "/api/audio/loopback", nil).WithContext(ctx)
 			r.Header.Set("X-NearMitra-Audio", "loopback")
 			w := httptest.NewRecorder()
 			var writer http.ResponseWriter = w
 			if reason == "write failure" {
 				writer = failingAudioWriter{w}
+			} else if reason == "cancelled" {
+				// Cancel an existing started session, rather than activating a
+				// resource for a request that was already cancelled on arrival.
+				writer = sessionCancelOnAudioFlush{w, cancel}
 			}
 			hs := &HTTPServer{}
-			hs.handleAudioLoopback(writer, r)
+			hs.handleAudioLoopback(writer, authorizedAudioFixtureRequest(r))
 			logs := strings.Join(hs.logs, "\n")
 			if source.closed != 1 || !strings.Contains(logs, "active endpoint=resolved-device") || !strings.Contains(logs, "Native capture inactive: endpoint=resolved-device") {
 				t.Fatalf("missing cleanup/diagnostics: closed=%d logs=%s", source.closed, logs)
@@ -118,16 +129,15 @@ func TestLoopbackBusyAndFailedRequestsDoNotReportActiveSession(t *testing.T) {
 	for _, busy := range []bool{false, true} {
 		calls := 0
 		openSystemAudioCapture = func(string) (loopbackCapture, error) { calls++; return nil, errors.New("startup failed") }
+		release := func() {}
 		if busy {
-			loopbackMu.Lock()
+			release = reserveSystemAudioFixture(t).Release
 		}
 		r := httptest.NewRequest(http.MethodPost, "/api/audio/loopback", nil)
 		r.Header.Set("X-NearMitra-Audio", "loopback")
 		w, hs := httptest.NewRecorder(), &HTTPServer{}
-		hs.handleAudioLoopback(w, r)
-		if busy {
-			loopbackMu.Unlock()
-		}
+		hs.handleAudioLoopback(w, authorizedAudioFixtureRequest(r))
+		release()
 		wantCode, wantCalls := 503, 1
 		if busy {
 			wantCode, wantCalls = 409, 0

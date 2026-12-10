@@ -4,20 +4,19 @@ package ui
 import (
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 	"unsafe"
 
+	"nearmitra-windows-app/internal/resource"
 	"nearmitra-windows-app/internal/windowsaudio"
 )
-
-var loopbackMu sync.Mutex
 
 type audioGUID = windowsaudio.GUID
 
@@ -148,6 +147,8 @@ type nativeLoopback struct {
 	name                    string
 	endpointID              string
 	started                 bool
+	cleanupClaimed          bool
+	cleanupOutcome          loopbackCleanupOutcome
 }
 
 func openNativeLoopback(id string) (*nativeLoopback, error) {
@@ -212,13 +213,7 @@ func openNativeLoopback(id string) (*nativeLoopback, error) {
 	return n, nil
 }
 func (n *nativeLoopback) close() {
-	if n.started {
-		n.client.Call(11)
-		n.started = false
-	}
-	audioRelease(n.capture)
-	audioRelease(n.client)
-	audioRelease(n.device)
+	_ = n.closeWithOutcome()
 }
 func (n *nativeLoopback) endpoint() renderDevice {
 	return renderDevice{ID: n.endpointID, Name: n.name}
@@ -283,24 +278,42 @@ func (hs *HTTPServer) handleAudioLoopback(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Start system audio from NearMitra", 403)
 		return
 	}
-	if !loopbackMu.TryLock() {
-		http.Error(w, "System audio is already being captured. Stop the previous wireless audio session", 409)
+	if _, valid := localOperationPrincipal(r); !valid {
+		http.Error(w, "Start system audio from NearMitra", 403)
 		return
 	}
-	defer loopbackMu.Unlock()
+	lease, admissionErr := acquireSystemAudio(r)
+	if admissionErr != nil {
+		if errors.Is(admissionErr, resource.ErrAdmissionBusy) {
+			http.Error(w, "System audio is already being captured. Stop the previous wireless audio session", 409)
+		} else {
+			http.Error(w, "System audio request is no longer available", 503)
+		}
+		return
+	}
+	// Release only after request-owned native cleanup AND COM scope return.
+	// Context cancellation cannot prove a blocked native operation has stopped.
+	defer lease.Release()
 	err := withAudioCOM(func() error {
 		session, err := startSystemAudioCapture(r.URL.Query().Get("device"))
 		if err != nil {
 			return err
 		}
+		if err := lease.Activate(session.ResourceID, session.StartedAt); err != nil {
+			hs.closeSystemAudioCapture(session, lease)
+			return err
+		}
 		session.liveState = &hs.audioState
 		session.liveToken = hs.audioState.Start(session.ResourceID, session.StartedAt)
+		if session.liveToken == 0 {
+			hs.closeSystemAudioCapture(session, lease)
+			return fmt.Errorf("System audio session observation is unavailable")
+		}
 		session.workflow = hs.activityWorkflow()
-		session.workflowSession = audioWorkflowSessionID(session.liveToken, session.StartedAt)
+		session.workflowSession = audioWorkflowSessionID(lease.ID(), session.StartedAt)
 		session.workflow.startSession(session.workflowSession)
 		defer func() {
-			session.close()
-			hs.AddLog(fmt.Sprintf("[AUDIO] Native capture inactive: endpoint=%s, started=%s", session.ResourceID, session.StartedAt.Format(time.RFC3339Nano)))
+			hs.closeSystemAudioCapture(session, lease)
 		}()
 		n := session.source
 		format := n.mixFormat()
@@ -321,6 +334,7 @@ func (hs *HTTPServer) handleAudioLoopback(w http.ResponseWriter, r *http.Request
 		for {
 			select {
 			case <-r.Context().Done():
+				lease.RequestCancel()
 				return nil
 			case <-ticker.C:
 				for i := 0; i < 32; i++ {

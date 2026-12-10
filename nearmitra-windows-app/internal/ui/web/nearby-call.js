@@ -24,6 +24,8 @@
     const stream=mode==='listen' ? this.o.createStream([]) : await this.o.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:video?{width:{ideal:1280},height:{ideal:720}}:false});
     if(this.session!==session){this.release(stream);return null;}
     session.stream=stream;
+    if(this.o.prepare)await this.o.prepare(peer,session);
+    if(this.session!==session)return null;
     const pc=this.o.createPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});session.pc=pc;
     stream.getAudioTracks().forEach(track=>pc.addTrack(track,stream));
     const camera=stream.getVideoTracks()[0];
@@ -35,7 +37,7 @@
 
     if(mode==='broadcast' && !stream.getAudioTracks().length)throw new Error('No PC microphone or shared audio is available to broadcast. Choose a working microphone or explicitly share system audio.');
     if(mode==='broadcast')for(const transceiver of pc.getTransceivers()){if(transceiver.sender.track?.kind==='audio')transceiver.direction='sendonly';}
-    pc.onicecandidate=event=>{if(event.candidate && this.session===session)this.signal('webrtc_ice',{candidate:event.candidate.candidate,sdp_mid:event.candidate.sdpMid,sdp_mline_index:event.candidate.sdpMLineIndex}).catch(error=>this.fail(error));};
+    pc.onicecandidate=event=>{if(event.candidate && this.session===session)this.signal('webrtc_ice',{candidate:event.candidate.candidate,sdp_mid:event.candidate.sdpMid,sdp_mline_index:event.candidate.sdpMLineIndex}).catch(error=>{if(this.session===session)this.fail(error);});};
     pc.ontrack=event=>{
      if(this.session!==session)return;
      session.remoteStream ||= this.o.createStream([]);
@@ -52,11 +54,11 @@
     this.armTimer(session,this.o.timeoutMs || 40000,'Call timed out');return session;
    }catch(error){if(this.session===session)await this.stop(false);throw error;}
   }
-  async start(peer,video,mode='duplex'){const s=await this.open(peer,video,false,mode);if(!s)return;
-   try{await this.o.invite(peer,video);if(this.session===s)this.state('ringing');}catch(error){await this.stop(false);throw error;}}
-  async accept(peer,video){const s=await this.open(peer,video,true);if(!s)return;
-   try{await this.o.answer(peer);if(this.session===s)this.state('connecting');}catch(error){await this.stop(false);throw error;}}
-  async signal(type,extra={}){const s=this.session;if(!s)return;return this.o.sendSignal(s.peer.ip,{type,...extra});}
+  async start(peer,video,mode='duplex'){const s=await this.open(peer,video,false,mode);if(!s || this.session!==s)return;
+   try{await this.o.invite(peer,video,s);if(this.session===s)this.state('ringing');}catch(error){if(this.session===s)await this.stop(false);throw error;}}
+  async accept(peer,video){const s=await this.open(peer,video,true);if(!s || this.session!==s)return;
+   try{await this.o.answer(peer,s);if(this.session===s)this.state('connecting');}catch(error){if(this.session===s)await this.stop(false);throw error;}}
+  async signal(type,extra={}){const s=this.session;if(!s)return;return this.o.sendSignal(s.peer.ip,{type,...extra},s);}
   async handle(ip,header){
    const s=this.session;if(!s || s.peer.ip!==ip)return;
    if(['call_ended','call_declined'].includes(header.type)){await this.stop(false);return;}
@@ -67,12 +69,12 @@
     if(s.incoming || s.offered)return;s.offered=true;this.state('connecting');
     const offer=await s.pc.createOffer({offerToReceiveAudio:s.mode!=='broadcast',offerToReceiveVideo:true});
     if(this.session!==s)return;await s.pc.setLocalDescription(offer);
-    await this.signal('webrtc_offer',{sdp:offer.sdp,sdp_type:offer.type,is_video:s.video});
+    if(this.session!==s)return;await this.signal('webrtc_offer',{sdp:offer.sdp,sdp_type:offer.type,is_video:s.video});
    }else if(header.type==='webrtc_offer'){
     if(!header.sdp)return;
-    await s.pc.setRemoteDescription({type:header.sdp_type || 'offer',sdp:header.sdp});await this.drain(s);
+    await s.pc.setRemoteDescription({type:header.sdp_type || 'offer',sdp:header.sdp});if(this.session!==s)return;await this.drain(s);
     const answer=await s.pc.createAnswer();if(this.session!==s)return;
-    await s.pc.setLocalDescription(answer);await this.signal('webrtc_answer',{sdp:answer.sdp,sdp_type:answer.type});
+    await s.pc.setLocalDescription(answer);if(this.session!==s)return;await this.signal('webrtc_answer',{sdp:answer.sdp,sdp_type:answer.type});
    }else if(header.type==='webrtc_answer'){
     if(!header.sdp || s.pc.signalingState==='stable')return;
     await s.pc.setRemoteDescription({type:header.sdp_type || 'answer',sdp:header.sdp});await this.drain(s);
@@ -176,7 +178,8 @@
   async stop(notify=true){const s=this.session;if(!s)return;this.session=null;++this.sequence;this.clearTimer(s);
    if(s.pc){s.pc.ontrack=null;s.pc.onicecandidate=null;s.pc.onconnectionstatechange=null;s.pc.close();}
    if(s.screenStream)this.releaseScreen(s.screenStream);if(s.stream)this.release(s.stream);this.state('ended');
-   if(notify)await this.o.end(s.peer).catch(()=>{});
+   if(notify)await this.o.end(s.peer,s).catch(()=>{});
+   this.o.releaseDelivery?.(s);
   }
  }
  if(typeof module!=='undefined')module.exports=NearbyCall;

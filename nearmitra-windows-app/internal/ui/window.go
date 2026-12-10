@@ -554,7 +554,7 @@ func (mw *MainWindow) dispatchAction(key string) {
 
 	case key == "BTN_CCTV_RECORD":
 		if mw.cctv != nil {
-			if !mw.cctv.IsRecording {
+			if !mw.cctv.Snapshot().IsRecording {
 				path, _ := mw.cctv.StartRecording()
 				mw.AddLog(fmt.Sprintf("🔴 Live CCTV Recording Started: %s", path))
 			} else {
