@@ -17,18 +17,29 @@ func uiBootstrapPipePath(sid string) string { return `\\.\pipe\NearMitra.UIBoots
 // Possession authorizes the current Windows user, not a trusted application
 // identity; other processes running as that same user remain in this boundary.
 func ListenUIBootstrap(bootstrap func() UIBootstrap) (net.Listener, error) {
+	return ListenUIBootstrapContext(context.Background(), bootstrap)
+}
+
+func ListenUIBootstrapContext(ctx context.Context, bootstrap func() UIBootstrap) (net.Listener, error) {
+	if err := snapshotListenerContextError(ctx); err != nil {
+		return nil, err
+	}
 	sid, err := identity()
 	if err != nil {
 		return nil, err
 	}
-	return listenUIBootstrapAt(uiBootstrapPipePath(sid), sid, bootstrap)
+	return listenUIBootstrapAtContext(ctx, uiBootstrapPipePath(sid), sid, bootstrap)
 }
 
 func listenUIBootstrapAt(path, sid string, bootstrap func() UIBootstrap) (net.Listener, error) {
+	return listenUIBootstrapAtContext(context.Background(), path, sid, bootstrap)
+}
+
+func listenUIBootstrapAtContext(ctx context.Context, path, sid string, bootstrap func() UIBootstrap) (net.Listener, error) {
 	if bootstrap == nil {
 		return nil, fmt.Errorf("UI bootstrap provider is unavailable")
 	}
-	return listenJSONAt(path, sid, func() any {
+	return listenJSONAtContext(ctx, path, sid, func() any {
 		value := bootstrap()
 		if !validUIBootstrap(value, time.Now()) {
 			return unavailableUIBootstrap("The desktop UI attachment is unavailable or invalid.")

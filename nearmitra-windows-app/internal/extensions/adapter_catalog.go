@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"net/netip"
 	"strings"
+	"time"
 
 	"nearmitra-windows-app/internal/resource"
 )
@@ -20,6 +23,7 @@ type adapterRegistration struct {
 	instancePrefix string
 	sourceSuffix   string
 	sourceKind     string
+	cachedInput    bool // Installed cache-only processor; never a transitive grant.
 }
 type adapterCatalog struct {
 	entries     []adapterRegistration
@@ -47,7 +51,8 @@ func newAdapterCatalog(entries []adapterRegistration) (*adapterCatalog, error) {
 		if !strings.HasSuffix(entry.instancePrefix, ".") || !resource.ValidExtensionIdentifier(strings.TrimSuffix(entry.instancePrefix, ".")) || !strings.HasPrefix(entry.sourceSuffix, ".") || !resource.ValidExtensionIdentifier(strings.TrimPrefix(entry.sourceSuffix, ".")) {
 			return nil, errors.New("invalid adapter identity or source recipe")
 		}
-		if entry.sourceKind != "" && !(m.Capabilities[0].ValueType == "number" && entry.sourceKind == "configured_http_report") && !(m.Capabilities[0].ValueType == "job_status" && entry.sourceKind == "operator_status_file") {
+		cached := entry.sourceKind == "derived_cached_report" && m.Capabilities[0].ValueType == "number" && m.Capabilities[0].Simulated && (m.Capabilities[0].Unit == "degC" || m.Capabilities[0].Unit == "degF")
+		if entry.cachedInput != cached || entry.sourceKind != "" && !cached && !(m.Capabilities[0].ValueType == "number" && entry.sourceKind == "configured_http_report") && !(m.Capabilities[0].ValueType == "job_status" && entry.sourceKind == "operator_status_file") {
 			return nil, errors.New("invalid adapter source provenance")
 		}
 		operation := m.Capabilities[0].OperationID
@@ -60,6 +65,27 @@ func newAdapterCatalog(entries []adapterRegistration) (*adapterCatalog, error) {
 		c.entries = append(c.entries, entry)
 	}
 	return c, nil
+}
+
+func (c *adapterCatalog) requiresCachedInput(operation string) bool {
+	if c == nil {
+		return false
+	}
+	index, ok := c.byOperation[operation]
+	return ok && c.entries[index].cachedInput
+}
+
+func (c *adapterCatalog) validateEndpoint(host string, port int, operation string) error {
+	if err := validateEndpoint(host, port); err != nil {
+		return err
+	}
+	if c.requiresCachedInput(operation) {
+		ip, err := netip.ParseAddr(host)
+		if err != nil || !ip.IsLoopback() {
+			return errors.New("Cached composites require a same-PC loopback endpoint")
+		}
+	}
+	return nil
 }
 func (c *adapterCatalog) lookup(operation string) (adapterRegistration, bool) {
 	if c == nil {
@@ -96,6 +122,58 @@ func (c *adapterCatalog) manifests() []Manifest {
 		result[i] = resource.CloneExtensionManifest(entry.manifest)
 	}
 	return result
+}
+func (c *adapterCatalog) manifest(operation string) (Manifest, error) {
+	entry, ok := c.lookup(operation)
+	if !ok {
+		return Manifest{}, errors.New("Unsupported read-only adapter operation")
+	}
+	return entry.manifest, nil
+}
+func (c *adapterCatalog) instanceID(pin, operation string) string {
+	prefix, _, ok := c.recipe(operation)
+	if !ok {
+		return ""
+	}
+	return prefix + pin
+}
+func (c *adapterCatalog) sourceSuffix(operation string) string {
+	_, suffix, ok := c.recipe(operation)
+	if !ok {
+		return ""
+	}
+	return suffix
+}
+
+func (catalog *adapterCatalog) validateObservation(m Manifest, o *Observation, identity string) error {
+	if len(m.Capabilities) != 1 {
+		return errInvalidObservation
+	}
+	c := m.Capabilities[0]
+	entry, registered := catalog.lookup(c.OperationID)
+	expected := resource.OperationRef{ExtensionID: m.ID, OperationID: c.OperationID, DeviceID: identity, SourceID: identity + entry.sourceSuffix}
+	if err := resource.ValidateObservationReference(expected, o); err != nil {
+		return &invalidObservationBindingError{cause: err}
+	}
+	if !registered || catalog.validate(&m) != nil {
+		return errInvalidObservation
+	}
+	if o.ValueType != c.ValueType || o.Unit != c.Unit || o.Simulated != c.Simulated || o.ObservedAt.IsZero() || time.Since(o.ObservedAt) > time.Minute || time.Until(o.ObservedAt) > 5*time.Second {
+		return errInvalidObservation
+	}
+	if entry.sourceKind != "" && o.SourceKind != entry.sourceKind {
+		return errInvalidObservation
+	}
+	if c.ValueType == "job_status" {
+		if o.SourceKind != "operator_status_file" || !validJob(o.Job) {
+			return errInvalidObservation
+		}
+		return nil
+	}
+	if o.Job != nil || math.IsNaN(o.Value) || math.IsInf(o.Value, 0) {
+		return errInvalidObservation
+	}
+	return nil
 }
 func (c *adapterCatalog) validate(m *Manifest) error {
 	if m == nil || ValidateManifest(*m) != nil || len(m.Capabilities) != 1 {

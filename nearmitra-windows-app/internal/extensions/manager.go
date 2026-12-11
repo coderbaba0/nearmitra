@@ -90,6 +90,21 @@ func NewWithStores(path string, preferenceFactory localfile.Factory, accessFacto
 		&guardedExternalAccess{path: externalAccessPath(path), factory: accessFactory})
 }
 
+// NewWithStoresAndCatalog adds only explicitly configured local declarations.
+// Catalog construction grants no access: the existing single pinned identity,
+// explicit pairing and protected v1 record remain the authority for reads.
+func NewWithStoresAndCatalog(path string, preferenceFactory localfile.Factory, accessFactory AccessStoreFactory, approved *LocalAdapterCatalog) (*Manager, error) {
+	catalog, err := catalogFromLocal(approved)
+	if err != nil {
+		return nil, err
+	}
+	m := newManagerWithPreferenceStore(path, Simulator{}, &guardedBundledPreferences{path: path, factory: preferenceFactory})
+	m.external = newExternalManagerWithCatalog(externalAccessPath(path),
+		&guardedExternalAccess{path: externalAccessPath(path), factory: accessFactory, catalog: catalog}, catalog)
+	m.external.cachedSource = m.cachedCompositeDependency
+	return m, nil
+}
+
 func newWithPreferenceRepository(path string, repository bundledPreferenceRepository) *Manager {
 	return newWithRepositories(path, repository, nil)
 }
@@ -97,6 +112,7 @@ func newWithPreferenceRepository(path string, repository bundledPreferenceReposi
 func newWithRepositories(path string, repository bundledPreferenceRepository, accessRepository externalAccessRepository) *Manager {
 	m := newManagerWithPreferenceStore(path, Simulator{}, repository)
 	m.external = newExternalManagerWithAccessRepository(externalAccessPath(path), accessRepository)
+	m.external.cachedSource = m.cachedCompositeDependency
 	return m
 }
 
@@ -220,14 +236,17 @@ func (m *Manager) snapshotLocked() State {
 func (m *Manager) Snapshot() State { m.mu.Lock(); defer m.mu.Unlock(); return m.snapshotLocked() }
 func (m *Manager) Capabilities() []CapabilityView {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	s := m.snapshotLocked()
-	var result []CapabilityView
-	if s.Enabled {
-		result = append(result, CapabilityView{Capability: s.Manifest.Capabilities[0], ExtensionID: s.Manifest.ID, Owner: "simulator", Consumer: "windows", Device: s.Device, Route: s.Route, Connected: s.Connected, Readiness: s.Availability, GrantedPermission: SensorReadPermission, LastObservation: s.LastObservation, Stale: s.Stale})
-	}
+	result := bundledCapabilities(s)
+	input, ready := SelectCachedCompositeInput(result, m.timeNow())
+	dependency := cachedDependencyState{revision: s.Revision, input: input, ready: ready}
+	m.mu.Unlock()
+	// External derived snapshots can sample the bundled dependency. Never hold
+	// the parent mutex while entering that owner (external -> parent order).
 	if m.external != nil {
-		result = append(result, m.external.Capabilities()...)
+		// Both source and derived eligibility use this same parent observation.
+		// A later external result with another source revision stays stale.
+		result = append(result, m.external.capabilitiesWithDependency(&dependency)...)
 	}
 	return result
 }

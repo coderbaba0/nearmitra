@@ -49,6 +49,9 @@ func (hs *HTTPServer) resourceWorkspace() *resource.Workspace {
 // workspacePorts supplies the existing provider and cached-source adapters.
 // Binding callbacks performs no peer, phone, audio, scale or model probe.
 func (hs *HTTPServer) workspacePorts() resource.WorkspacePorts {
+	if hs.resourceMode {
+		return hs.resourceOnlyPorts()
+	}
 	return resource.WorkspacePorts{
 		Peers: func() resource.PeerSnapshot {
 			if hs.discovery == nil {
@@ -64,7 +67,7 @@ func (hs *HTTPServer) workspacePorts() resource.WorkspacePorts {
 			}
 			return ai.DiscoverLocalOllama(ctx, cfg)
 		},
-		Audio:      hs.audioState.Snapshot,
+		Audio:      hs.audioObservation,
 		Scale:      func() capabilities.ScaleResource { return hs.resourceScale().snapshot() },
 		Extensions: hs.extensionCenter(),
 		Emit: func(result capabilities.DeviceCheckResult) {

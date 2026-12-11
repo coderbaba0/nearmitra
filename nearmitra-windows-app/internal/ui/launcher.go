@@ -2,38 +2,42 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"syscall"
+	"sync"
+	"time"
 	"unsafe"
 
 	"nearmitra-windows-app/internal/ai"
-	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/calling"
 	"nearmitra-windows-app/internal/chat"
 	"nearmitra-windows-app/internal/config"
+	"nearmitra-windows-app/internal/extensions"
 	"nearmitra-windows-app/internal/iot"
 	"nearmitra-windows-app/internal/models"
 	"nearmitra-windows-app/internal/network"
 	"nearmitra-windows-app/internal/streaming"
 	"nearmitra-windows-app/internal/transfer"
-	"nearmitra-windows-app/internal/wan"
 )
 
 // AppLauncher coordinates the backend services, local embedded HTTP server, and Windows 11 App Window.
 type AppLauncher struct {
-	httpServer *HTTPServer
-	cfgMgr     *config.ConfigManager
-	server     *transfer.TransferServer
-	chatMgr    *chat.HistoryManager
-	cctv       *streaming.StreamState
-	signaling  *calling.CallState
-	tray       *TrayManager
-	exitHook   launcherExitHook
+	httpServer      *HTTPServer
+	cfgMgr          *config.ConfigManager
+	server          *transfer.TransferServer
+	chatMgr         *chat.HistoryManager
+	cctv            *streaming.StreamState
+	signaling       *calling.CallState
+	tray            *TrayManager
+	trayMu          sync.RWMutex
+	exitHook        launcherExitHook
+	shutdownRequest launcherExitHook
 }
 
 var globalLauncher *AppLauncher
@@ -61,6 +65,31 @@ func NewAppLauncher(
 		iotMgr,
 		iotAuto,
 	)
+	return newAppLauncher(httpServer, cfgMgr, server, chatMgr, cctv, signaling)
+}
+
+// NewAppLauncherWithCatalog installs explicit local profile metadata before the
+// HTTP server or its extension owner starts. Invalid metadata never falls back.
+func NewAppLauncherWithCatalog(
+	cfgMgr *config.ConfigManager,
+	discovery *network.DiscoveryService,
+	server *transfer.TransferServer,
+	chatMgr *chat.HistoryManager,
+	aiService *ai.AIService,
+	cctv *streaming.StreamState,
+	signaling *calling.CallState,
+	iotMgr *iot.Manager,
+	iotAuto *iot.AutomationEngine,
+	catalog *extensions.LocalAdapterCatalog,
+) (*AppLauncher, error) {
+	httpServer, err := NewHTTPServerWithCatalog(cfgMgr, discovery, server, chatMgr, aiService, cctv, signaling, iotMgr, iotAuto, catalog)
+	if err != nil {
+		return nil, err
+	}
+	return newAppLauncher(httpServer, cfgMgr, server, chatMgr, cctv, signaling), nil
+}
+
+func newAppLauncher(httpServer *HTTPServer, cfgMgr *config.ConfigManager, server *transfer.TransferServer, chatMgr *chat.HistoryManager, cctv *streaming.StreamState, signaling *calling.CallState) *AppLauncher {
 
 	al := &AppLauncher{
 		httpServer: httpServer,
@@ -74,50 +103,42 @@ func NewAppLauncher(
 	return al
 }
 
-// Run starts embedded server, registers the System Tray, and launches the Windows 11 Fluent App Window.
-func (al *AppLauncher) Run() error {
-	log.Println("[Launcher] Starting HTTPServer...")
-	if err := al.httpServer.Start(); err != nil {
-		log.Println("[Launcher] HTTP server startup failed.")
+// Run retains the existing desktop entry point. Root composition uses RunContext.
+func (al *AppLauncher) Run() error { return al.RunContext(context.Background()) }
+
+// RunContext attaches the existing desktop presentation to a cancellable local
+// service host. Minimized/tray mode is still not an independent headless mode.
+func (al *AppLauncher) RunContext(ctx context.Context) (runErr error) {
+	if ctx == nil || al.httpServer == nil {
+		return errors.New("invalid local runtime composition")
+	}
+	var trayOwner *trayRun
+	host, err := al.startLocalServices(ctx)
+	if host != nil {
+		defer func() {
+			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			host.beginStop()
+			var cleanupErr error
+			if trayOwner != nil {
+				cleanupErr = trayOwner.Shutdown(stopCtx)
+			}
+			cleanupErr = errors.Join(cleanupErr, host.Shutdown(stopCtx))
+			if cleanupErr != nil {
+				log.Println("[Launcher] Local cleanup failed or remains pending; complete shutdown is not established.")
+				runErr = errors.Join(runErr, cleanupErr)
+			}
+		}()
+	}
+	if err != nil {
 		return err
 	}
-	log.Printf("[Launcher] HTTPServer listening on port %d", al.httpServer.port)
-	bootstrapPipe, err := audioipc.ListenUIBootstrap(al.httpServer.localAuthority().bootstrap)
-	if err != nil {
-		log.Println("[Launcher] Same-user UI bootstrap unavailable.")
-		return err
-	}
-	defer bootstrapPipe.Close()
-	activityPipe, err := audioipc.Listen(al.httpServer.audioState.Snapshot)
-	if err != nil {
-		log.Println("[AUDIO] Local activity IPC unavailable.")
-	} else {
-		defer activityPipe.Close()
-	}
-	workspacePipe, err := audioipc.ListenResourceWorkspace(func() any { return al.httpServer.resourceWorkspace().Snapshot() })
-	if err != nil {
-		log.Println("[RESOURCES] Local workspace IPC unavailable.")
-	} else {
-		defer workspacePipe.Close()
-	}
-
-	// 1. Setup Server Callbacks
-	replayPipe, err := audioipc.ListenReplayResult(al.httpServer.replayState.Snapshot)
-	if err != nil {
-		log.Println("[REPLAY] Local replay IPC unavailable.")
-	} else {
-		defer replayPipe.Close()
-	}
-
-	// 1. Setup Server Callbacks
 	al.setupCallbacks()
-
+	if err := host.ctx.Err(); err != nil {
+		return err
+	}
 	appURL := fmt.Sprintf("http://127.0.0.1:%d", al.httpServer.port)
-
-	// 2. Start Windows System Tray in Background Thread
-	al.StartTray(appURL)
-
-	// 3. Check if launched in minimized / startup mode
+	trayOwner = al.startTrayContext(host.ctx, appURL)
 	isMinimized := false
 	for _, arg := range os.Args[1:] {
 		if arg == "--minimized" || arg == "--tray" || arg == "--startup" {
@@ -125,126 +146,21 @@ func (al *AppLauncher) Run() error {
 			break
 		}
 	}
-
 	if !isMinimized {
 		al.OpenAppWindow(appURL)
 	} else {
 		log.Println("[Launcher] Started in background System Tray on Windows startup.")
 	}
-
-	log.Println("[Launcher] Entering main event loop (select {})...")
-	select {}
-}
-
-// StartTray creates a background message window and registers NearMitra in Windows Notification Tray.
-func (al *AppLauncher) StartTray(appURL string) {
-	go func() {
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-
-		className := UTF16Ptr("NearMitraTrayWindowClass")
-		windowName := UTF16Ptr("NearMitra Tray")
-		taskbarCreated, _, _ := user32.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(UTF16Ptr("TaskbarCreated"))))
-
-		var wc WNDCLASSEX
-		wc.CbSize = uint32(unsafe.Sizeof(wc))
-		wc.LpfnWndProc = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr) uintptr {
-			if msg == taskbarCreated && taskbarCreated != 0 {
-				if al.tray != nil {
-					al.tray.Add()
-				}
-				return 0
-			}
-			switch msg {
-			case WM_TIMER:
-				if al.tray != nil && !al.tray.active {
-					al.tray.Add()
-				}
-				return 0
-			case WM_TRAYICON:
-				if lParam == 0x0202 { // WM_LBUTTONUP - Click on tray icon directly opens app window!
-					al.OpenAppWindow(appURL)
-				} else if lParam == 0x0205 { // WM_RBUTTONUP - Right click shows context menu
-					if al.tray != nil {
-						al.tray.ShowContextMenu(
-							func() { al.OpenAppWindow(appURL) },
-							func() { OpenFolderInExplorer(al.cfgMgr.GetConfig().SaveDirectory) },
-							func() {
-								theme := "dark"
-								if al.cfgMgr.GetConfig().ThemeMode == "dark" {
-									theme = "light"
-								}
-								al.cfgMgr.SetThemeMode(theme)
-							},
-							func() {
-								al.tray.Remove()
-								go func() { al.exitProcess(func() { wan.GetWanService().Shutdown() }, os.Exit) }()
-							},
-						)
-					}
-				} else if lParam == 0x0203 { // WM_LBUTTONDBLCLK
-					al.OpenAppWindow(appURL)
-				}
-				return 0
-			case WM_DESTROY:
-				if al.tray != nil {
-					al.tray.Remove()
-				}
-				return 0
-			}
-			r, _, _ := pDefWindowProc.Call(hwnd, msg, wParam, lParam)
-			return r
-		})
-		hInstance, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
-		pLoadIcon := user32.NewProc("LoadIconW")
-		hIcon := loadEmbeddedTrayIcon()
-		if hIcon == 0 {
-			hIcon, _, _ = pLoadIcon.Call(hInstance, 1)
+	log.Println("[Launcher] Local services ready; waiting for root cancellation or HTTP termination.")
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-al.httpServer.localHTTPRun().serveDone:
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		if hIcon == 0 {
-			pLoadImage := user32.NewProc("LoadImageW")
-			hIcon, _, _ = pLoadImage.Call(0, uintptr(unsafe.Pointer(UTF16Ptr(filepath.Join(filepath.Dir(mustExecutable()), "nearmitra.ico")))), 1, 32, 32, 0x0010)
-		}
-		if hIcon == 0 {
-			hIcon, _, _ = pLoadIcon.Call(0, 32512) // IDI_APPLICATION
-		}
-
-		wc.HInstance = hInstance
-		wc.HIcon = hIcon
-		wc.HIconSm = hIcon
-		wc.LpszClassName = className
-
-		if result, _, err := pRegisterClassEx.Call(uintptr(unsafe.Pointer(&wc))); result == 0 {
-			log.Printf("[Tray] Cannot register tray window class: %v", err)
-			return
-		}
-
-		hwnd, _, _ := pCreateWindowEx.Call(
-			0,
-			uintptr(unsafe.Pointer(className)),
-			uintptr(unsafe.Pointer(windowName)),
-			0,
-			0, 0, 0, 0,
-			0, 0, hInstance, 0,
-		)
-
-		if hwnd == 0 {
-			log.Printf("[Tray] Cannot create notification message window")
-			return
-		}
-		al.tray = NewTrayManager(hwnd, hIcon)
-		user32.NewProc("SetTimer").Call(hwnd, 1, 5000, 0)
-
-		var msg MSG
-		for {
-			r, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
-			if r == 0 || int32(r) == -1 {
-				break
-			}
-			pTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
-			pDispatchMessage.Call(uintptr(unsafe.Pointer(&msg)))
-		}
-	}()
+		return errLocalHTTPStopped
+	}
 }
 
 // LaunchStandaloneWindow opens or focuses the standalone app window.
@@ -308,8 +224,8 @@ func (al *AppLauncher) receiveIncomingChat(msg models.ChatMessage) error {
 	}
 	// Activity Logs are diagnostics, not a second copy of chat payloads.
 	al.httpServer.AddLog("[CHAT] Incoming message saved.")
-	if al.tray != nil && al.cfgMgr.IsNotificationsEnabled() {
-		al.tray.ShowNotification("NearMitra - New Message", fmt.Sprintf("%s: %s", msg.Sender, msg.Text))
+	if tray := al.currentTray(); tray != nil && al.cfgMgr.IsNotificationsEnabled() {
+		tray.ShowNotification("NearMitra - New Message", fmt.Sprintf("%s: %s", msg.Sender, msg.Text))
 	}
 	return nil
 }
@@ -320,8 +236,8 @@ func (al *AppLauncher) receiveCallInvite(_ string, senderName string, isVideo bo
 		callType = "Video"
 	}
 	al.httpServer.AddLog(fmt.Sprintf("Incoming %s Call invitation received.", callType))
-	if al.tray != nil && al.cfgMgr.IsNotificationsEnabled() {
-		al.tray.ShowNotification("NearMitra - Incoming Call", fmt.Sprintf("%s is calling (%s)", senderName, callType))
+	if tray := al.currentTray(); tray != nil && al.cfgMgr.IsNotificationsEnabled() {
+		tray.ShowNotification("NearMitra - Incoming Call", fmt.Sprintf("%s is calling (%s)", senderName, callType))
 	}
 }
 
@@ -359,8 +275,8 @@ func (al *AppLauncher) setupCallbacks() {
 				}
 				al.httpServer.mu.Unlock()
 
-				if prog.Complete && al.cfgMgr.IsNotificationsEnabled() && al.tray != nil {
-					al.tray.ShowNotification("NearMitra - Transfer Complete", fmt.Sprintf("Finished receiving %s", prog.FileName))
+				if tray := al.currentTray(); prog.Complete && tray != nil && al.cfgMgr.IsNotificationsEnabled() {
+					tray.ShowNotification("NearMitra - Transfer Complete", fmt.Sprintf("Finished receiving %s", prog.FileName))
 				}
 			},
 			OnStreamSignal: func(peerIP string, header models.WireHeader) {

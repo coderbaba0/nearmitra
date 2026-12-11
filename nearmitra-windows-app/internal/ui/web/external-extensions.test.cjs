@@ -3,7 +3,7 @@ function state(revision=1){return {revision,installed:true,enabled:false,pairing
 function env(fetch){const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',disabled:false,value:'',checked:false});return nodes.get(id)};const ctx=vm.createContext({fetch,document:{getElementById:el},Date,setTimeout:()=>1,clearTimeout(){}});vm.runInContext(fs.readFileSync(__dirname+'/extension-center.js','utf8'),ctx);return {ctx,el};}
 function reply(s){return {ok:true,headers:{get:()=> 'application/json'},json:async()=>({version:1,extension:s})};}
 test('external catalog is passive and pairing requires explicit scoped approval',async()=>{
- const calls=[],{ctx,el}=env(async(url,opt)=>{calls.push([url,opt]);return reply(state());});await vm.runInContext('loadExternalExtension()',ctx);assert.equal(calls[0][0],'/api/extensions/external');assert.equal(calls[0][1].method,undefined);assert.equal(el('externalRead').disabled,true);
+ const calls=[],{ctx,el}=env(async(url,opt)=>{calls.push([url,opt]);return reply(state());});await vm.runInContext('loadExternalExtension()',ctx);assert.equal(calls[0][0],'/api/extensions/external?catalog=1');assert.equal(calls[0][1].method,undefined);assert.equal(el('externalRead').disabled,true);
  await vm.runInContext('pairExternalExtension()',ctx);assert.equal(calls.length,1);assert.match(el('externalActionStatus').textContent,/explicitly approve/);
 });
 test('paired saved value shows SIMULATED provenance; failed check retains stale reading',()=>{

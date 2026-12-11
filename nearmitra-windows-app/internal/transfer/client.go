@@ -40,33 +40,35 @@ func SendTextMessage(targetIP string, msgID string, text string, metadata ...mod
 
 // SendReaction transmits emoji reaction (👍, ❤️, 👎, 🤔, 😂) to peer.
 func SendReaction(targetIP string, targetMsgID string, emoji string) error {
-	cfg := config.Get().GetConfig()
+	return SendReactionContext(context.Background(), targetIP, targetMsgID, emoji)
+}
+
+func SendReactionContext(ctx context.Context, targetIP string, targetMsgID string, emoji string) error {
 	header := models.WireHeader{
 		Type:        "reaction",
-		Sender:      cfg.DeviceName,
-		SenderID:    cfg.DeviceID,
 		Reaction:    emoji,
 		TargetMsgID: targetMsgID,
 		MsgID:       targetMsgID,
 	}
-	return sendJSONHeaderOnly(targetIP, header)
+	return GetServer().sendControlHeader(ctx, targetIP, header)
 }
 
 // SendTypingStatus notifies peer whether user is typing.
 func SendTypingStatus(targetIP string, isTyping bool) error {
-	cfg := config.Get().GetConfig()
+	return SendTypingStatusContext(context.Background(), targetIP, isTyping)
+}
+
+func SendTypingStatusContext(ctx context.Context, targetIP string, isTyping bool) error {
 	val := "false"
 	if isTyping {
 		val = "true"
 	}
 	header := models.WireHeader{
 		Type:     "typing",
-		Sender:   cfg.DeviceName,
-		SenderID: cfg.DeviceID,
 		IsTyping: isTyping,
 		Message:  val,
 	}
-	return sendJSONHeaderOnly(targetIP, header)
+	return GetServer().sendControlHeader(ctx, targetIP, header)
 }
 
 // SendWebRTCSignal sends WebRTC stream negotiation payloads (stream_offer, stream_answer, stream_ice, stream_control) over TCP 43889.
@@ -77,42 +79,15 @@ func SendWebRTCSignal(targetIP string, payload map[string]interface{}) error {
 // SendWebRTCSignalContext reuses the existing wire transport, with cancellation
 // for an owner-authorized incoming Windows session. It adds no protocol or trust.
 func SendWebRTCSignalContext(ctx context.Context, targetIP string, payload map[string]interface{}) error {
-	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-	defer cancel()
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	cfg := config.Get().GetConfig()
-	payload["sender"] = cfg.DeviceName
-	payload["sender_id"] = cfg.DeviceID
-	payload["name"] = cfg.DeviceName
-	payload["id"] = cfg.DeviceID
-
-	conn, err := (&net.Dialer{Timeout: 4 * time.Second}).DialContext(ctx, "tcp", net.JoinHostPort(targetIP, fmt.Sprint(models.TransferPort)))
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-	deadline, _ := ctx.Deadline()
-	_ = conn.SetDeadline(deadline)
-	stop := context.AfterFunc(ctx, func() { conn.Close() })
-	defer stop()
-
-	if host, _, splitErr := net.SplitHostPort(conn.LocalAddr().String()); splitErr == nil {
-		payload["sender_ip"] = host
-	}
-
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	_, err = conn.Write(append(data, '\n'))
-	return err
+	return GetServer().sendSignal(ctx, targetIP, payload)
 }
 
 // SendCctvCommand sends remote camera control actions (torch, flip, mute) in Flutter StreamHub & NearMitra format.
 func SendCctvCommand(targetIP string, action string, value interface{}) error {
-	cfg := config.Get().GetConfig()
+	return SendCctvCommandContext(context.Background(), targetIP, action, value)
+}
+
+func SendCctvCommandContext(ctx context.Context, targetIP string, action string, value interface{}) error {
 
 	// Normalize action for Flutter StreamHub
 	flutterAction := action
@@ -136,8 +111,6 @@ func SendCctvCommand(targetIP string, action string, value interface{}) error {
 
 	payload := map[string]interface{}{
 		"type":        "stream_control",
-		"sender":      cfg.DeviceName,
-		"sender_id":   cfg.DeviceID,
 		"action":      flutterAction,
 		"cctv_action": action,
 	}
@@ -145,7 +118,7 @@ func SendCctvCommand(targetIP string, action string, value interface{}) error {
 		payload["value"] = boolVal
 	}
 
-	return SendWebRTCSignal(targetIP, payload)
+	return SendWebRTCSignalContext(ctx, targetIP, payload)
 }
 
 // SendFile streams a local file to remote peer with live progress updates.

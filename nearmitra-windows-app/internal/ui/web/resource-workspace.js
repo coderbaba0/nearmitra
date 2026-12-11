@@ -8,6 +8,7 @@ var resourceScaleTimer = null;
 var resourceWorkspaceLocalReading = null;
 var resourceBatteryTimer = null;
 var resourceWorkspaceCurrentView = null;
+var resourceCompositeExpiry = null;
 
 function showWorkspaceView(view) {
   const replay = view === 'replay';
@@ -67,13 +68,25 @@ async function readResourceScale() {
 }
 
 function renderResourceWorkspace(view) {
+  if (resourceCompositeExpiry !== null) globalThis.clearTimeout?.(resourceCompositeExpiry);
+  resourceCompositeExpiry = null;
+  let compositeRemaining = Infinity;
   const extensionText = document.getElementById('resourceWorkspaceExtensions');
   if (extensionText) extensionText.textContent = (view.extension_capabilities || []).map(c => {
     const o=c.last_observation,job=o?.value_type==='job_status';
+    const derived=o?.source_kind==='derived_cached_report',sourceAt=derived?Date.parse(o.observed_at):NaN,sourceAge=Date.now()-sourceAt;
+    const sourceValid=!derived||Number.isFinite(sourceAge)&&sourceAt>0&&sourceAge>=0;
+    const stale=c.stale||!sourceValid||derived&&sourceAge>=60000;
+    if(derived&&!stale)compositeRemaining=Math.min(compositeRemaining,60000-sourceAge);
     const value=o?(job?`Job ${o.job?.job_id}: ${o.job?.status}, source timestamp ${workspaceObserved(o.job?.source_timestamp)}`:`${o.value} ${o.unit}`):'No observation';
-    return `${c.name} - ${c.extension_id} - ${c.simulated?'SIMULATED':job?'SOFTWARE STATUS (operator file)':'provenance unknown'} - ${value} - Adapter observed ${workspaceObserved(o?.observed_at)} - Source ${o?.source_id || c.device?.id || 'unknown'} - ${c.stale?'STALE - ':''}Readiness: ${c.readiness}`;
+    const provenance=derived?'SIMULATED · DERIVED SAVED READING (cached input; no new sensor read)':o?.source_kind==='configured_http_report'?`${c.simulated?'SIMULATED · ':''}CONFIGURED HTTP REPORT (upstream declaration; measurement time unverified)`:c.simulated?'SIMULATED':job?'SOFTWARE STATUS (operator file)':'provenance unknown';
+    return `${c.name} - ${c.extension_id} - ${provenance} - ${value} - ${derived?'Original source observed':'Adapter observed'} ${workspaceObserved(o?.observed_at)} - Source ${o?.source_id || c.device?.id || 'unknown'} - ${stale?'STALE - ':''}Readiness: ${derived&&stale?'unknown':c.readiness}`;
   }).join('\n') || 'No enabled extension resources. Open Extension Center to enable or pair an adapter.';
   resourceWorkspaceCurrentView = view;
+  if(Number.isFinite(compositeRemaining)&&globalThis.setTimeout)resourceCompositeExpiry=globalThis.setTimeout(()=>{
+    resourceCompositeExpiry=null;
+    if(resourceWorkspaceCurrentView===view)renderResourceWorkspace(view);
+  },Math.max(1,compositeRemaining));
   if (resourceBatteryTimer) globalThis.clearTimeout?.(resourceBatteryTimer);
   renderResourceScale(view.scale);
   const text = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };

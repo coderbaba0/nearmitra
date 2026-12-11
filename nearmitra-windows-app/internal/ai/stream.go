@@ -17,11 +17,33 @@ import (
 
 // StreamSharedResponse uses only the owner's configured engine and never changes My AI state.
 func (s *AIService) StreamSharedResponse(ctx context.Context, prompt string, emit func(string) error) error {
+	if err := generationContextError(ctx); err != nil {
+		return err
+	}
 	cfg := config.Get().GetConfig().AIConfig
 	return s.streamSharedConfigured(ctx, prompt, emit, cfg)
 }
 
-func (s *AIService) streamSharedConfigured(ctx context.Context, prompt string, emit func(string) error, cfg models.AIConfig) error {
+func (s *AIService) streamSharedConfigured(ctx context.Context, prompt string, emit func(string) error, cfg models.AIConfig) (err error) {
+	if err := generationContextError(ctx); err != nil {
+		return err
+	}
+	accepted := false
+	defer func() {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			err = ctxErr
+			return
+		}
+		if accepted {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				err = ctxErr
+				return
+			}
+			s.promptsServed++
+		}
+	}()
 	if !cfg.Enabled {
 		return fmt.Errorf("AI is disabled on this desktop")
 	}
@@ -48,10 +70,16 @@ func (s *AIService) streamSharedConfigured(ctx context.Context, prompt string, e
 		default:
 			return fmt.Errorf("The host AI provider is not configured")
 		}
-		text, err := s.GenerateSharedResponse(prompt)
+		text, err := s.generateConfiguredContext(ctx, prompt, cfg)
 		if err != nil {
 			return err
 		}
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		// Preserve counting accepted provider output even if a non-cancellation
+		// emit fails, while cancellation must not record a successful request.
+		accepted = true
 		return emit(text)
 	}
 	endpoint := strings.TrimRight(cfg.OllamaURL, "/")
@@ -74,12 +102,20 @@ func (s *AIService) streamSharedConfigured(ctx context.Context, prompt string, e
 	// The context owns the whole generation deadline; model loading can exceed 30 seconds.
 	client := &http.Client{Timeout: 5 * time.Minute}
 	response, err := client.Do(request)
+	if response != nil && response.Body != nil {
+		defer response.Body.Close()
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
 	if err != nil {
 		return fmt.Errorf("Host Ollama is unavailable: %w", err)
 	}
-	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		return fmt.Errorf("Ollama error (%d): %s", response.StatusCode, strings.TrimSpace(string(body)))
 	}
 	decoder := json.NewDecoder(response.Body)
@@ -90,23 +126,30 @@ func (s *AIService) streamSharedConfigured(ctx context.Context, prompt string, e
 			Done     bool   `json:"done"`
 		}
 		if err = decoder.Decode(&part); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
 			if err == io.EOF {
 				return fmt.Errorf("Ollama response ended before completion")
 			}
 			return err
 		}
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		if part.Error != "" {
 			return fmt.Errorf("Ollama: %s", part.Error)
 		}
 		if part.Response != "" {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
 			if err = emit(part.Response); err != nil {
 				return err
 			}
 		}
 		if part.Done {
-			s.mu.Lock()
-			s.promptsServed++
-			s.mu.Unlock()
+			accepted = true
 			return nil
 		}
 	}

@@ -3,14 +3,10 @@ package transfer
 import (
 	"bufio"
 	"bytes"
-	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"time"
-
-	"nearmitra-windows-app/internal/models"
 )
 
 const transferHeaderLimit = 1 << 20
@@ -54,122 +50,22 @@ func (ts *TransferServer) ingressLimits() transferLimits {
 	return l
 }
 
-type transferRun struct {
-	listener    net.Listener
-	ctx         context.Context
-	cancel      context.CancelFunc
-	done        chan struct{}
-	stopping    bool
-	acceptEnded bool
-	active      int
-	settled     bool
-}
-
-// Start retains the existing LAN listener and wire protocol. Each run captures
-// its own listener/context instead of reading mutable fields after a restart.
-func (ts *TransferServer) Start() error {
-	ts.mu.Lock()
-	defer ts.mu.Unlock()
-	if ts.running {
-		return nil
-	}
-	listener, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", models.TransferPort))
-	if err != nil {
-		return err
-	}
-	ts.startLocked(listener)
-	return nil
-}
-
-func (ts *TransferServer) startListener(listener net.Listener) error {
-	ts.mu.Lock()
-	defer ts.mu.Unlock()
-	if listener == nil || ts.running {
-		return errors.New("transfer listener unavailable or already running")
-	}
-	ts.startLocked(listener)
-	return nil
-}
-
-func (ts *TransferServer) startLocked(listener net.Listener) {
-	ctx, cancel := context.WithCancel(context.Background())
-	run := &transferRun{listener: listener, ctx: ctx, cancel: cancel, done: make(chan struct{})}
-	if ts.connections == nil {
-		ts.connections = make(map[net.Conn]*transferRun)
-	}
-	ts.listener, ts.run, ts.running = listener, run, true
-	go ts.acceptLoop(run)
-}
-
-// Stop closes this generation's listener and sockets, cancels its context, and
-// waits only a bounded time. An arbitrary callback cannot be killed by Go; its
-// admission slot remains occupied until it actually returns, even after restart.
-func (ts *TransferServer) Stop() {
-	ts.mu.Lock()
-	run := ts.run
-	if run == nil || !ts.running {
-		ts.mu.Unlock()
-		return
-	}
-	ts.running, ts.run, ts.listener = false, nil, nil
-	run.stopping = true
-	run.cancel()
-	connections := make([]net.Conn, 0, run.active)
-	for conn, owner := range ts.connections {
-		if owner == run {
-			connections = append(connections, conn)
-		}
-	}
-	ts.mu.Unlock()
-	_ = run.listener.Close()
-	for _, conn := range connections {
-		_ = conn.Close()
-	}
-	timer := time.NewTimer(ts.ingressLimits().stopWait)
-	defer timer.Stop()
-	select {
-	case <-run.done:
-	case <-timer.C:
-		// Still-owned callbacks remain tracked; this is not a "fully stopped"
-		// assertion. Root runtime/provider lifecycle is a separate extraction.
-	}
-}
-
-// Must hold ts.mu. No waiter goroutine is created for blocked callbacks.
-func (ts *TransferServer) settleLocked(run *transferRun) {
-	if run.stopping && run.acceptEnded && run.active == 0 && !run.settled {
-		run.settled = true
-		close(run.done)
-	}
-}
-
 func (ts *TransferServer) acceptLoop(run *transferRun) {
-	defer func() {
-		ts.mu.Lock()
-		run.acceptEnded = true
-		var stranded []net.Conn
-		if !run.stopping {
-			run.stopping = true
-			run.cancel()
-			if ts.run == run {
-				ts.running, ts.run, ts.listener = false, nil, nil
-			}
-			for conn, owner := range ts.connections {
-				if owner == run {
-					stranded = append(stranded, conn)
-				}
-			}
-		}
-		ts.settleLocked(run)
-		ts.mu.Unlock()
-		_ = run.listener.Close()
-		for _, conn := range stranded {
-			_ = conn.Close()
-		}
-	}()
+	defer func() { r := run; r.stop(); close(r.acceptDone) }()
+
 	for {
-		conn, err := run.listener.Accept()
+		raw, err := run.listener.Accept()
+		var conn net.Conn
+		if raw != nil {
+			conn = &ownedTransferConn{Conn: raw, run: run}
+		}
 		if err != nil {
+			if temporary, ok := err.(net.Error); !ok || !temporary.Temporary() || run.ctx.Err() != nil {
+				run.stop()
+			}
+			if conn != nil {
+				_ = conn.Close()
+			}
 			if run.ctx.Err() != nil {
 				return
 			}
@@ -185,6 +81,9 @@ func (ts *TransferServer) acceptLoop(run *transferRun) {
 				continue
 			}
 		}
+		if conn == nil {
+			return
+		}
 		ts.mu.Lock()
 		if ts.run != run || !ts.running || run.ctx.Err() != nil || len(ts.connections) >= ts.ingressLimits().maxConnections {
 			ts.mu.Unlock()
@@ -193,6 +92,7 @@ func (ts *TransferServer) acceptLoop(run *transferRun) {
 		}
 		ts.connections[conn] = run
 		run.active++
+		run.wg.Add(1)
 		ts.mu.Unlock()
 		go func() {
 			defer func() {
@@ -202,10 +102,10 @@ func (ts *TransferServer) acceptLoop(run *transferRun) {
 					delete(ts.connections, conn)
 					run.active--
 				}
-				ts.settleLocked(run)
 				ts.mu.Unlock()
+				run.wg.Done()
 			}()
-			ts.handleConnectionContext(run.ctx, conn)
+			ts.handleConnectionObserved(run.ctx, conn, run.observe, run.ports)
 		}()
 	}
 }

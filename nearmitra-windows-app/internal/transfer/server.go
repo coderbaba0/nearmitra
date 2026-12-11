@@ -34,13 +34,18 @@ type TransferCallbacks struct {
 
 // TransferServer runs the inbound TCP server on port 43889.
 type TransferServer struct {
-	listener    net.Listener
-	callbacks   TransferCallbacks
-	mu          sync.RWMutex
-	running     bool
-	run         *transferRun
-	connections map[net.Conn]*transferRun
-	limits      transferLimits
+	listener         net.Listener
+	callbacks        TransferCallbacks
+	mu               sync.RWMutex
+	running          bool
+	run              *transferRun
+	connections      map[net.Conn]*transferRun
+	limits           transferLimits
+	runtimePorts     *transferPorts
+	controlPorts     *outgoingControlPorts
+	runtimeManaged   bool
+	outgoingControls int
+	controlFault     bool
 }
 
 var (
@@ -68,6 +73,9 @@ func (ts *TransferServer) handleConnection(conn net.Conn) {
 }
 
 func (ts *TransferServer) handleConnectionContext(parent context.Context, conn net.Conn) {
+	ts.handleConnectionObserved(parent, conn, nil, transferPorts{})
+}
+func (ts *TransferServer) handleConnectionObserved(parent context.Context, conn net.Conn, observe func(models.WireHeader, string), ports transferPorts) {
 	defer conn.Close()
 	if parent.Err() != nil {
 		return
@@ -116,17 +124,22 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 		senderID = peerIP
 	}
 
-	// Always ensure peer is registered in discovery upon direct TCP connection
-	if peerIP != "" && senderID != "" {
-		avatarEmoji := header.AvatarEmoji
-		if avatarEmoji == "" {
-			avatarEmoji = header.Emoji
+	if observe != nil {
+		observe(header, peerIP)
+	} else {
+		// Always ensure peer is registered in discovery upon direct TCP connection
+		if peerIP != "" && senderID != "" {
+			avatarEmoji := header.AvatarEmoji
+			if avatarEmoji == "" {
+				avatarEmoji = header.Emoji
+			}
+			if avatarEmoji == "" {
+				avatarEmoji = header.Avatar
+			}
+			network.GetDiscovery().RegisterPeer(senderID, senderName, peerIP, models.TransferPort, header.AIHost, avatarEmoji)
+			network.GetDiscovery().SetPeerIdentity(senderID, header.InternetDeviceID, header.SupportsDeliveryAck)
 		}
-		if avatarEmoji == "" {
-			avatarEmoji = header.Avatar
-		}
-		network.GetDiscovery().RegisterPeer(senderID, senderName, peerIP, models.TransferPort, header.AIHost, avatarEmoji)
-		network.GetDiscovery().SetPeerIdentity(senderID, header.InternetDeviceID, header.SupportsDeliveryAck)
+
 	}
 
 	if parent.Err() != nil {
@@ -176,6 +189,9 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 				IsAi:   header.AIHost,
 				Status: "Delivered", ReplyToID: header.ReplyToID, ReplyToSender: header.ReplyToSender, ReplyToText: header.ReplyToText, IsForwarded: header.IsForwarded,
 			})
+			if parent.Err() != nil {
+				return
+			}
 			ts.writeDeliveryAck(conn, header, storeErr)
 		}
 
@@ -192,6 +208,9 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 		isTyping := header.IsTyping || header.Message == "true"
 		if cb.OnTypingStatus != nil {
 			cb.OnTypingStatus(senderID, isTyping)
+			if parent.Err() != nil {
+				return
+			}
 			if peerIP != "" && peerIP != senderID {
 				cb.OnTypingStatus(peerIP, isTyping)
 			}
@@ -244,29 +263,20 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 		send := func(packet map[string]interface{}) error {
 			outputMu.Lock()
 			defer outputMu.Unlock()
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
 			_ = conn.SetWriteDeadline(time.Now().Add(15 * time.Second))
 			return encoder.Encode(packet)
 		}
-		// Phone's line reader remains responsive while a local model is loading.
-		go func() {
-			ticker := time.NewTicker(10 * time.Second)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case <-ticker.C:
-					if err := send(map[string]interface{}{"type": "ai_stream", "status": "loading", "done": false}); err != nil {
-						cancel()
-						return
-					}
-				}
-			}
-		}()
-		// A stopped remote request cancels model generation without waiting for its next token.
-		go func() { var one [1]byte; _, _ = conn.Read(one[:]); cancel() }()
+		stopChildren := startTransferAIChildren(ctx, cancel, conn, send, ports.loadingInterval)
+		defer stopChildren()
+		stream := ports.stream
+		if stream == nil {
+			stream = ai.Get().StreamSharedResponse
+		}
 
-		err := ai.Get().StreamSharedResponse(ctx, prompt, func(delta string) error {
+		err := stream(ctx, prompt, func(delta string) error {
 			// Re-check revocations during a long answer, before sending another token.
 			current := config.Get().GetConfig().AIConfig
 			if ok, why := ai.SharedAccess(current, senderID, header.InternetDeviceID, peerIP); !ok {
@@ -297,19 +307,25 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 		}
 		if kind == "call_invite" {
 			video := header.IsVideo || header.CallType == "video"
-			if !calling.GetCall().SetIncoming(peerIP, senderName, video) {
-				_ = calling.SendControl(peerIP, "call_declined")
+			if !calling.GetCall().SetIncomingContext(parent, peerIP, senderName, video) {
+				_ = calling.SendControlContext(parent, peerIP, "call_declined")
+				return
+			}
+			if parent.Err() != nil {
 				return
 			}
 			if cb.OnCallInvite != nil {
 				cb.OnCallInvite(senderID, senderName, video)
 			}
 		} else if kind != "call_video_toggle" {
-			if !calling.GetCall().ApplyRemote(kind, peerIP) {
+			if !calling.GetCall().ApplyRemoteContext(parent, kind, peerIP) {
 				return
 			}
 		}
 		header.Type = kind
+		if parent.Err() != nil {
+			return
+		}
 		if cb.OnStreamSignal != nil {
 			cb.OnStreamSignal(peerIP, header)
 		}
@@ -317,6 +333,9 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 	case "cctv_ctrl":
 		if cb.OnCctvControl != nil {
 			cb.OnCctvControl(header.CctvAction, senderID)
+		}
+		if parent.Err() != nil {
+			return
 		}
 		if cb.OnStreamSignal != nil {
 			cb.OnStreamSignal(peerIP, header)

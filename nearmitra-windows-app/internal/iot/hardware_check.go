@@ -2,40 +2,29 @@
 package iot
 
 import (
+	"context"
 	"net"
 	"strings"
-	"sync"
 	"time"
+
+	"nearmitra-windows-app/internal/pollcache"
 )
 
-var (
-	diagCache HardwareSupportMatrix
-	diagMu    sync.RWMutex
-	diagOnce  sync.Once
-)
+var hardwareDiagnostics = pollcache.New(30*time.Second, func(context.Context) HardwareSupportMatrix {
+	return observeHardwareDiagnostics()
+})
 
-// ProbeHardwareCapabilities returns fast cached hardware capabilities instantly without lag.
-func ProbeHardwareCapabilities() HardwareSupportMatrix {
-	diagOnce.Do(func() {
-		refreshHardwareDiagnostics()
-		go startHardwareDiagWorker()
-	})
-
-	diagMu.RLock()
-	defer diagMu.RUnlock()
-	return diagCache
+// StartHardwareDiagnostics binds lazy diagnostic refresh to the desktop root. It starts no
+// hardware query; the returned handle owns exactly this run through cleanup.
+func StartHardwareDiagnostics(ctx context.Context) (*pollcache.Runtime, error) {
+	return hardwareDiagnostics.Start(ctx)
 }
 
-func startHardwareDiagWorker() {
-	ticker := time.NewTicker(30 * time.Second)
-	defer ticker.Stop()
+// ProbeHardwareCapabilities waits for the first observation, then returns the cache.
+// A managed stopped owner returns its last observation without starting work.
+func ProbeHardwareCapabilities() HardwareSupportMatrix { return hardwareDiagnostics.Get() }
 
-	for range ticker.C {
-		refreshHardwareDiagnostics()
-	}
-}
-
-func refreshHardwareDiagnostics() {
+func observeHardwareDiagnostics() HardwareSupportMatrix {
 	matrix := HardwareSupportMatrix{
 		InternetModeEnabled: false, // Strictly OFF by default as requested
 		LastDiagnostic:      time.Now(),
@@ -85,7 +74,5 @@ func refreshHardwareDiagnostics() {
 		matrix.NFCStatusReason = hw.NFCReaderName
 	}
 
-	diagMu.Lock()
-	diagCache = matrix
-	diagMu.Unlock()
+	return matrix
 }

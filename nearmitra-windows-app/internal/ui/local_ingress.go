@@ -34,7 +34,7 @@ var localAPIMethods = func() map[string]string {
 /api/settings/notifications`,
 		"GET, POST, DELETE": `/api/iot/schedule`,
 		"POST": `
-/api/local/session
+/api/local/session /api/runtime/v1/command
 /api/audio/loopback /api/resources/select /api/resources/check
 /api/resources/replay-result /api/extensions/nearby/find
 /api/extensions/external/pair /api/extensions/external/test
@@ -164,6 +164,9 @@ func localIngressWithAuthority(next http.Handler, port int, authorized func(*htt
 			limit := localControlBodyLimit
 			if r.URL.Path == "/api/local/session" {
 				limit = 1024
+			}
+			if r.URL.Path == localRuntimeCommandPath {
+				limit = 4096
 			}
 			if r.ContentLength > limit {
 				rejectLocalIngress(w, "Local control request exceeds its size limit", http.StatusRequestEntityTooLarge)

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,7 +22,15 @@ import (
 const localSessionHeader = "X-NearMitra-Session"
 const localTicketLifetime = 30 * time.Second
 const localSessionLifetime = 8 * time.Hour
+const localCommandSessionLifetime = 30 * time.Second
 const localAuthorityCapacity = 64
+const localRuntimeCommandPath = "/api/runtime/v1/command"
+const localCommandSessionPurpose = "command"
+
+type localSessionState struct {
+	expiresAt time.Time
+	purpose   string
+}
 
 // Per-process local-client authority, not a peer identity or resource grant.
 // Opaque tokens are delivered only by the launcher/current-user IPC. Plain
@@ -31,7 +41,7 @@ type localAuthority struct {
 	token    func() string
 	origin   string
 	tickets  map[[32]byte]time.Time
-	sessions map[[32]byte]time.Time
+	sessions map[[32]byte]localSessionState
 }
 
 func newLocalAuthority(port int) *localAuthority {
@@ -41,7 +51,7 @@ func newLocalAuthority(port int) *localAuthority {
 	}
 	return &localAuthority{
 		now: time.Now, token: randomLocalToken, origin: origin,
-		tickets: make(map[[32]byte]time.Time), sessions: make(map[[32]byte]time.Time),
+		tickets: make(map[[32]byte]time.Time), sessions: make(map[[32]byte]localSessionState),
 	}
 }
 
@@ -72,8 +82,8 @@ func (a *localAuthority) purgeLocked() {
 			delete(a.tickets, key)
 		}
 	}
-	for key, until := range a.sessions {
-		if !now.Before(until) {
+	for key, session := range a.sessions {
+		if !now.Before(session.expiresAt) {
 			delete(a.sessions, key)
 		}
 	}
@@ -116,6 +126,13 @@ type localSession struct {
 }
 
 func (a *localAuthority) exchange(ticket, origin string) (localSession, error) {
+	return a.exchangeForPurpose(ticket, origin, "")
+}
+
+func (a *localAuthority) exchangeForPurpose(ticket, origin, purpose string) (localSession, error) {
+	if purpose != "" && purpose != localCommandSessionPurpose {
+		return localSession{}, errors.New("Invalid local session purpose")
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.purgeLocked()
@@ -132,25 +149,70 @@ func (a *localAuthority) exchange(ticket, origin string) (localSession, error) {
 	if token == "" {
 		return localSession{}, errors.New("Local session could not be created")
 	}
-	expires := a.now().Add(localSessionLifetime)
-	a.sessions[sessionKey] = expires
+	lifetime := localSessionLifetime
+	if purpose == localCommandSessionPurpose {
+		lifetime = localCommandSessionLifetime
+	}
+	expires := a.now().Add(lifetime)
+	a.sessions[sessionKey] = localSessionState{expiresAt: expires, purpose: purpose}
 	return localSession{Version: 1, Token: token, ExpiresAt: expires}, nil
 }
 
-func (a *localAuthority) authorized(r *http.Request) bool {
+func (a *localAuthority) requestSessionKey(r *http.Request) ([32]byte, bool) {
 	values := r.Header.Values(localSessionHeader)
-	if len(values) != 1 || "http://"+r.Host != a.origin {
-		return false
+	if len(values) != 1 || a.origin == "" || "http://"+r.Host != a.origin {
+		return [32]byte{}, false
 	}
-	key, valid := localTokenKey(values[0])
+	return localTokenKey(values[0])
+}
+
+func localCommandRequest(r *http.Request) bool {
+	return r.Method == http.MethodPost && r.URL.Path == localRuntimeCommandPath &&
+		r.URL.RawPath == "" && r.URL.RawQuery == "" && !r.URL.ForceQuery &&
+		!r.URL.IsAbs() && r.URL.Host == "" && r.URL.User == nil
+}
+
+func (a *localAuthority) authorized(r *http.Request) bool {
+	key, valid := a.requestSessionKey(r)
 	if !valid {
 		return false
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.purgeLocked()
-	_, exists := a.sessions[key]
-	return exists
+	session, exists := a.sessions[key]
+	if !exists {
+		return false
+	}
+	switch session.purpose {
+	case "":
+		return true
+	case localCommandSessionPurpose:
+		return localCommandRequest(r)
+	default:
+		return false
+	}
+}
+
+// Detach only the command session carried by this authenticated request.
+// The request body cannot select another session to remove.
+func (a *localAuthority) detach(r *http.Request) bool {
+	if !localCommandRequest(r) {
+		return false
+	}
+	key, valid := a.requestSessionKey(r)
+	if !valid {
+		return false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.purgeLocked()
+	session, exists := a.sessions[key]
+	if !exists || session.purpose != localCommandSessionPurpose {
+		return false
+	}
+	delete(a.sessions, key)
+	return true
 }
 
 func (hs *HTTPServer) localAuthority() *localAuthority {
@@ -189,10 +251,58 @@ func ExistingAppURL(ctx context.Context) (string, error) {
 	return localBootstrapURL(audioipc.ReadUIBootstrap(ctx))
 }
 
-func (hs *HTTPServer) handleLocalSession(w http.ResponseWriter, r *http.Request) {
-	var input struct {
-		Ticket string `json:"ticket"`
+type localSessionRequest struct {
+	Ticket  string
+	Purpose string
+}
+
+func (input *localSessionRequest) UnmarshalJSON(data []byte) error {
+	d := json.NewDecoder(bytes.NewReader(data))
+	opening, err := d.Token()
+	if err != nil {
+		return err
 	}
+	// Preserve the existing null-body behavior: it reaches ticket validation.
+	if opening == nil {
+		return nil
+	}
+	if opening != json.Delim('{') {
+		return errors.New("Invalid local bootstrap request")
+	}
+	purposeSeen := false
+	for d.More() {
+		field, err := d.Token()
+		if err != nil {
+			return err
+		}
+		var value json.RawMessage
+		if err := d.Decode(&value); err != nil {
+			return err
+		}
+		name, ok := field.(string)
+		if !ok {
+			return errors.New("Invalid local bootstrap request")
+		}
+		switch {
+		case name == "purpose":
+			if purposeSeen || len(value) == 0 || value[0] != '"' || json.Unmarshal(value, &input.Purpose) != nil || input.Purpose != localCommandSessionPurpose {
+				return errors.New("Invalid local session purpose")
+			}
+			purposeSeen = true
+		case strings.EqualFold(name, "ticket"):
+			if err := json.Unmarshal(value, &input.Ticket); err != nil {
+				return err
+			}
+		default:
+			return errors.New("Invalid local bootstrap request field")
+		}
+	}
+	_, err = d.Token()
+	return err
+}
+
+func (hs *HTTPServer) handleLocalSession(w http.ResponseWriter, r *http.Request) {
+	var input localSessionRequest
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
 	d.DisallowUnknownFields()
 	if d.Decode(&input) != nil {
@@ -207,7 +317,7 @@ func (hs *HTTPServer) handleLocalSession(w http.ResponseWriter, r *http.Request)
 	if r.Context().Err() != nil {
 		return
 	}
-	session, err := hs.localAuthority().exchange(input.Ticket, "http://"+r.Host)
+	session, err := hs.localAuthority().exchangeForPurpose(input.Ticket, "http://"+r.Host, input.Purpose)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return

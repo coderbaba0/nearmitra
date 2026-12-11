@@ -6,12 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
-	"os/exec"
 	"runtime"
 	"sort"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"nearmitra-windows-app/internal/config"
@@ -26,9 +24,8 @@ type DiscoveryService struct {
 	lanDevices           map[string]*models.LANDevice
 	onPeerUpdate         func([]*models.Peer)
 	onLANUpdate          func([]*models.LANDevice)
-	stopChan             chan struct{}
-	running              bool
-	scanningLAN          bool
+	run                  *discoveryRun
+	runtimePorts         *discoveryPorts
 }
 
 var (
@@ -42,7 +39,6 @@ func GetDiscovery() *DiscoveryService {
 		discoveryInstance = &DiscoveryService{
 			peers:      make(map[string]*models.Peer),
 			lanDevices: make(map[string]*models.LANDevice),
-			stopChan:   make(chan struct{}),
 		}
 	})
 	return discoveryInstance
@@ -62,35 +58,6 @@ func (ds *DiscoveryService) SetOnLANUpdate(callback func([]*models.LANDevice)) {
 	ds.mu.Unlock()
 }
 
-// Start launches discovery beacon sender, listener, heartbeat cleanup, and LAN scanner routines.
-func (ds *DiscoveryService) Start() {
-	ds.mu.Lock()
-	if ds.running {
-		ds.mu.Unlock()
-		return
-	}
-	ds.running = true
-	ds.stopChan = make(chan struct{})
-	ds.mu.Unlock()
-
-	go ds.listenMulticast()
-	go ds.listenBroadcast()
-	go ds.broadcastLoop()
-	go ds.cleanupLoop()
-	go ds.lanScannerLoop()
-}
-
-// Stop halts all discovery background workers.
-func (ds *DiscoveryService) Stop() {
-	ds.mu.Lock()
-	defer ds.mu.Unlock()
-	if !ds.running {
-		return
-	}
-	ds.running = false
-	close(ds.stopChan)
-}
-
 // GetPeers returns a snapshot copy of current active peers sorted deterministically.
 func (ds *DiscoveryService) GetPeers() []*models.Peer {
 	ds.mu.RLock()
@@ -106,6 +73,7 @@ func (ds *DiscoveryService) GetLANDevices() []*models.LANDevice {
 	result := make([]*models.LANDevice, 0, len(ds.lanDevices))
 	for _, d := range ds.lanDevices {
 		cp := *d
+		cp.OpenPorts = append([]int(nil), d.OpenPorts...)
 		result = append(result, &cp)
 	}
 
@@ -128,17 +96,17 @@ func (ds *DiscoveryService) GetLANDevices() []*models.LANDevice {
 }
 
 // Broadcasts UDP beacon on multicast address and direct broadcast.
-func (ds *DiscoveryService) broadcastLoop() {
-	ds.sendBeacon()
+func (ds *DiscoveryService) broadcastLoop(r *discoveryRun) {
+	ds.sendBeacon(r)
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case <-ds.stopChan:
+		case <-r.ctx.Done():
 			return
 		case <-ticker.C:
-			ds.sendBeacon()
+			ds.sendBeacon(r)
 		}
 	}
 }
@@ -165,7 +133,10 @@ func discoveryBeaconHeader(cfg config.AppConfig) models.WireHeader {
 	}
 }
 
-func (ds *DiscoveryService) sendBeacon() {
+func (ds *DiscoveryService) sendBeacon(r *discoveryRun) {
+	if r.ctx.Err() != nil {
+		return
+	}
 	cfg := config.Get().GetConfig()
 	header := discoveryBeaconHeader(cfg)
 
@@ -176,18 +147,12 @@ func (ds *DiscoveryService) sendBeacon() {
 
 	// 1. Multicast Beacon (239.255.43.88:43888)
 	if mAddr, err := net.ResolveUDPAddr("udp4", fmt.Sprintf("%s:%d", models.MulticastIP, models.DiscoverPort)); err == nil {
-		if conn, err := net.DialUDP("udp4", nil, mAddr); err == nil {
-			_, _ = conn.Write(payload)
-			_ = conn.Close()
-		}
+		r.sendUDP(mAddr.String(), payload)
 	}
 
 	// 2. Global Broadcast Beacon (255.255.255.255:43888)
 	if bAddr, err := net.ResolveUDPAddr("udp4", fmt.Sprintf("255.255.255.255:%d", models.DiscoverPort)); err == nil {
-		if conn, err := net.DialUDP("udp4", nil, bAddr); err == nil {
-			_, _ = conn.Write(payload)
-			_ = conn.Close()
-		}
+		r.sendUDP(bAddr.String(), payload)
 	}
 
 	// 3. Multi-Adapter Subnet Directed Broadcasts (Wi-Fi, Ethernet, Hotspot)
@@ -213,10 +178,7 @@ func (ds *DiscoveryService) sendBeacon() {
 							ip[3]|^mask[3],
 						)
 						if subAddr, err := net.ResolveUDPAddr("udp4", fmt.Sprintf("%s:%d", bcast.String(), models.DiscoverPort)); err == nil {
-							if conn, err := net.DialUDP("udp4", nil, subAddr); err == nil {
-								_, _ = conn.Write(payload)
-								_ = conn.Close()
-							}
+							r.sendUDP(subAddr.String(), payload)
 						}
 					}
 				}
@@ -225,13 +187,33 @@ func (ds *DiscoveryService) sendBeacon() {
 	}
 }
 
-// ManualPair manually sends discovery beacon to target IP and probes TCP port.
+// ManualPair preserves the selected route/hello protocol, on the current owner.
 func (ds *DiscoveryService) ManualPair(targetIP string) error {
+	return ds.ManualPairContext(context.Background(), targetIP)
+}
+func (ds *DiscoveryService) ManualPairContext(caller context.Context, targetIP string) error {
 	targetIP = strings.TrimSpace(targetIP)
 	if targetIP == "" {
 		return fmt.Errorf("empty IP address")
 	}
-
+	if caller == nil || caller.Err() != nil {
+		return ErrDiscoveryStopped
+	}
+	r, release, err := ds.admitRun(nil, false)
+	if err != nil {
+		return err
+	}
+	defer release()
+	ctx, cancel := context.WithCancel(r.ctx)
+	callerDone := make(chan struct{})
+	stop := context.AfterFunc(caller, func() { cancel(); close(callerDone) })
+	defer func() {
+		if stop() {
+			cancel()
+			close(callerDone)
+		}
+		<-callerDone
+	}()
 	cfg := config.Get().GetConfig()
 	header := models.WireHeader{
 		Type:        "discover",
@@ -243,31 +225,36 @@ func (ds *DiscoveryService) ManualPair(targetIP string) error {
 	}
 	payload, _ := json.Marshal(header)
 
-	// Send UDP packet directly to target
-	if uAddr, err := net.ResolveUDPAddr("udp4", fmt.Sprintf("%s:%d", targetIP, models.DiscoverPort)); err == nil {
-		if conn, err := net.DialUDP("udp4", nil, uAddr); err == nil {
-			_, _ = conn.Write(payload)
-			_ = conn.Close()
-		}
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
-
-	// Also probe TCP transfer port directly
-	conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 2*time.Second)
-	if err == nil {
-		header, helloErr := exchangePeerHello(conn)
-		_ = conn.Close()
-		if helloErr != nil {
-			return helloErr
-		}
-		ds.registerPeerHello(header, targetIP)
-		return nil
+	r.sendUDPContext(ctx, net.JoinHostPort(targetIP, fmt.Sprint(models.DiscoverPort)), payload)
+	conn, owned, err := r.dial(ctx, "tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 2*time.Second)
+	if err != nil {
+		return err
 	}
-
-	return err
+	defer owned.Close()
+	reply, err := exchangePeerHelloContext(ctx, conn)
+	if err != nil {
+		return err
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	ds.registerPeerHelloForRun(r, reply, targetIP)
+	return nil
 }
 
 // RegisterPeer registers or updates a peer directly from incoming TCP connections.
 func (ds *DiscoveryService) RegisterPeer(id, name, ip string, port int, isAiHost bool, avatarEmoji ...string) {
+	r, release, err := ds.admitMetadata()
+	if err != nil {
+		return
+	}
+	defer release()
+	ds.registerPeerForRun(r, id, name, ip, port, isAiHost, avatarEmoji...)
+}
+func (ds *DiscoveryService) registerPeerForRun(r *discoveryRun, id, name, ip string, port int, isAiHost bool, avatarEmoji ...string) {
 	if id == "" {
 		id = ip
 	}
@@ -290,6 +277,10 @@ func (ds *DiscoveryService) RegisterPeer(id, name, ip string, port int, isAiHost
 	}
 
 	ds.mu.Lock()
+	if !ds.validRunLocked(r) {
+		ds.mu.Unlock()
+		return
+	}
 	ds.releaseOtherIdentityAtIP(id, ip)
 	// Only the same declared device identity may retain metadata.
 	p, exists := ds.peers[id]
@@ -352,23 +343,38 @@ func (ds *DiscoveryService) RegisterPeer(id, name, ip string, port int, isAiHost
 	}
 }
 
-// listenMulticast joins the multicast group and receives incoming peer beacons.
-func (ds *DiscoveryService) listenMulticast() {
-	addr, err := net.ResolveUDPAddr("udp4", fmt.Sprintf("0.0.0.0:%d", models.DiscoverPort))
-	if err != nil {
-		return
+// Preserve the current optional multicast/broadcast bind semantics and port.
+func listenDiscoveryUDP(multicast bool) (*net.UDPConn, error) {
+	address := fmt.Sprintf(":%d", models.DiscoverPort)
+	if multicast {
+		address = fmt.Sprintf("0.0.0.0:%d", models.DiscoverPort)
 	}
+	addr, err := net.ResolveUDPAddr("udp4", address)
+	if err != nil {
+		return nil, err
+	}
+	if multicast {
+		return net.ListenMulticastUDP("udp4", nil, addr)
+	}
+	return net.ListenUDP("udp4", addr)
+}
 
-	conn, err := net.ListenMulticastUDP("udp4", nil, addr)
+// listenMulticast joins the multicast group and receives incoming peer beacons.
+func (ds *DiscoveryService) listenMulticast(r *discoveryRun) {
+	conn, err := r.ports.listen(true)
+	if conn == nil {
+		return
+	}
+	owned := r.own(r.ctx, conn)
+	defer owned.Close()
 	if err != nil {
 		return
 	}
-	defer conn.Close()
 
 	buf := make([]byte, 8192)
 	for {
 		select {
-		case <-ds.stopChan:
+		case <-r.ctx.Done():
 			return
 		default:
 			_ = conn.SetReadDeadline(time.Now().Add(1 * time.Second))
@@ -376,28 +382,27 @@ func (ds *DiscoveryService) listenMulticast() {
 			if err != nil {
 				continue
 			}
-			ds.handleBeacon(buf[:n], src.IP.String())
+			ds.handleBeaconForRun(r, buf[:n], src.IP.String())
 		}
 	}
 }
 
 // listenBroadcast handles broadcast fallback packets.
-func (ds *DiscoveryService) listenBroadcast() {
-	addr, err := net.ResolveUDPAddr("udp4", fmt.Sprintf(":%d", models.DiscoverPort))
+func (ds *DiscoveryService) listenBroadcast(r *discoveryRun) {
+	conn, err := r.ports.listen(false)
+	if conn == nil {
+		return
+	}
+	owned := r.own(r.ctx, conn)
+	defer owned.Close()
 	if err != nil {
 		return
 	}
-
-	conn, err := net.ListenUDP("udp4", addr)
-	if err != nil {
-		return
-	}
-	defer conn.Close()
 
 	buf := make([]byte, 8192)
 	for {
 		select {
-		case <-ds.stopChan:
+		case <-r.ctx.Done():
 			return
 		default:
 			_ = conn.SetReadDeadline(time.Now().Add(1 * time.Second))
@@ -405,12 +410,15 @@ func (ds *DiscoveryService) listenBroadcast() {
 			if err != nil {
 				continue
 			}
-			ds.handleBeacon(buf[:n], src.IP.String())
+			ds.handleBeaconForRun(r, buf[:n], src.IP.String())
 		}
 	}
 }
 
 func (ds *DiscoveryService) handleBeacon(data []byte, remoteIP string) {
+	ds.handleBeaconForRun(nil, data, remoteIP)
+}
+func (ds *DiscoveryService) handleBeaconForRun(r *discoveryRun, data []byte, remoteIP string) {
 	var header models.WireHeader
 	if err := json.Unmarshal(data, &header); err != nil {
 		return
@@ -445,6 +453,10 @@ func (ds *DiscoveryService) handleBeacon(data []byte, remoteIP string) {
 	}
 
 	ds.mu.Lock()
+	if !ds.validRunLocked(r) {
+		ds.mu.Unlock()
+		return
+	}
 	ds.releaseOtherIdentityAtIP(senderID, remoteIP)
 	p, exists := ds.peers[senderID]
 	if !exists {
@@ -509,16 +521,16 @@ func (ds *DiscoveryService) handleBeacon(data []byte, remoteIP string) {
 	}
 }
 
-func (ds *DiscoveryService) cleanupLoop() {
+func (ds *DiscoveryService) cleanupLoop(r *discoveryRun) {
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case <-ds.stopChan:
+		case <-r.ctx.Done():
 			return
 		case <-ticker.C:
-			ds.refreshPeerPresence(time.Now(), probeNearbyPeer)
+			ds.refreshPeerPresenceForRun(r, time.Now(), func(p models.Peer) (models.WireHeader, error) { return r.probe(r.ctx, p) })
 		}
 	}
 }
@@ -562,19 +574,23 @@ func (ds *DiscoveryService) getPeersUnsafe() []*models.Peer {
 }
 
 // lanScannerLoop triggers periodic background sweeps of local network devices (every 5 minutes or on demand).
-func (ds *DiscoveryService) lanScannerLoop() {
-	time.Sleep(1 * time.Second)
-	ds.ScanLANNow()
-
+func (ds *DiscoveryService) lanScannerLoop(r *discoveryRun) {
+	timer := time.NewTimer(r.ports.initialScanDelay)
+	defer timer.Stop()
+	select {
+	case <-r.ctx.Done():
+		return
+	case <-timer.C:
+	}
+	_ = ds.requestLANScan(r)
 	ticker := time.NewTicker(5 * time.Minute)
 	defer ticker.Stop()
-
 	for {
 		select {
-		case <-ds.stopChan:
+		case <-r.ctx.Done():
 			return
 		case <-ticker.C:
-			ds.ScanLANNow()
+			_ = ds.requestLANScan(r)
 		}
 	}
 }
@@ -652,171 +668,16 @@ func GetAllPhysicalSubnetPrefixes() []string {
 	return prefixes
 }
 
-// ScanLANNow reads Windows ARP table and sweeps subnet (1..254) so ALL connected laptops & devices appear.
-func (ds *DiscoveryService) ScanLANNow() {
-	ds.mu.Lock()
-	if ds.scanningLAN {
-		ds.mu.Unlock()
-		return
-	}
-	ds.scanningLAN = true
-	ds.mu.Unlock()
-
-	defer func() {
-		ds.mu.Lock()
-		ds.scanningLAN = false
-		ds.mu.Unlock()
-	}()
-
-	localIP := GetLocalIPv4()
-	prefixes := GetAllPhysicalSubnetPrefixes()
-
-	for _, subnetPrefix := range prefixes {
-		// 1. Parse Windows ARP Table (`arp -a`) first
-		ds.parseARPTable(localIP, subnetPrefix)
-
-		// 2. High-performance concurrent ping sweep across 1..254 with 64 worker pool
-		jobs := make(chan string, 254)
-		var wg sync.WaitGroup
-		numWorkers := 64
-
-		for w := 0; w < numWorkers; w++ {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				for targetIP := range jobs {
-					if targetIP == localIP {
-						continue
-					}
-					start := time.Now()
-					isNearMitra := false
-					var openPorts []int
-					var avatarEmoji string
-					devName := "Connected Device (" + targetIP + ")"
-					devType := "phone"
-
-					// Check TCP 43889 (NearMitra standard port)
-					if conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 250*time.Millisecond); err == nil {
-						isNearMitra = true
-						openPorts = append(openPorts, models.TransferPort)
-						devName = "NearMitra Device (" + targetIP + ")"
-
-						// Decode the complete hello, including fragmented TCP responses.
-						header, helloErr := exchangePeerHello(conn)
-						_ = conn.Close()
-						if helloErr == nil {
-							devName, avatarEmoji = helloName(header), helloAvatar(header)
-							ds.registerPeerHello(header, targetIP)
-						}
-					}
-
-					// Check HTTP Port 80
-					if conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:80", targetIP), 120*time.Millisecond); err == nil {
-						_ = conn.Close()
-						openPorts = append(openPorts, 80)
-					}
-
-					if isNearMitra || len(openPorts) > 0 {
-						pingMs := int(time.Since(start).Milliseconds())
-						if pingMs < 1 {
-							pingMs = 1
-						}
-						if strings.HasSuffix(targetIP, ".1") {
-							devName = "Wi-Fi Router / Gateway"
-							devType = "router"
-						}
-						ds.addOrUpdateLANDevice(targetIP, devName, "", devType, pingMs, openPorts, isNearMitra, avatarEmoji)
-					}
-				}
-			}()
-		}
-
-		for i := 1; i <= 254; i++ {
-			jobs <- fmt.Sprintf("%s%d", subnetPrefix, i)
-		}
-		close(jobs)
-		wg.Wait()
-
-		// 3. Re-read ARP table after ping sweep
-		ds.parseARPTable(localIP, subnetPrefix)
-	}
-
-	// Notify listeners
-	ds.mu.RLock()
-	cb := ds.onLANUpdate
-	snap := make([]*models.LANDevice, 0, len(ds.lanDevices))
-	for _, d := range ds.lanDevices {
-		cp := *d
-		snap = append(snap, &cp)
-	}
-	ds.mu.RUnlock()
-
-	if cb != nil {
-		cb(snap)
-	}
-}
-
-// parseARPTable reads and parses active IP/MAC entries from Windows ARP cache.
-func (ds *DiscoveryService) parseARPTable(localIP, subnetPrefix string) {
-	out, err := execCommandOutput("arp", "-a")
-	if err != nil {
-		return
-	}
-
-	lines := strings.Split(out, "\n")
-	for _, line := range lines {
-		fields := strings.Fields(line)
-		if len(fields) >= 3 {
-			ip := fields[0]
-			mac := fields[1]
-			entryType := fields[2]
-
-			// Filter out broadcast / multicast static entries
-			if entryType == "dynamic" && strings.HasPrefix(ip, subnetPrefix) && ip != localIP {
-				devName := "Connected Device (" + ip + ")"
-				devType := "phone"
-				isNM := false
-				var avatarEmoji string
-
-				ds.mu.RLock()
-				for _, p := range ds.peers {
-					if p.IP == ip && p.Name != "" {
-						devName = p.Name
-						isNM = true
-						avatarEmoji = p.AvatarEmoji
-						break
-					}
-				}
-				ds.mu.RUnlock()
-
-				if !isNM {
-					if strings.HasSuffix(ip, ".1") {
-						devName = "Wi-Fi Router / Gateway"
-						devType = "router"
-					} else if strings.HasPrefix(mac, "6c-4f") || strings.HasPrefix(mac, "e0-0a") || strings.HasPrefix(mac, "62-84") {
-						devName = "Smartphone / Host (" + ip + ")"
-						devType = "phone"
-					}
-				}
-
-				ds.addOrUpdateLANDevice(ip, devName, mac, devType, 3, []int{}, isNM, avatarEmoji)
-			}
-		}
-	}
-}
-
-func execCommandOutput(name string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	out, err := cmd.Output()
-	return string(out), err
-}
-
 func (ds *DiscoveryService) addOrUpdateLANDevice(ip, name, mac, devType string, pingMs int, ports []int, isNearMitra bool, avatarEmoji string) {
+	ds.addLANDeviceForRun(nil, ip, name, mac, devType, pingMs, ports, isNearMitra, avatarEmoji)
+}
+func (ds *DiscoveryService) addLANDeviceForRun(r *discoveryRun, ip, name, mac, devType string, pingMs int, ports []int, isNearMitra bool, avatarEmoji string) {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
+	if !ds.validRunLocked(r) {
+		return
+	}
+	ports = append([]int(nil), ports...)
 
 	// Check if this IP matches an existing known P2P peer
 	for _, p := range ds.peers {
@@ -931,8 +792,19 @@ func isLocalIP(ipStr string) bool {
 
 // SetPeerIdentity links a mobile device's stable WAN ID to its LAN advertisement.
 func (ds *DiscoveryService) SetPeerIdentity(id, internetID string, deliveryAck bool) {
+	r, release, err := ds.admitMetadata()
+	if err != nil {
+		return
+	}
+	defer release()
+	ds.setPeerIdentityForRun(r, id, internetID, deliveryAck)
+}
+func (ds *DiscoveryService) setPeerIdentityForRun(r *discoveryRun, id, internetID string, deliveryAck bool) {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
+	if !ds.validRunLocked(r) {
+		return
+	}
 	if peer := ds.peers[id]; peer != nil {
 		if internetID != "" {
 			if peer.InternetDeviceID != internetID {

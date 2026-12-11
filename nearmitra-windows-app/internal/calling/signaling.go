@@ -2,24 +2,29 @@
 package calling
 
 import (
-	"bufio"
-	"encoding/json"
+	"context"
 	"errors"
 	"fmt"
-	"io"
-	"log"
 	"math/rand"
 	"net"
 	"sync"
 	"time"
 
-	"nearmitra-windows-app/internal/config"
 	"nearmitra-windows-app/internal/models"
 )
 
 // CallState tracks current call status, Walkie-Talkie PTT, and audio telemetry.
 type CallState struct {
 	mu                     sync.RWMutex
+	lifeMu                 sync.Mutex
+	managed                bool
+	owner                  *Runtime
+	activeOps              int
+	runtimePorts           *callRuntimePorts
+	sessionEpoch           uint64
+	sessionCtx             context.Context
+	sessionCancel          context.CancelFunc
+	timer                  *callTimer
 	sessionStarted         time.Time // Stable across acceptance; StartTime is the existing UI duration clock.
 	Active                 bool
 	IsIncoming             bool
@@ -46,6 +51,7 @@ type SessionReference struct {
 	owner   *CallState
 	peerIP  string
 	started time.Time
+	epoch   uint64
 }
 
 var ErrCallSessionChanged = errors.New("call session is no longer current")
@@ -56,7 +62,7 @@ func (ref SessionReference) PeerIP() string { return ref.peerIP }
 func (cs *CallState) SessionReference() SessionReference {
 	cs.mu.RLock()
 	defer cs.mu.RUnlock()
-	return SessionReference{owner: cs, peerIP: cs.PeerIP, started: cs.referenceStartLocked()}
+	return SessionReference{owner: cs, peerIP: cs.PeerIP, started: cs.referenceStartLocked(), epoch: cs.sessionEpoch}
 }
 
 func (cs *CallState) referenceStartLocked() time.Time {
@@ -69,98 +75,138 @@ func (cs *CallState) referenceStartLocked() time.Time {
 // Caller holds cs.mu. Matching the owner as well as route/start prevents a
 // reference from another state or an earlier same-address call from matching.
 func (cs *CallState) currentReferenceLocked(ref SessionReference) bool {
-	return ref.owner == cs && ref.peerIP != "" && !ref.started.IsZero() &&
+	return ref.owner == cs && ref.epoch == cs.sessionEpoch && ref.peerIP != "" && !ref.started.IsZero() &&
 		cs.PeerIP == ref.peerIP && cs.referenceStartLocked().Equal(ref.started)
 }
 
 // SetIncoming marks an incoming call ringing state.
 func (cs *CallState) SetIncoming(peerIP, peerName string, isVideo bool) bool {
+	return cs.SetIncomingContext(context.Background(), peerIP, peerName, isVideo)
+}
+
+func (cs *CallState) SetIncomingContext(ctx context.Context, peerIP, peerName string, isVideo bool) bool {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		return false
+	}
+	defer op.done()
+	started := cs.callNow()
 	cs.mu.Lock()
-	if cs.PeerIP != "" {
+	if cs.PeerIP != "" || !op.alive() {
 		cs.mu.Unlock()
 		return false
 	}
+	cs.newCallSessionLocked()
 	cs.Ringing = true
 	cs.IsIncoming = true
 	cs.IsVideo = isVideo
 	cs.PeerIP = peerIP
 	cs.PeerName = peerName
-	cs.StartTime = time.Now()
+	cs.StartTime = started
 	cs.sessionStarted = cs.StartTime
-	started := cs.StartTime
+	ref := SessionReference{owner: cs, peerIP: peerIP, started: started, epoch: cs.sessionEpoch}
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
-	time.AfterFunc(45*time.Second, func() {
-		cs.mu.Lock()
-		if !cs.Ringing || cs.PeerIP != peerIP || !cs.StartTime.Equal(started) {
-			cs.mu.Unlock()
-			return
-		}
-		cs.Ringing = false
-		cs.IsIncoming = false
-		cs.PeerIP = ""
-		cs.PeerName = ""
-		cb := cs.OnStateChange
-		cs.mu.Unlock()
-		if cb != nil {
-			cb()
-		}
-		_ = SendControl(peerIP, "call_declined")
-	})
-	return true
+	cs.armCallTimer(op, ref, true)
+	return op.alive()
 }
 
 // AnswerCall accepts the ringing incoming call.
 func (cs *CallState) AnswerCall() error {
+	return cs.AnswerCallContext(context.Background())
+}
+
+func (cs *CallState) AnswerCallContext(ctx context.Context) error {
 	ref := cs.SessionReference()
 	if ref.peerIP == "" {
 		return fmt.Errorf("no incoming call to answer")
 	}
-	return cs.AnswerCallIfCurrent(ref)
+	return cs.AnswerCallIfCurrentContext(ctx, ref)
 }
 
 // AnswerCallIfCurrent checks both before sending and before applying the
 // result. A late successful send cannot accept a replacement call.
 func (cs *CallState) AnswerCallIfCurrent(ref SessionReference) error {
-	return cs.answerCallIfCurrent(ref, SendControl)
+	return cs.AnswerCallIfCurrentContext(context.Background(), ref)
+}
+
+func (cs *CallState) AnswerCallIfCurrentContext(ctx context.Context, ref SessionReference) error {
+	return cs.answerCallCurrentContext(ctx, ref, cs.sendCallControl)
 }
 
 func (cs *CallState) answerCallIfCurrent(ref SessionReference, send func(string, string) error) error {
+	return cs.answerCallCurrentContext(context.Background(), ref, func(_ context.Context, ip, kind string) error { return send(ip, kind) })
+}
+
+func (cs *CallState) answerCallCurrentContext(ctx context.Context, ref SessionReference, send func(context.Context, string, string) error) error {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		return err
+	}
+	defer op.done()
 	cs.mu.RLock()
 	current, ringing := cs.currentReferenceLocked(ref), cs.Ringing
+	session := cs.sessionCtx
 	cs.mu.RUnlock()
+	if !op.alive() {
+		return op.err()
+	}
 	if !current {
 		return ErrCallSessionChanged
 	}
 	if !ringing {
 		return fmt.Errorf("no incoming call to answer")
 	}
-	if err := send(ref.peerIP, "call_accepted"); err != nil {
+	sendCtx, finishSend := op.sessionContext(session)
+	defer finishSend()
+	if err := send(sendCtx, ref.peerIP, "call_accepted"); err != nil {
+		if !op.alive() {
+			return op.err()
+		}
 		return err
 	}
+	if !op.alive() {
+		return op.err()
+	}
+	acceptedAt := cs.callNow()
 	cs.mu.Lock()
+	if !op.alive() {
+		cs.mu.Unlock()
+		return op.err()
+	}
 	if !cs.currentReferenceLocked(ref) || !cs.Ringing {
 		cs.mu.Unlock()
 		return ErrCallSessionChanged
 	}
-	cb := cs.applyRemoteLocked("call_accepted")
+	cb := cs.applyRemoteAtLocked("call_accepted", acceptedAt)
 	cs.mu.Unlock()
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
+	}
+	if !op.alive() {
+		return op.err()
 	}
 	return nil
 }
 
 // DeclineCall rejects the ringing incoming call.
 func (cs *CallState) DeclineCall() {
-	cs.finishCall(SessionReference{}, false, true, SendControl)
+	cs.DeclineCallContext(context.Background())
+}
+
+func (cs *CallState) DeclineCallContext(ctx context.Context) bool {
+	return cs.finishCallContext(ctx, SessionReference{}, false, true, cs.sendCallControl)
 }
 
 func (cs *CallState) DeclineCallIfCurrent(ref SessionReference) bool {
-	return cs.finishCall(ref, true, true, SendControl)
+	return cs.DeclineCallIfCurrentContext(context.Background(), ref)
+}
+
+func (cs *CallState) DeclineCallIfCurrentContext(ctx context.Context, ref SessionReference) bool {
+	return cs.finishCallContext(ctx, ref, true, true, cs.sendCallControl)
 }
 
 var (
@@ -180,36 +226,51 @@ func GetCall() *CallState {
 
 // InviteCall initiates an outbound voice or video call invitation.
 func (cs *CallState) InviteCall(targetIP, peerID, peerName string, isVideo bool) error {
-	return cs.inviteCall(targetIP, peerID, peerName, isVideo, func(ip string, header models.WireHeader) error {
-		cfg := config.Get().GetConfig()
-		header.Sender, header.SenderID = cfg.DeviceName, cfg.DeviceID
-		return sendJSON(ip, header)
-	})
+	return cs.InviteCallContext(context.Background(), targetIP, peerID, peerName, isVideo)
+}
+
+func (cs *CallState) InviteCallContext(ctx context.Context, targetIP, peerID, peerName string, isVideo bool) error {
+	return cs.inviteCallContext(ctx, targetIP, peerID, peerName, isVideo, cs.sendCallWire)
 }
 
 func (cs *CallState) inviteCall(targetIP, peerID, peerName string, isVideo bool, send func(string, models.WireHeader) error) error {
+	return cs.inviteCallContext(context.Background(), targetIP, peerID, peerName, isVideo, func(_ context.Context, ip string, h models.WireHeader) error { return send(ip, h) })
+}
+
+func (cs *CallState) inviteCallContext(ctx context.Context, targetIP, peerID, peerName string, isVideo bool, send func(context.Context, string, models.WireHeader) error) error {
 	if net.ParseIP(targetIP) == nil {
 		return fmt.Errorf("a Nearby IP address is required")
 	}
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		return err
+	}
+	defer op.done()
+	started := cs.callNow()
 	cs.mu.Lock()
+	if !op.alive() {
+		cs.mu.Unlock()
+		return op.err()
+	}
 	if cs.PeerIP != "" {
 		cs.mu.Unlock()
 		return fmt.Errorf("another call is in progress")
 	}
+	cs.newCallSessionLocked()
 	cs.Active = false
 	cs.IsIncoming = false
 	cs.IsVideo = isVideo
 	cs.PeerID = peerID
 	cs.PeerIP = targetIP
 	cs.PeerName = peerName
-	cs.StartTime = time.Now()
+	cs.StartTime = started
 	cs.sessionStarted = cs.StartTime
-	started := cs.StartTime
-	ref := SessionReference{owner: cs, peerIP: targetIP, started: started}
+	ref := SessionReference{owner: cs, peerIP: targetIP, started: started, epoch: cs.sessionEpoch}
+	session := cs.sessionCtx
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
 
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
 
@@ -231,10 +292,23 @@ func (cs *CallState) inviteCall(targetIP, peerID, peerName string, isVideo bool,
 	if !current {
 		return ErrCallSessionChanged
 	}
+	if !op.alive() {
+		return op.err()
+	}
 
-	if err := send(targetIP, header); err != nil {
-		cs.applyRemoteIfCurrent(ref, "call_ended")
+	sendCtx, finishSend := op.sessionContext(session)
+	defer finishSend()
+	if err := send(sendCtx, targetIP, header); err != nil {
+		if !op.alive() {
+			return op.err()
+		}
+		if op.alive() && sendCtx.Err() == nil {
+			cs.applyRemoteForOperation(op, ref, "call_ended")
+		}
 		return err
+	}
+	if !op.alive() {
+		return op.err()
 	}
 	cs.mu.RLock()
 	current = cs.currentReferenceLocked(ref)
@@ -242,17 +316,29 @@ func (cs *CallState) inviteCall(targetIP, peerID, peerName string, isVideo bool,
 	if !current {
 		return ErrCallSessionChanged
 	}
-	time.AfterFunc(45*time.Second, func() {
-		if cs.expireOutgoing(targetIP, started) {
-			_ = SendControl(targetIP, "call_ended")
-		}
-	})
+	cs.armCallTimer(op, ref, false)
+	if !op.alive() {
+		return op.err()
+	}
 	return nil
 }
 
 // SetPTT activates or releases Push-To-Talk transmission.
 func (cs *CallState) SetPTT(transmitting bool) {
+	cs.SetPTTContext(context.Background(), transmitting)
+}
+
+func (cs *CallState) SetPTTContext(ctx context.Context, transmitting bool) bool {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		return false
+	}
+	defer op.done()
 	cs.mu.Lock()
+	if !op.alive() {
+		cs.mu.Unlock()
+		return false
+	}
 	cs.PTTActive = transmitting
 	if transmitting {
 		for i := range cs.AudioLevels {
@@ -266,20 +352,37 @@ func (cs *CallState) SetPTT(transmitting bool) {
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
 
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
+	return op.alive()
 }
 
 // ToggleMute switches microphone state.
 func (cs *CallState) ToggleMute() bool {
+	return cs.ToggleMuteContext(context.Background())
+}
+
+func (cs *CallState) ToggleMuteContext(ctx context.Context) bool {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		cs.mu.RLock()
+		defer cs.mu.RUnlock()
+		return cs.Muted
+	}
+	defer op.done()
 	cs.mu.Lock()
+	if !op.alive() {
+		cur := cs.Muted
+		cs.mu.Unlock()
+		return cur
+	}
 	cs.Muted = !cs.Muted
 	cur := cs.Muted
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
 
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
 	return cur
@@ -287,13 +390,29 @@ func (cs *CallState) ToggleMute() bool {
 
 // ToggleNoiseSuppression switches AI noise reduction filter.
 func (cs *CallState) ToggleNoiseSuppression() bool {
+	return cs.ToggleNoiseSuppressionContext(context.Background())
+}
+
+func (cs *CallState) ToggleNoiseSuppressionContext(ctx context.Context) bool {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		cs.mu.RLock()
+		defer cs.mu.RUnlock()
+		return cs.NoiseSuppressionActive
+	}
+	defer op.done()
 	cs.mu.Lock()
+	if !op.alive() {
+		cur := cs.NoiseSuppressionActive
+		cs.mu.Unlock()
+		return cur
+	}
 	cs.NoiseSuppressionActive = !cs.NoiseSuppressionActive
 	cur := cs.NoiseSuppressionActive
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
 
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
 	return cur
@@ -301,22 +420,42 @@ func (cs *CallState) ToggleNoiseSuppression() bool {
 
 // EndCall terminates active call and resets all ringing/calling states.
 func (cs *CallState) EndCall() {
-	cs.finishCall(SessionReference{}, false, false, SendControl)
+	cs.EndCallContext(context.Background())
+}
+
+func (cs *CallState) EndCallContext(ctx context.Context) bool {
+	return cs.finishCallContext(ctx, SessionReference{}, false, false, cs.sendCallControl)
 }
 
 func (cs *CallState) EndCallIfCurrent(ref SessionReference) bool {
-	return cs.finishCall(ref, true, false, SendControl)
+	return cs.EndCallIfCurrentContext(context.Background(), ref)
+}
+
+func (cs *CallState) EndCallIfCurrentContext(ctx context.Context, ref SessionReference) bool {
+	return cs.finishCallContext(ctx, ref, true, false, cs.sendCallControl)
 }
 
 // Matching and clearing are atomic. Callbacks and network I/O execute after
 // unlocking; the selected target is captured before another generation starts.
 func (cs *CallState) finishCall(ref SessionReference, conditional, decline bool, send func(string, string) error) bool {
+	return cs.finishCallContext(context.Background(), ref, conditional, decline, func(_ context.Context, ip, kind string) error { return send(ip, kind) })
+}
+
+func (cs *CallState) finishCallContext(ctx context.Context, ref SessionReference, conditional, decline bool, send func(context.Context, string, string) error) bool {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		return false
+	}
+	defer op.done()
 	cs.mu.Lock()
-	if conditional && !cs.currentReferenceLocked(ref) {
+	if !op.alive() || conditional && !cs.currentReferenceLocked(ref) {
 		cs.mu.Unlock()
 		return false
 	}
 	targetIP := cs.PeerIP
+	cs.endCallSessionLocked()
+	cs.sessionCtx, cs.sessionCancel = context.WithCancel(context.Background())
+	epoch := cs.sessionEpoch
 	if !decline {
 		cs.Active = false
 		cs.PTTActive = false
@@ -328,91 +467,99 @@ func (cs *CallState) finishCall(ref SessionReference, conditional, decline bool,
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
 
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
 
-	if targetIP != "" {
+	if targetIP != "" && op.alive() {
+		cs.mu.RLock()
+		// A different installed peer cannot receive this captured target's
+		// control. A same-address replacement must never receive the old one.
+		selected := cs.sessionEpoch == epoch && cs.PeerIP == "" || cs.PeerIP != targetIP
+		session := cs.sessionCtx
+		cs.mu.RUnlock()
+		if !selected {
+			return op.alive()
+		}
 		kind := "call_ended"
 		if decline {
 			kind = "call_declined"
 		}
-		_ = send(targetIP, kind)
+		sendCtx, finishSend := op.sessionContext(session)
+		defer finishSend()
+		_ = send(sendCtx, targetIP, kind)
 	}
-	return true
-}
-
-func sendJSON(targetIP string, header models.WireHeader) error {
-	conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 3*time.Second)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-
-	return writeCallPacket(conn, targetIP, header)
-}
-func writeCallPacket(conn net.Conn, targetIP string, header models.WireHeader) error {
-	data, _ := json.Marshal(header)
-	_ = conn.SetWriteDeadline(time.Now().Add(4 * time.Second))
-	_, err := conn.Write(append(data, '\n'))
-	if err != nil {
-		return err
-	}
-	if header.Type == "call_invite" && header.RequireAck {
-		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
-		var response struct {
-			Type   string `json:"type"`
-			Status string `json:"status"`
-		}
-		err = json.NewDecoder(bufio.NewReader(io.LimitReader(conn, 4096))).Decode(&response)
-		if err == nil && response.Type == "call_ringing" {
-			if response.Status == "busy" {
-				return fmt.Errorf("the Nearby phone is already in a call")
-			}
-			log.Printf("[CALL] operation=call_invite local=%s remote=%s result=ringing_acknowledged", conn.LocalAddr(), conn.RemoteAddr())
-		} else {
-			log.Printf("[CALL] operation=call_invite local=%s remote=%s result=written_unconfirmed", conn.LocalAddr(), conn.RemoteAddr())
-		}
-	}
-	return nil
+	return op.alive()
 }
 
 // ApplyRemote changes state without echoing a control packet back to the caller.
 func (cs *CallState) ApplyRemote(kind, ip string) bool {
+	return cs.ApplyRemoteContext(context.Background(), kind, ip)
+}
+
+func (cs *CallState) ApplyRemoteContext(ctx context.Context, kind, ip string) bool {
+	op, err := cs.beginCallOperation(ctx)
+	if err != nil {
+		return false
+	}
+	defer op.done()
+	acceptedAt := time.Time{}
+	if kind == "call_accepted" {
+		acceptedAt = cs.callNow()
+	}
 	cs.mu.Lock()
-	if cs.PeerIP == "" || cs.PeerIP != ip {
+	if !op.alive() || cs.PeerIP == "" || cs.PeerIP != ip {
 		cs.mu.Unlock()
 		return false
 	}
-	cb := cs.applyRemoteLocked(kind)
+	cb := cs.applyRemoteAtLocked(kind, acceptedAt)
 	cs.mu.Unlock()
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
-	return true
+	return op.alive()
 }
 
 func (cs *CallState) applyRemoteIfCurrent(ref SessionReference, kind string) bool {
+	op, err := cs.beginCallOperation(context.Background())
+	if err != nil {
+		return false
+	}
+	defer op.done()
+	return cs.applyRemoteForOperation(op, ref, kind)
+}
+
+func (cs *CallState) applyRemoteForOperation(op *callOperation, ref SessionReference, kind string) bool {
+	acceptedAt := time.Time{}
+	if kind == "call_accepted" {
+		acceptedAt = cs.callNow()
+	}
 	cs.mu.Lock()
-	if !cs.currentReferenceLocked(ref) {
+	if !op.alive() || !cs.currentReferenceLocked(ref) {
 		cs.mu.Unlock()
 		return false
 	}
-	cb := cs.applyRemoteLocked(kind)
+	cb := cs.applyRemoteAtLocked(kind, acceptedAt)
 	cs.mu.Unlock()
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
-	return true
+	return op.alive()
 }
 
 // Caller holds cs.mu; return the callback for invocation after unlocking.
 func (cs *CallState) applyRemoteLocked(kind string) func() {
+	return cs.applyRemoteAtLocked(kind, time.Now())
+}
+
+func (cs *CallState) applyRemoteAtLocked(kind string, acceptedAt time.Time) func() {
 	if kind == "call_accepted" {
+		cs.retireCallTimerLocked()
 		cs.Active = true
 		cs.Ringing = false
-		cs.StartTime = time.Now()
+		cs.StartTime = acceptedAt
 	} else {
+		cs.endCallSessionLocked()
 		cs.Active = false
 		cs.Ringing = false
 		cs.IsIncoming = false
@@ -423,10 +570,6 @@ func (cs *CallState) applyRemoteLocked(kind string) func() {
 	}
 	return cs.OnStateChange
 }
-func SendControl(ip, kind string) error {
-	cfg := config.Get().GetConfig()
-	return sendJSON(ip, models.WireHeader{Type: kind, Sender: cfg.DeviceName, SenderID: cfg.DeviceID})
-}
 func (cs *CallState) Snapshot() map[string]interface{} {
 	cs.mu.RLock()
 	defer cs.mu.RUnlock()
@@ -435,19 +578,25 @@ func (cs *CallState) Snapshot() map[string]interface{} {
 
 // Expire abandoned invitations when the browser window closes before cleanup.
 func (cs *CallState) expireOutgoing(ip string, started time.Time) bool {
+	op, err := cs.beginCallOperation(context.Background())
+	if err != nil {
+		return false
+	}
+	defer op.done()
 	cs.mu.Lock()
-	if cs.PeerIP != ip || cs.IsIncoming || cs.Active || !cs.StartTime.Equal(started) {
+	if !op.alive() || cs.PeerIP != ip || cs.IsIncoming || cs.Active || !cs.StartTime.Equal(started) {
 		cs.mu.Unlock()
 		return false
 	}
+	cs.endCallSessionLocked()
 	cs.PeerIP = ""
 	cs.PeerID = ""
 	cs.PeerName = ""
 	cs.Ringing = false
 	cb := cs.OnStateChange
 	cs.mu.Unlock()
-	if cb != nil {
+	if cb != nil && op.alive() {
 		cb()
 	}
-	return true
+	return op.alive()
 }

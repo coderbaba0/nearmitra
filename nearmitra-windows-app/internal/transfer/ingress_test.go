@@ -3,6 +3,7 @@ package transfer
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -212,14 +213,26 @@ func TestTransferIngressBlockedCallbacksRetainSlotsAcrossStopRestart(t *testing.
 	if time.Since(started) > 500*time.Millisecond || transferIngressConnections(ts) != 4 {
 		t.Fatal("Stop waited indefinitely or prematurely released uncooperative callback capacity")
 	}
-	newAddress := startTransferIngressFixture(t, ts)
-	rejected := dialTransferIngressFixture(t, newAddress)
-	var b [1]byte
-	if _, err := rejected.Read(b[:]); err == nil || transferIngressConnections(ts) != 4 {
-		t.Fatal("restart granted new slots while old callbacks were still outstanding")
+	// A closing owner cannot be replaced merely because its sockets closed.
+	// Rejected precreated listeners remain the caller's responsibility.
+	rejectedListener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.startListener(rejectedListener); !errors.Is(err, ErrRuntimeBusy) {
+		_ = rejectedListener.Close()
+		t.Fatal("restart replaced outstanding callback owner", err)
+	}
+	_ = rejectedListener.Close()
+	if transferIngressConnections(ts) != 4 {
+		t.Fatal("pending callbacks lost their slots")
 	}
 	releaseOnce.Do(func() { close(release) })
 	waitTransferIngress(t, func() bool { return transferIngressConnections(ts) == 0 }, "released old callbacks did not drain")
+	if err := ts.Shutdown(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	newAddress := startTransferIngressFixture(t, ts)
 	var newCalls atomic.Uint32
 	ts.SetCallbacks(TransferCallbacks{OnStreamSignal: func(string, models.WireHeader) { newCalls.Add(1) }})
 	conn := dialTransferIngressFixture(t, newAddress)

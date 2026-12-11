@@ -44,6 +44,13 @@ var webFS embed.FS
 // HTTPServer manages local embedded web GUI server.
 type HTTPServer struct {
 	mu                     sync.RWMutex
+	serveMu                sync.Mutex
+	serveRun               *localHTTPRun
+	resourceMode           bool
+	runtimeCommandOnce     sync.Once
+	runtimeCommands        *runtimeCommandService
+	runtimeShutdown        func()
+	wanRequests            wanRequestService
 	port                   int
 	cfgMgr                 *config.ConfigManager
 	discovery              *network.DiscoveryService
@@ -70,6 +77,7 @@ type HTTPServer struct {
 	resourceScaleState     *workspaceScale
 	extensionCenterOnce    sync.Once
 	extensionManager       *extensions.Manager
+	extensionCatalog       *extensions.LocalAdapterCatalog
 	extensionDiscoveryOnce sync.Once
 	extensionDiscovery     *network.ExtensionDiscovery
 	agentConnectionsOnce   sync.Once
@@ -102,20 +110,56 @@ func NewHTTPServer(
 	iotMgr *iot.Manager,
 	iotAuto *iot.AutomationEngine,
 ) *HTTPServer {
+	return newHTTPServer(cfgMgr, discovery, server, chatMgr, aiService, cctv, signaling, iotMgr, iotAuto, nil)
+}
+
+// NewHTTPServerWithCatalog accepts only an immutable, locally validated catalog.
+// It does not load profiles, read a provider, or accept remote registration.
+func NewHTTPServerWithCatalog(
+	cfgMgr *config.ConfigManager,
+	discovery *network.DiscoveryService,
+	server *transfer.TransferServer,
+	chatMgr *chat.HistoryManager,
+	aiService *ai.AIService,
+	cctv *streaming.StreamState,
+	signaling *calling.CallState,
+	iotMgr *iot.Manager,
+	iotAuto *iot.AutomationEngine,
+	catalog *extensions.LocalAdapterCatalog,
+) (*HTTPServer, error) {
+	if err := catalog.Validate(); err != nil {
+		return nil, err
+	}
+	return newHTTPServer(cfgMgr, discovery, server, chatMgr, aiService, cctv, signaling, iotMgr, iotAuto, catalog), nil
+}
+
+func newHTTPServer(
+	cfgMgr *config.ConfigManager,
+	discovery *network.DiscoveryService,
+	server *transfer.TransferServer,
+	chatMgr *chat.HistoryManager,
+	aiService *ai.AIService,
+	cctv *streaming.StreamState,
+	signaling *calling.CallState,
+	iotMgr *iot.Manager,
+	iotAuto *iot.AutomationEngine,
+	catalog *extensions.LocalAdapterCatalog,
+) *HTTPServer {
 	hs := &HTTPServer{
-		port:        43880,
-		cfgMgr:      cfgMgr,
-		discovery:   discovery,
-		server:      server,
-		chatMgr:     chatMgr,
-		aiService:   aiService,
-		cctv:        cctv,
-		signaling:   signaling,
-		iotMgr:      iotMgr,
-		iotAuto:     iotAuto,
-		logs:        make([]string, 0),
-		transfers:   make([]models.TransferProgress, 0),
-		typingPeers: make(map[string]time.Time),
+		port:             43880,
+		cfgMgr:           cfgMgr,
+		discovery:        discovery,
+		server:           server,
+		chatMgr:          chatMgr,
+		aiService:        aiService,
+		cctv:             cctv,
+		signaling:        signaling,
+		iotMgr:           iotMgr,
+		iotAuto:          iotAuto,
+		logs:             make([]string, 0),
+		transfers:        make([]models.TransferProgress, 0),
+		typingPeers:      make(map[string]time.Time),
+		extensionCatalog: catalog,
 	}
 	globalHTTPServer = hs
 	return hs
@@ -239,12 +283,16 @@ func serveEmbeddedUI(w http.ResponseWriter, r *http.Request) {
 
 // routes defines the embedded UI and API handlers.
 func (hs *HTTPServer) routes() *http.ServeMux {
+	if hs.resourceMode {
+		return hs.resourceOnlyRoutes()
+	}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", serveEmbeddedUI)
 
 	// API Endpoints
 	mux.HandleFunc("/api/local/session", hs.handleLocalSession)
+	mux.HandleFunc("/api/runtime/v1/command", hs.handleRuntimeCommand)
 	mux.HandleFunc("/api/audio/devices", hs.handleAudioDevices)
 	mux.HandleFunc("/api/audio/loopback", hs.handleAudioLoopback)
 	mux.HandleFunc("/api/audio/activity-workflow", hs.handleAudioActivityWorkflow)
@@ -364,26 +412,7 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 
 // Start launches embedded web server.
 func (hs *HTTPServer) Start() error {
-	server := hs.localHTTPServer()
-	var listener net.Listener
-	var err error
-	for i := 0; i < 10; i++ {
-		listener, err = net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", hs.port))
-		if err == nil {
-			break
-		}
-		time.Sleep(300 * time.Millisecond)
-	}
-	if err != nil {
-		return fmt.Errorf("failed to bind port %d: %w", hs.port, err)
-	}
-
-	go func() {
-		_ = server.Serve(listener)
-	}()
-
-	hs.AddLog(fmt.Sprintf("NearMitra Windows 11 Fluent Engine online on port %d.", hs.port))
-	return nil
+	return hs.StartContext(context.Background())
 }
 
 func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
@@ -458,14 +487,27 @@ func (hs *HTTPServer) cctvStatusSnapshot() map[string]interface{} {
 }
 
 func (hs *HTTPServer) handleLANScan(w http.ResponseWriter, r *http.Request) {
-	go hs.discovery.ScanLANNow()
-	hs.AddLog("Active LAN Subnet scan initiated across subnet range.")
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]bool{"scanning": true})
+	hs.handleDiscoveryScanRequest(w, r, hs.discovery.RequestLANScan, true)
 }
 
 func (hs *HTTPServer) handleDiscoveryRescan(w http.ResponseWriter, r *http.Request) {
-	hs.discovery.Start()
+	hs.handleDiscoveryScanRequest(w, r, hs.discovery.RequestLANScan, false)
+}
+
+func (hs *HTTPServer) handleDiscoveryScanRequest(w http.ResponseWriter, r *http.Request, request func() error, lan bool) {
+	if r.Context().Err() != nil {
+		return
+	}
+	if err := request(); err != nil {
+		http.Error(w, "Discovery is stopping or unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if lan {
+		hs.AddLog("Active LAN Subnet scan initiated across subnet range.")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]bool{"scanning": true})
+		return
+	}
 	hs.AddLog("Discovery rescan triggered across all subnets.")
 	w.WriteHeader(http.StatusOK)
 }
@@ -475,7 +517,7 @@ func (hs *HTTPServer) handleManualPair(w http.ResponseWriter, r *http.Request) {
 		IP string `json:"ip"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	err := hs.discovery.ManualPair(body.IP)
+	err := hs.discovery.ManualPairContext(r.Context(), body.IP)
 	hs.AddLog("[NEARBY] Manual pairing attempted.")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": err == nil})
@@ -842,7 +884,10 @@ func (hs *HTTPServer) handleChatReact(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if body.TargetIP != "" {
-			if err := transfer.SendReaction(body.TargetIP, body.MsgID, body.Emoji); err != nil {
+			if err := transfer.SendReactionContext(r.Context(), body.TargetIP, body.MsgID, body.Emoji); err != nil {
+				if r.Context().Err() != nil {
+					return
+				}
 				http.Error(w, err.Error(), 502)
 				return
 			}
@@ -869,7 +914,7 @@ func (hs *HTTPServer) handleChatTyping(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if targetIP != "" {
-		go transfer.SendTypingStatus(targetIP, body.IsTyping)
+		_ = transfer.QueueTypingStatus(r.Context(), targetIP, body.IsTyping)
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -909,7 +954,7 @@ func (hs *HTTPServer) handleChatClear(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleProfileUpdate(w http.ResponseWriter, r *http.Request) {
-	hs.handleProfileUpdateWithRescan(w, r, hs.discovery.ScanLANNow)
+	hs.handleProfileUpdateWithRescan(w, r, hs.discovery.RescanCallback())
 }
 
 func (hs *HTTPServer) handleProfileUpdateWithRescan(w http.ResponseWriter, r *http.Request, rescan func()) {
@@ -939,7 +984,7 @@ func (hs *HTTPServer) handleProfileUpdateWithRescan(w http.ResponseWriter, r *ht
 }
 
 func (hs *HTTPServer) handleProfileReset(w http.ResponseWriter, r *http.Request) {
-	hs.handleProfileResetWithRescan(w, r, hs.discovery.ScanLANNow)
+	hs.handleProfileResetWithRescan(w, r, hs.discovery.RescanCallback())
 }
 
 func (hs *HTTPServer) handleProfileResetWithRescan(w http.ResponseWriter, r *http.Request, rescan func()) {
@@ -1078,10 +1123,15 @@ func (hs *HTTPServer) handleCCTVFlip(w http.ResponseWriter, r *http.Request) {
 
 // handleCCTVRemoteCtrl sends remote hardware commands to the selected mobile or PC peer
 func (hs *HTTPServer) handleCCTVRemoteCtrl(w http.ResponseWriter, r *http.Request) {
-	hs.handleCCTVRemoteCtrlWithSender(w, r, transfer.SendCctvCommand)
+	hs.handleCCTVRemoteCtrlWithSender(w, r, func(ip, action string, value interface{}) error {
+		return transfer.SendCctvCommandContext(r.Context(), ip, action, value)
+	})
 }
 
 func (hs *HTTPServer) handleCCTVRemoteCtrlWithSender(w http.ResponseWriter, r *http.Request, send func(string, string, interface{}) error) {
+	if r.Context().Err() != nil {
+		return
+	}
 	var body struct {
 		TargetIP string      `json:"target_ip"`
 		Action   string      `json:"action"` // "toggle_torch", "torch_on", "torch_off", "switch_camera", "toggle_mic", "reset"
@@ -1102,6 +1152,9 @@ func (hs *HTTPServer) handleCCTVRemoteCtrlWithSender(w http.ResponseWriter, r *h
 		return
 	}
 	_ = send(body.TargetIP, body.Action, body.Value)
+	if r.Context().Err() != nil {
+		return
+	}
 	hs.AddLog(fmt.Sprintf("[HARDWARE] Remote control request attempted for %s.", body.TargetIP))
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "action": body.Action})
@@ -1109,10 +1162,15 @@ func (hs *HTTPServer) handleCCTVRemoteCtrlWithSender(w http.ResponseWriter, r *h
 
 // handleCCTVSignal handles sending WebRTC offers, answers, ICE candidates to peer
 func (hs *HTTPServer) handleCCTVSignal(w http.ResponseWriter, r *http.Request) {
-	hs.handleCCTVSignalWithSender(w, r, transfer.SendWebRTCSignal)
+	hs.handleCCTVSignalWithSender(w, r, func(ip string, payload map[string]interface{}) error {
+		return transfer.SendWebRTCSignalContext(r.Context(), ip, payload)
+	})
 }
 
 func (hs *HTTPServer) handleCCTVSignalWithSender(w http.ResponseWriter, r *http.Request, send func(string, map[string]interface{}) error) {
+	if r.Context().Err() != nil {
+		return
+	}
 	var rawMap map[string]interface{}
 	if err := json.NewDecoder(r.Body).Decode(&rawMap); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -1167,7 +1225,13 @@ func (hs *HTTPServer) handleCCTVSignalWithSender(w http.ResponseWriter, r *http.
 	}
 	defer finish()
 	if targetIP != "" {
+		if r.Context().Err() != nil {
+			return
+		}
 		err := send(targetIP, signalPayload)
+		if r.Context().Err() != nil {
+			return
+		}
 		if err != nil {
 			hs.AddLog(fmt.Sprintf("[WARN] Failed to send [%s] stream signal to %s (provider details omitted)", mediaSignalAuditType(sigType), targetIP))
 			http.Error(w, err.Error(), 502)
@@ -1254,12 +1318,24 @@ func (hs *HTTPServer) handleVoicePTT(w http.ResponseWriter, r *http.Request) {
 		Active bool `json:"active"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	hs.signaling.SetPTT(body.Active)
+	if r.Context().Err() != nil {
+		return
+	}
+	hs.signaling.SetPTTContext(r.Context(), body.Active)
+	if r.Context().Err() != nil {
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 }
 
 func (hs *HTTPServer) handleVoiceMute(w http.ResponseWriter, r *http.Request) {
-	muted := hs.signaling.ToggleMute()
+	if r.Context().Err() != nil {
+		return
+	}
+	muted := hs.signaling.ToggleMuteContext(r.Context())
+	if r.Context().Err() != nil {
+		return
+	}
 	hs.AddLog(fmt.Sprintf("Microphone Mute: %v", muted))
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"muted": muted})
@@ -1271,20 +1347,32 @@ func (hs *HTTPServer) handleVoiceEnd(w http.ResponseWriter, r *http.Request) {
 		if ref.PeerIP() == "" {
 			return nil
 		}
-		if !hs.signaling.EndCallIfCurrent(ref) {
+		if !hs.signaling.EndCallIfCurrentContext(r.Context(), ref) {
 			return fmt.Errorf("call session changed")
 		}
 		return nil
 	}, ref.PeerIP())
 }
 func (hs *HTTPServer) handleVoiceEndWithProvider(w http.ResponseWriter, r *http.Request, end func() error, selectedPeer ...string) {
+	if r.Context().Err() != nil {
+		return
+	}
 	finish, allowed := hs.beginCurrentCallDelivery(w, r, "call_ended", selectedPeer...)
 	if !allowed {
 		return
 	}
 	defer finish()
+	if r.Context().Err() != nil {
+		return
+	}
 	if err := end(); err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
 		http.Error(w, "Call session changed; refresh before retrying", 409)
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	hs.AddLog("Voice call session ended.")
@@ -1293,10 +1381,15 @@ func (hs *HTTPServer) handleVoiceEndWithProvider(w http.ResponseWriter, r *http.
 }
 
 func (hs *HTTPServer) handleCallInvite(w http.ResponseWriter, r *http.Request) {
-	hs.handleCallInviteWithProvider(w, r, hs.signaling.InviteCall)
+	hs.handleCallInviteWithProvider(w, r, func(ip, id, name string, video bool) error {
+		return hs.signaling.InviteCallContext(r.Context(), ip, id, name, video)
+	})
 }
 
 func (hs *HTTPServer) handleCallInviteWithProvider(w http.ResponseWriter, r *http.Request, invite func(string, string, string, bool) error) {
+	if r.Context().Err() != nil {
+		return
+	}
 	var body struct {
 		TargetIP string `json:"target_ip"`
 		PeerID   string `json:"peer_id"`
@@ -1309,8 +1402,17 @@ func (hs *HTTPServer) handleCallInviteWithProvider(w http.ResponseWriter, r *htt
 		return
 	}
 	defer finish()
+	if r.Context().Err() != nil {
+		return
+	}
 	if err := invite(body.TargetIP, body.PeerID, body.PeerName, body.IsVideo); err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
 		http.Error(w, err.Error(), 502)
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	callType := "HD Audio"
@@ -1328,22 +1430,34 @@ func (hs *HTTPServer) handleCallAnswer(w http.ResponseWriter, r *http.Request) {
 		if ref.PeerIP() == "" {
 			return fmt.Errorf("no incoming call to answer")
 		}
-		return hs.signaling.AnswerCallIfCurrent(ref)
+		return hs.signaling.AnswerCallIfCurrentContext(r.Context(), ref)
 	}, ref.PeerIP())
 }
 
 func (hs *HTTPServer) handleCallAnswerWithProvider(w http.ResponseWriter, r *http.Request, answer func() error, selectedPeer ...string) {
+	if r.Context().Err() != nil {
+		return
+	}
 	finish, allowed := hs.beginCurrentCallDelivery(w, r, "call_accepted", selectedPeer...)
 	if !allowed {
 		return
 	}
 	defer finish()
+	if r.Context().Err() != nil {
+		return
+	}
 	if err := answer(); err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
 		status := http.StatusBadGateway
 		if modern, _ := signalVersion(r); modern && errors.Is(err, calling.ErrCallSessionChanged) {
 			status = http.StatusConflict
 		}
 		http.Error(w, err.Error(), status)
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	hs.AddLog("[CALL] Call answered.")
@@ -1357,20 +1471,32 @@ func (hs *HTTPServer) handleCallDecline(w http.ResponseWriter, r *http.Request) 
 		if ref.PeerIP() == "" {
 			return nil
 		}
-		if !hs.signaling.DeclineCallIfCurrent(ref) {
+		if !hs.signaling.DeclineCallIfCurrentContext(r.Context(), ref) {
 			return fmt.Errorf("call session changed")
 		}
 		return nil
 	}, ref.PeerIP())
 }
 func (hs *HTTPServer) handleCallDeclineWithProvider(w http.ResponseWriter, r *http.Request, decline func() error, selectedPeer ...string) {
+	if r.Context().Err() != nil {
+		return
+	}
 	finish, allowed := hs.beginCurrentCallDelivery(w, r, "call_declined", selectedPeer...)
 	if !allowed {
 		return
 	}
 	defer finish()
+	if r.Context().Err() != nil {
+		return
+	}
 	if err := decline(); err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
 		http.Error(w, "Call session changed; refresh before retrying", 409)
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	hs.AddLog("[CALL] Incoming call declined.")
@@ -2232,8 +2358,14 @@ func (hs *HTTPServer) handleWanModeWithService(w http.ResponseWriter, r *http.Re
 }
 
 func (hs *HTTPServer) handleWanPairCodeGenerate(w http.ResponseWriter, r *http.Request) {
-	ws := wan.GetWanService()
-	code, err := ws.GeneratePairCode()
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	code, err := ws.GeneratePairCodeContext(r.Context())
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -2244,8 +2376,17 @@ func (hs *HTTPServer) handleWanPairCodeGenerate(w http.ResponseWriter, r *http.R
 }
 
 func (hs *HTTPServer) handleWanPairCodeCancel(w http.ResponseWriter, r *http.Request) {
-	ws := wan.GetWanService()
-	ws.CancelPairCode()
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	err := ws.CancelPairCodeContext(r.Context())
+	if wanRequestCancelled(r, err) {
+		return
+	}
+	if wanActionUnavailable(w, err) {
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "cancelled"})
 }
@@ -2255,9 +2396,20 @@ func (hs *HTTPServer) handleWanPairCodeClaim(w http.ResponseWriter, r *http.Requ
 		Code string `json:"code"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	dev, err := ws.ClaimPairCode(req.Code)
-	writeWanTrustedStorageHealthHeaders(w, ws)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	dev, err := ws.ClaimPairCodeContext(r.Context(), req.Code)
+	if wanRequestCancelled(r, err) {
+		return
+	}
+	if !wan.IsOperationBusy(err) {
+		writeWanTrustedStorageHealthHeaders(w, ws)
+	}
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2275,9 +2427,20 @@ func (hs *HTTPServer) handleWanRequestSend(w http.ResponseWriter, r *http.Reques
 		TargetAvatar   string `json:"target_avatar"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	dev, err := ws.SendDirectPairRequest(req.TargetDeviceID, req.TargetName, req.TargetPlatform, req.TargetAvatar)
-	writeWanTrustedStorageHealthHeaders(w, ws)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	dev, err := ws.SendDirectPairRequestContext(r.Context(), req.TargetDeviceID, req.TargetName, req.TargetPlatform, req.TargetAvatar)
+	if wanRequestCancelled(r, err) {
+		return
+	}
+	if !wan.IsOperationBusy(err) {
+		writeWanTrustedStorageHealthHeaders(w, ws)
+	}
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2297,9 +2460,20 @@ func (hs *HTTPServer) handleWanRequestRespond(w http.ResponseWriter, r *http.Req
 		Accept         bool   `json:"accept"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	err := ws.RespondPairRequest(req.RequestID, req.FromDeviceID, req.FromDeviceName, req.FromPlatform, req.FromAvatar, req.Accept)
-	writeWanTrustedStorageHealthHeaders(w, ws)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	err := ws.RespondPairRequestContext(r.Context(), req.RequestID, req.FromDeviceID, req.FromDeviceName, req.FromPlatform, req.FromAvatar, req.Accept)
+	if wanRequestCancelled(r, err) {
+		return
+	}
+	if !wan.IsOperationBusy(err) {
+		writeWanTrustedStorageHealthHeaders(w, ws)
+	}
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2314,9 +2488,23 @@ func (hs *HTTPServer) handleWanTrustedRemove(w http.ResponseWriter, r *http.Requ
 		DeviceID string `json:"device_id"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	ws.RemoveTrustedDevice(req.DeviceID)
-	writeWanTrustedStorageHealthHeaders(w, ws)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	err := ws.RemoveTrustedDeviceContext(r.Context(), req.DeviceID)
+	if wanRequestCancelled(r, err) {
+		return
+	}
+	if wanActionUnavailable(w, err) {
+		return
+	}
+	if !wan.IsOperationBusy(err) {
+		writeWanTrustedStorageHealthHeaders(w, ws)
+	}
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "removed"})
 }
@@ -2324,7 +2512,7 @@ func (hs *HTTPServer) handleWanTrustedRemove(w http.ResponseWriter, r *http.Requ
 // Optional local persistence diagnostics keep existing action bodies/statuses
 // compatible. These describe current storage health, not a remote trust ACK or
 // durable peer revocation. The service supplies static, cached strings only.
-func writeWanTrustedStorageHealthHeaders(w http.ResponseWriter, ws *wan.WanService) {
+func writeWanTrustedStorageHealthHeaders(w http.ResponseWriter, ws interface{ TrustedStorageHealth() (string, string) }) {
 	storageError, warning := ws.TrustedStorageHealth()
 	if storageError != "" {
 		w.Header().Set("X-NearMitra-Trusted-Storage-Error", storageError)
@@ -2341,8 +2529,14 @@ func (hs *HTTPServer) handleWanSessionCreate(w http.ResponseWriter, r *http.Requ
 		Offer      map[string]interface{} `json:"offer"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	sID, err := ws.CreateSignalingSession(req.SessionID, req.ReceiverID, req.Offer)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	sID, err := ws.CreateSignalingSessionContext(r.Context(), req.SessionID, req.ReceiverID, req.Offer)
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2358,8 +2552,14 @@ func (hs *HTTPServer) handleWanSessionAccept(w http.ResponseWriter, r *http.Requ
 		Answer    map[string]interface{} `json:"answer"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	err := ws.AcceptSignalingSession(req.SessionID, req.Answer)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	err := ws.AcceptSignalingSessionContext(r.Context(), req.SessionID, req.Answer)
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2376,8 +2576,14 @@ func (hs *HTTPServer) handleWanSessionCandidate(w http.ResponseWriter, r *http.R
 		Candidate map[string]interface{} `json:"candidate"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	err := ws.AddIceCandidate(req.SessionID, req.Role, req.Candidate)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	err := ws.AddIceCandidateContext(r.Context(), req.SessionID, req.Role, req.Candidate)
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2389,8 +2595,14 @@ func (hs *HTTPServer) handleWanSessionCandidate(w http.ResponseWriter, r *http.R
 
 func (hs *HTTPServer) handleWanSessionGet(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.URL.Query().Get("id")
-	ws := wan.GetWanService()
-	data, err := ws.GetSession(sessionID)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	data, err := ws.GetSessionContext(r.Context(), sessionID)
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2401,8 +2613,14 @@ func (hs *HTTPServer) handleWanSessionGet(w http.ResponseWriter, r *http.Request
 }
 
 func (hs *HTTPServer) handleWanSessionIncoming(w http.ResponseWriter, r *http.Request) {
-	ws := wan.GetWanService()
-	sessions, err := ws.GetIncomingSessions()
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	sessions, err := ws.GetIncomingSessionsContext(r.Context())
+	if wanRequestCancelled(r, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2417,8 +2635,17 @@ func (hs *HTTPServer) handleWanSessionDelete(w http.ResponseWriter, r *http.Requ
 		SessionID string `json:"session_id"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
-	ws := wan.GetWanService()
-	_ = ws.DeleteSession(req.SessionID)
+	if r.Context().Err() != nil {
+		return
+	}
+	ws := hs.wanRequestService()
+	err := ws.DeleteSessionContext(r.Context(), req.SessionID)
+	if wanRequestCancelled(r, err) {
+		return
+	}
+	if wanActionUnavailable(w, err) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "deleted"})
 }

@@ -10,6 +10,9 @@ import (
 
 func main() {
 	if err := adapterhost.Run("NearMitraLabJob", "127.0.0.1:43919", func(o adapterhost.Options) (extensions.AdapterDefinition, error) {
+		if o.CompositeProfile != "" {
+			return extensions.AdapterDefinition{}, fmt.Errorf("--composite-profile is only supported by the numeric simulator host")
+		}
 		if o.HTTPProfile != "" {
 			return extensions.AdapterDefinition{}, fmt.Errorf("--http-profile is only supported by the numeric simulator host")
 		}

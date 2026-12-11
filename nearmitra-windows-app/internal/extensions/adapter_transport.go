@@ -11,6 +11,7 @@ type adapterRequest struct {
 	action  string
 	body    any
 	attempt *adapterAttempt
+	catalog *adapterCatalog
 }
 
 // The nonzero size gives each live request a distinct attempt pointer.
@@ -19,7 +20,16 @@ type adapterAttempt struct {
 }
 
 func newAdapterRequest(c externalConfig, action string, body any) adapterRequest {
-	return adapterRequest{config: c, action: action, body: body, attempt: &adapterAttempt{}}
+	return newAdapterRequestWithCatalog(c, action, body, nil)
+}
+func newAdapterRequestWithCatalog(c externalConfig, action string, body any, catalog *adapterCatalog) adapterRequest {
+	return adapterRequest{config: c, action: action, body: body, attempt: &adapterAttempt{}, catalog: catalog}
+}
+func (request adapterRequest) approvedCatalog() *adapterCatalog {
+	if request.catalog != nil {
+		return request.catalog
+	}
+	return defaultAdapterCatalog
 }
 
 type adapterCallResult struct {
@@ -40,7 +50,7 @@ type verifiedAdapterBinding struct {
 func (result adapterCallResult) accept(request adapterRequest) (externalReply, error) {
 	binding := result.binding
 	operation := selectedOperation(request.config)
-	expectedInstance := adapterInstanceID(request.config.Pin, operation)
+	expectedInstance := request.approvedCatalog().instanceID(request.config.Pin, operation)
 	if expectedInstance == "" || request.attempt == nil || binding == nil || binding.attempt == nil || binding.attempt != request.attempt ||
 		binding.host != request.config.Host || binding.port != request.config.Port || binding.pin != request.config.Pin ||
 		binding.operation != operation || binding.action != request.action ||

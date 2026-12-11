@@ -1,6 +1,6 @@
 # Development risk register
 
-Updated 2026-12-10. Original evidence and severity: `ARCHITECTURE_AUDIT_M20_2026-12-06.md` §6. This is the current disposition, not a rewrite of historical findings. Owner is the execution slice; source/mock PASS does not certify deployed or physical behavior.
+Updated 2026-12-11. Original evidence and severity: `ARCHITECTURE_AUDIT_M20_2026-12-06.md` §6. This is the current disposition, not a rewrite of historical findings. Owner is the execution slice; source/mock PASS does not certify deployed or physical behavior.
 
 | Risk | Current source/test disposition | Owner / next action | Residual / deployed evidence |
 | --- | --- | --- | --- |
@@ -9,17 +9,17 @@ Updated 2026-12-10. Original evidence and severity: `ARCHITECTURE_AUDIT_M20_2026
 | R03 P1 unverified Nearby identity | Legacy OPEN; current-EXE mutual-key metadata and route/ABA fixes PASS; library review/software proof retained | Maintainer says no new dependency now; Android certificate integration pending. Native-profile/permission alternative also unapproved | Proof uses cached1.79/opaque desktop key, not1.87 or actual Android. No library/profile bypass, key export, old-grant transfer or OS-attestation claim; APK/OEM/physical checks remain open |
 | R04 P1 IP-based Android grants | OPEN: legacy ID/IP trust and widget lifecycle | P2/P4 migration design | No real grant migration authorized |
 | R05 P1 local API ingress | SOURCE CONTAINED20.3a/b; fullGo/JS312/Flutter136 PASS; isolated owner/ACL tests PASS | P0 / preserve authenticated ingress; P6 lifecycle | Current-user authority is not app attestation; same-user compromise/deployed/fullbuild NOT_RUN; existing streams not forcibly revoked by bearerTTL |
-| R06 P1 unbounded TCP ingress/shutdown | SOURCE CONTAINED20.4 socket/framing bounds;11 focused/fullGo/JS312/Flutter136 PASS | P4/P6 remaining operation/root lifecycle | Sockets close/cancel bounded; blocked callbacks retain slots until return and cannot be killed |
+| R06 P1 unbounded TCP ingress/shutdown | Framing/64capacity/10GB quota preserved; P6 retained partial bind/Accept/native Close/callback/AI child drain and no late successACK PASS | Outgoing sends and remaining provider lifetimes/P7 native/race | Synchronous admitted callbacks remain owned until actual return; timeout is pending. Native Close fault blocks admission/restart. No forced native/model-stop claim |
 | R07 P1 config secrets/corruption | P3 scoped source gates COMPLETE: adopted stores including relay-schedules.json retained/bounded/recoverable; executable plan validation + pre-ON revision commit, failure/warning inhibits new timers/scheduledON; knownOFF/retry remains. CurrentGo24/final5affected/JS532/Flutter136/native/fake-live/MCP/review PASS | P4 session/control ownership and P7 broader validation; no pending P3 policy approval | No exactly-once hardware transaction, automatic repair/real migration, powerloss/deployed or hardRAM/native-time claim. Manual controls unchanged; corrupt cold plans have no guessedOFF |
-| R08 P1 runtime/headless ownership | OPEN: launcher/tray/select/os.Exit | P6 root lifecycle | Minimized is not independent headless |
-| R09 P1 provider under mutex | P4 PARTIALLY CONTAINED: adapter Read, arbitrary Error formatting/value detach moved outside stateMu into one retained worker; existing3sctx, cancellation/timeout retain capacity until worker cleanup returns; savedgrant epoch/hash/op/source guard rejects late results. Seven focused groups, full resource/extensions and independent RED/GREEN review PASS | P4 remaining callback/storage/response lock coupling and P5 provider isolation; fullGo24/current-source API+MCP live PASS after maintainer Exit | Three seconds is provider context only, not hard HTTP/control latency. Uncooperative provider stays in its one slot; not a sandbox or forced stop. Failed saved revoke intentionally preserves old access |
-| R10 P1 UI/provider coupling | P1 minimal extraction PASS A–R; sole portable Workspace authority, injected actual providers, fixed namespace/cache contracts; typed IoT persistence ports now reused by actual owners; root/native/UI coupling remains OPEN | P4/P5 ownership and P6 runtime | Exact schemas; no generalized registry/headless completion claim |
+| R08 P1 runtime/headless ownership | P6 thirteen slices source/scoped gates PASS: existing transfer run retains outgoing WebRTC/CCTV/reaction/typing, plus calling/WAN/IoT/shared AI/diagnostics/discovery/incoming TCP/headless/MCP | Next chat/file/folder delivery uncertainty and caller cancellation; UI workflow/media lease/native NFC ownership and scanner/rescan disposition. Native work may stay pending | P6 not complete; no service/session-0/full provider/media-drain claim. Async typing handoff uses root after acknowledgment; local epochs and IP routes are not authenticated remote identity |
+| R09 P1 provider under mutex | P5 scoped SOURCE CONTAINED: retained off-lock worker, bounded TCP/observer queues, off-lock HTTP body/reply, honest Stop/cleanup and installed cached graph; fullGo26/final9affected/JS601/current UI+MCP PASS | P6 root ownership; P7 native/race/soak gates | Uncooperative code/durable storage may retain owners; timeout cannot kill it. Separate process is not an OS sandbox; composed bytes cannot be retracted after revoke |
+| R10 P1 UI/provider coupling | Portable domain/Workspace/manifest/graph plus actual GUI-free resource execution PASS; same sole authority and four saved MCP tools | P6 remaining legacy provider/root seams; P7 gate before new UI | Headless still links existing internal/ui composition/assets/native packages. No second registry, fully extracted host, public SDK, service-mode or OS sandbox claim |
 | R11 P2 destructive/unbounded events | P4 current-consumer SOURCE CONTAINED: request ICE plus bounded immutable global journal, exact local UI/flow ownership, cursor/resync and legacy no-drain/control isolation; fullGo25/592JS/current two-reader TCPmetadata path PASS | P6 root event/runtime lifecycle; P2 missing wire session echoes and peer authentication remain OPEN | Legacy clients retain one shared compatibility cursor. Local delivery scopes are not remote identity/media grants. No physical/deployed guarantee |
-| R12 P2 polling/discovery cost | PARTIALLY CONTAINED: coherent128-row pages and unchanged skip preserved; history mutation removes redundant full row slice. Controlled1000-row A/B and actual guarded100/1000/10000-row costs recorded; fullGo22/JS471/Flutter136/builtUI/MCP PASS | P3 scoped paging/file limits PASS; P6/P7 full-cache/state/render/subnet costs | Full JSON encode/hash/native I/O and cache remain; short timing variance/range overlap preclude uniform speed/capacity or peak-RAM claims; other rendering/localStorage unchanged |
+| R12 P2 polling/discovery cost | P6 discovery delay/queued probes/ARP/dial/hello cancel and single coalesced scan PASS;64scan/8presence workers,64dynamic operations; prior paging/headless observations preserved | New idle measurement recorded in P6 report; remaining cache/render/radar/P7 scale/long soak | Default desktop still scans automatically; current automated fixtures inject all probes or bind loopback. No multicast/LAN performance or hard RAM/CPU bound inferred |
 | R13 P1 demo readiness metadata | PARTIALLY CONTAINED M22i/k: unsupported outbound compute claims omitted; active browser generated analytics/HUD/graph/JSON/export marked simulated, unchecked vector_db_ready false; Workspace excludes legacy reports | P2/P7 remaining demo/default provenance review | Incoming/configured claims and retained legacy native/default values still unverified; no detector accuracy/readiness/auth/grant or deployed certification |
 | R14 P2 scattered concurrency | P4 scoped source/automated exit COMPLETE: exclusive/shared admission, retained adapter/native/dispatch capacity, scalar CCTV snapshot, host-call fence and stable call generation; fullGo25/currentAPI/MCP PASS | P7 six native vet warnings/race/minimum-toolchain; P6 root lifecycle and future owners remain explicit gates | Group timing/control is test-only; no physical synchronization. Existing callback-under-lock and read-then-record action unchanged; no global race-free claim |
 | R15 P2 disk/archive/request quotas | P3 scoped encoded-file/transfer gates COMPLETE: schedule8MiB, app/panic8MiB each, hardware/WAN8MiB, settings8MiB/history32MiB, access/identity64KiB, bundled8KiB; native boundaries and prior approved10GB transfer checks retained | P4/P6/P7 structural/decode/concurrent storage/ZIP-entry counts and measured aggregate budgets remain OPEN | File caps are not hard process-RAM/total-disk budgets. No auto deletion/prune; actual log failure can append a partial NEW record. Real10GB/physical/lowdisk/powerloss/deployed NOT RUN |
-| R16 P2 remote-clock freshness | PARTIALLY CONTAINED M21e: local receipt age + matching UI timer PASS | P1/P5 remaining typed reason/source-clock compatibility | Source-skew rejection retained; optional desktop State receipt only, exact MCP schemas unchanged; recent receipt is not measurement recency or independent verification |
+| R16 P2 remote-clock freshness | P5 cached SAME-PC source-age containment PASS: exact bundled scope, original source time, two snapshots plus parent generation, nonfuture/<60s eligibility and UI timer; final affected tests/currentUI/IPC/MCP PASS | P7 remaining remote source/time policy review | Earlier remote receipt/skew compatibility retained; receipt does not renew a derived source. Simulation/adapter declaration is not independent measurement or computation verification |
 | R17 P1 production WAN trust | DEPLOYMENT OPEN; approved trusted-file local persistence now bounded/recoverable, with separate static health/known commit warning and honest action UI. Existing RAM/backend order preserved; native failed removal leaves old file and actual restart restores peer. Fake2DELETE503+3GET re-import reproduced; fullGo22/JS512/Flutter136/current UI/MCP PASS | P2/P4 authentication/durable permission/re-import policy and P6 lifecycle remain; no production rules or trust protocol changed | Local writer does not authenticate peers or durably revoke remote trust. Backend may re-import after failed delete; healthy local save is not remote acknowledgment. No real backend/deployed certification; earlier invalid WAN-enabled diagnostic remains invalid |
 | R18 P2 native cancellation | P4 SOURCE PARTIAL: WASAPI Stop HRESULT now classified, owned pointers/releases idempotent even on failure, typed result consumed by Activity Logs; request/COM cleanup retains admission and stale token protection.8new groups/25cases/fullGo/currentAPI/MCP PASS | P7 real native acknowledgment/vet/race; other native transports remain scoped | Stop acknowledgment is not physical-device stopping or future readiness. Real media/PCSC/Bluetooth cancellation NOT RUN; timeout cannot kill uncooperative work |
 | R19 P1 fallback target selection | SOURCE followup contained: signaling/control require explicit IP; malformed/ambiguous controlJSON rejects before dependencies.2Go/20cases+22browser, fullGo22/406JS/136Flutter and actual current-build8negative400/UI/MCP PASS | Initial installed-port blocker resolved by maintainer Exit; no installed-process mutation. P4 resource/session authority remains | IP/session object is not authentication/approval/capture proof. Valid action/value/wire/optimistic200 preserved; provider error/UI wording OPEN. Mocked IPv6 argument only; physical controls NOT RUN |
@@ -47,3 +47,104 @@ P5 registration checkpoint (10 December): first consumed metadata slice PASS; ph
 
 
 P5 HTTP-provider checkpoint (10 December): standalone configured-provider slice SOURCE/test PASS, P5 remains IN_PROGRESS. Strict bounded immutable configuration/JSON/endpoint and hashed op/source prevent oldgrant following different target/mapping/unit. Existing TLS/grant/epoch/retainedworker consumed; disabled0connections, stale/revoked resultdiscard.22automaticgroups+2built-hostgroups, fullGo26/final8affected/review/vet/currentexistingSimEXE21CC/live PASS;0real hardware, exactly2upstreamfixtureGET. Generic adapter.SPKI discovery compatibility fixed without widening candidate authority;80bytename override limitation retained. Default desktop still rejects custom profiles, so no new Workspace/MCP/Agent behavior claimed. Disable/restart is not permanent revoke; original exact still-valid grant can resume, file edits not hotreload. R09 HTTPaccept/metadata/response/onCount lock and completeOSsandbox limits stillOPEN; P5 clientapproval/composite/isolation gates pending. No oldgrant/settings migration, dependencies, commit/push/newEXEcopy; Flutter excluded, nativevet/race/physical/LAN/deployed evidence notwaived. Exact ownership/rollback root build/p5-http-profile-baseline.
+
+
+P5 local-client increment (10 December): explicit operator files now supply an immutable per-desktop catalog before saved-grant loading. R04/R09/R10/R16 containment extends exact operation/source/provenance through the existing pinned TLS/read/revoke path. Numeric zero remains valid; failed reads retain only stale history; same key with a different operation clears the old observation. No remote self-registration, new permission, grant migration, simultaneous desktop grant slots, MCP fresh read or public SDK. Missing/changed profile keeps unsupported protected access fail-closed without startup writes. Older builds cannot use custom-profile grants; removing a startup flag is not durable revocation. Existing process isolation is not an OS sandbox; composite/crash/backpressure gates and P7 native/race/toolchain/physical validation remain OPEN. See the current P5 report for measured evidence; deployed builds are not certified.
+
+
+11 December P5 evidence update: full Go26/JS596, strict old HTTP envelope,
+configured-source security cases and actual same-PC API/IPC/four-MCP saved-read
+parity PASS. Two explicit profile reads produced two upstream requests; repeated
+Workspace/Agent/MCP reads added zero. Initial envelope regression resolved through
+opt-in metadata query, not weakened contract tests. No deployed/sandbox/physical
+certification; GUI rendering and graceful tray shutdown NOT RUN. Composite,
+backpressure/crash isolation and P7 validation remain OPEN. Maintainer plan edit
+preserved; source checkpoint before this increment remains 563212c.
+
+
+11 December P5 runtime containment (R09/R10/R16): HTTP body/response I/O and optional
+stats no longer retain adapter state. Stats queue/worker, provider worker and host
+accepted connections are bounded; Stop waits honestly or reports pending. Two
+review findings resolved: atomic cleanup retirement, and forced HTTP close outside
+the wait budget. Full Go26 + final9affected/JS596/vet/source review/current-host and
+saved Workspace/Agent/four-MCP checks PASS. Serialized durable I/O may still block;
+uncooperative code and force-close workers may remain pending after timeout.
+Separate process is not an OS sandbox. Composite DAG fixture passes but production
+composite execution remains OPEN; no inherited leaf grants or P5 completion claim.
+Hardware, deployed binaries, GUI rendering, graceful desktop tray exit and P7
+native/race/minimum-toolchain validation are not certified by these fixtures.
+
+Pair-save race review: a known Stop/cancel after an in-flight Save returns now suppresses token/manifest/operation acknowledgement. An already committed record remains consistent with RAM and its code is consumed; no rollback/durable-revocation claim. Two save-barrier cases and final five-package regressions PASS.
+
+P5 closure (11 December): source/automated and same-PC supported gate PASS. Production cache-only simulated-temperature DAG now uses existing desktop registry/pinned approval/retained worker/saved IPC and truthful original age. FullGo26/116.289s, final9affected/40.456s after strict future guard, JS601, affectedvet/reviews, two current-host HTTP profiles and actual built composite UI/Workspace/Agent/fourMCP PASS. Two explicit source tests/two derived reads;15saved consumer reads add0requests; disabled source cannot issue a derived read; Remove preserves source. Four screenshots and closed/EOF/cleanup evidence retained. Existing3EXEs only; no dependency, Flutter, physical resource or real configuration change. Root baseline preserves939unrelated/22before/14new; no commit/push. Failed first Edge QA startup remains visible and was corrected only in the isolated harness environment. P6 root ownership remains OPEN; P7 six native warnings/race/minimum-toolchain/hardware/deployment are not waived. Fresh multi-leaf grants and full sandboxing are outside this supported composite, not silently implemented.
+
+P6 first local-host checkpoint (11 December): scoped source/tests/current-desktop compatibility PASS; phase remains IN_PROGRESS. Existing HTTP and five local listeners now share a cancellable root composition/rollback seam, no new registry/transport/grant. Required bootstrap failure releases HTTP; busy starts cannot close another run; cancelled stages preserve root reason; stopping rejection deadlines prevent withheld-body drain.18new focused tests, fullGo26/124.354s, final6affected/24.510s, JS601, review/format/diff/currentfixedbuilds PASS. Actual same-PC P5simulated72.5degF/originaltime/saved IPC/Agent/fourMCP/closed/EOF retained;15cached reads add0requests. Allownedchildrenclosed, 969unrelatedfiles preserved. Fullvet remains FAIL6baseline warnings; race BLOCKED, Flutter excluded, physical/deployed/two-machineLAN/DirectP2P/gracefultrayroot NOT RUN. Accepted snapshot callbacks are not drained by net.Listener.Close, and tray Exit still bypasses root; neither is marked resolved. See same phase report for exact next owner and rollback. No dependency, settings migration, newEXEpath, commit or push.
+
+P6 tray checkpoint (11 December): root-owned cancellation/Win32 thread cleanup source and scoped tests PASS; phase not complete.12new deterministic groups/one opt-in native group with two actual class-reuse cycles, fullGo26/99.720s/JS601/currentfixedUI/P5/IPC/Agent/fourMCP PASS. Same6native vet warnings FAIL, race BLOCKED, no newEXEpaths/dependency/Flutter/media/realsettings/commit/push. All owned live children closed;972unrelatedfiles preserved. Actual packaged menu Exit/whole-provider graceful drain remain NOT RUN. Accepted snapshot callbacks can still outlive raw listener.Close; next retained IPC owner must fix that before headless completion. Native per-process callback-thunk retention and Shell-delete uncertainty are explicit; no blanket cleanup/scalability/deployed certification.
+
+P6 IPC-drain checkpoint (11 December): callbacks/Marshal/write/connection close remain owned until true completion,4slots and acceptDone fence; all pipe Context constructors wired. Static aggregate close error covers normal/late/overflow/stop paths; pending timeout never becomes success.13newgroups/fullGo26/103.261s/JS601/targetvet/independentreview/current2fixedbuilds/P5UI+savedIPC+Agent+fourMCP PASS;15cached reads add0requests, all owned children closed, 978unrelatedfiles preserved. No newEXEpath/dependency/Flutter/realsettings/media/commit/push. Full nativevet6/race/hardware/deployed gates unchanged. Read-only next audit exposes unjoined discovery/transfer/WAN/IoT/call/legacyAI and immortal hardware ticker; saved relay schedules can POST on startup. Independent core must avoid these initializers or implement true ownership first, never hide them behind a wrapper. P6 remains open for resource-only headless/command contract/owner-atomic target binding/session detach and two-client/idle-soak/whole-provider readiness. No generic authentication/grant change authorized by this evidence.
+
+
+11 December P6 resource-only checkpoint: strict internal command v1 uses existing same-user bootstrap with nonrenewing30s command-only bearer, caller detach and bounded4KiB/32KiB envelope. Complete resource ref + ephemeral incarnation/pairing generation is checked under the actual admission/removal mutex; replacement/address reuse/ABA/restart cannot transfer this selection. Existing TLS/grant remains authoritative, and headless fresh Job read fails approval_required with zero requests. Unbound legacy external read/test/remove are not exposed in headless mode. This is no new remote authentication or durable grant protocol, and current-user authority is not application attestation. Review-fixed malformed flag fallthrough, HTTP redirect/status acceptance, clean cancellation exit and response bounds; focused/full/actual same-PC gates PASS,40newgroups. Saved CLI/MCP adds0source requests; real headless shutdown exits0. Current desktop/P5 compatibility passes independently; its legacy discovery/provider behavior is not certified by the headless evidence. Remaining legacy joins, long soak, nativevet/race/minimumGo/physical/deployed gates remain OPEN. No risk is closed merely because unsupported providers are absent from this mode. Evidence/isolated rollback: build/p6-resource-mode-baseline and MILESTONE_26_P6_HEADLESS.md.
+
+
+P6 discovery checkpoint (11 December): immutable run admission, joined root/caller/socket cancellation hooks, late/public metadata gates and copied LAN snapshots contain another R08/R12/R14 slice. Start cannot overwrite draining or faulted cleanup; no new policy/grant namespace or cryptographic identity is implied. Source tests25groups include1000worker-started cycles/five repeats and actual ephemeral UDP cleanup without LAN packets, fake506-dial positive scan and64late-dial cancellation. FullGo/JS pass after real nil-discovery persistence compatibility fix; first failure retained. Public metadata already admitted at Stop joins the run, but old transfer callbacks first arriving after a later restart require captured observer binding in the next slice. Router telemetry remains a separate forever worker. These residuals and transfer/WAN/IoT/AI/call/outgoing-operation/native/toolchain/physical/deployed risks remain OPEN; no whole-network or P6 completion claim. Evidence/rollback: build/p6-discovery-baseline and the single P6 report.
+
+Current discovery live gate PASS: same fixed current binaries, two CLI clients/MCP saved reads0extra source requests, same-profile restart/new selection/no restored live state, revoke/shutdown exit0 and all owned children closed. Nominal5minute idle6samples16.06-16.19MB working set/180-184handles/unchanged sampled CPU is a bounded observation only; default discovery is absent from headless, so no real multicast/Android/LAN proof is inferred. Full legacy cleanup and P7 risks remain OPEN.
+
+
+P6 incoming transport checkpoint:15newgroups/source/fullGo27/JS601/current headless+MCP gates PASS, captured discovery generation handoff and active native-Close fault admission now contained in both owners. R08/R11/R14 does not include async work escaped by arbitrary callbacks, outgoing clients, contextless cloud inference, calling timers or WAN/relay/diagnostics loops; these remain explicit next owners. R07/R15 native filesystem evidence: unchanged TestMobileFolderWithoutZipSuffix failed AccessDenied at directory Rename in H: workspace temp (reproduced in50-requested repeat), while100normal C: temp repetitions and full normal-temp suite passed. Exact cause unknown; no AV/scanner attribution, source retry, data/permission migration or universal filesystem certification. Retain failure evidence and require broader P7/native deployment checks. Same fixed outputs only, all owned children closed; no Flutter/dependency/hardware/commit/push. Evidence and isolated rollback: build/p6-transfer-baseline and MILESTONE_26_P6_HEADLESS.md.
+
+
+P6 diagnostic refresh checkpoint (11 December): router/hardware tickers now have
+managed exact root owners; no first-read/cache shape/provenance change.17groups,
+1000cycles/three repeats, fullGo28/JS601/current headless/MCP/affectedvet/review PASS.
+Captured cancellation fences publication; slow native refresh/ticker cleanup stays
+pending and blocks replacement. No getter resurrection, second registry, eager
+headless probe or fabricated readiness claim. R13 defaults/PnP explicit scans and
+remaining WAN/IoT/AI/call/outgoing owners remain separate; P6 not complete. Six
+native vet warnings/race/minGo/filesystem H: concern/physical/deployed P7 gates
+remain open. No Flutter/dependency/data migration/commit/push.
+
+
+P6 shared-provider checkpoint (11 December): shared request cancellation now reaches
+all4providers/fallbacks, consistent cfg snapshot and protected context-error
+classification, no post-cancel answer/emit/success count.11groups/3repeats,7affected
+Go/affectedvet/review/current headless/fourMCP PASS. Permission and before-token
+revocation unchanged. Uncooperative transport/body cleanup remains pending, manual
+Background callers/body quotas/redirect policy and WAN/IoT/call/outgoing owners
+remain separate open concerns. Same prior fullGo28/JS601/source hashes preserved;
+no newfullrun/real cloud/model/hardware/Flutter claim. No P6/P7 gate waiver.
+
+
+P6 IoT-worker checkpoint (11 December): retained schedule/automation workers and
+cancellation admission/join PASS16groups/3repeats/1000cycles/fullGo28/currentfixed
+headless/MCP/review/affectedvet. Active Background relay HTTP/result persistence
+remains retained; Stop never forces hardware OFF/deletes plans/retriesON. Provider
+panic is uncertain ON failed + existing save attempt/knownOFF retained, not durable
+exactly-once evidence. Explicit AddSchedule/manual actions/callback-under-lock,
+WAN/call/outgoing lifetimes remain separate. P6 not complete; prior JS601 unchanged,
+Flutter excluded. No P7 native/race/toolchain/filesystem H:/physical/deployed waiver.
+
+
+P6 WAN-worker checkpoint (11 December): root service/enable-run admission/drain,
+modecoalescing/captured client+identity/late publication and off-lock trust staging
+PASS17groups/3repeats/fullGo28/JS601/currentfixed headless/MCP/review/affectedvet.
+RED showed an old poll could undo local removal; private revision fence fixes that
+in-flight ordering, without durable revocation/auth/grant-format changes or hiding
+the existing later backend reimport limitation. Native calls remain pending;5s
+cleanup may expire and local join is not remote-offline acknowledgement. Explicit
+pairing/signaling/remove/manual preference ownership stays OPEN; P6 not complete.
+Six native warnings/race/minimumGo/H: filesystem/physical/deployed P7 gates remain.
+No new dependencies/UI/SDK/Flutter/realWAN or deployed-security claim.
+
+
+P6 explicitWAN checkpoint (11 December):12Context APIs/actualUIhandlers,16nonqueued
+slots/capturedroot+caller+child/identity/client/revision, OFF-safe lifecycle and
+native completion PASS18groups/3repeats/fullGo28/JS601/currentheadless/MCP/review.
+No ambiguous cancellation success or freshcontext afterstop. Conditional global
+trust revision rejects conflicting local edits conservatively; remote writes may
+alreadyexist, laterbackendreimport/manualAddTrusted/localpref policy unchanged.
+No durable revocation/authenticatedidentity/remote rollback claim. Calling/outgoing
+lifetimes and manualnative/HTTPdrain disposition remain; P6 notcomplete. Six native
+vetwarnings/race/minGo/H:filesystem/physical/deployed P7 gates remainopen.

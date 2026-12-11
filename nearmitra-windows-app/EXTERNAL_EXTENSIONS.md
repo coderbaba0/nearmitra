@@ -749,3 +749,131 @@ Remove-Item Env:NEARMITRA_HTTP_PROFILE_HOST_EXE
 
 Test bootstrap/grant values stay in memory. The current phase report and repository-root
 `build/p5-http-profile-baseline` contain exact hashes, commands and isolated rollback.
+
+
+## P5 explicit desktop profile approval
+
+The preceding standalone-only checkpoint is now extended by an opt-in desktop
+client. Load the **same enabled canonical profile** used by the adapter before
+starting NearMitra. Ordinary startup still approves only temperature and Lab Job.
+These options load metadata, never make a sensor request or create a read grant:
+
+```powershell
+.\build\current\NearMitra.exe --external-http-profile .\temperature.enabled.json --external-http-profile .\humidity.enabled.json
+```
+
+Use local edited copies of the disabled bundled examples; the endpoint, mapping,
+unit and simulated declaration must match the adapter copy exactly. At most 30
+profiles/4 KiB each are accepted alongside the two original operations. Duplicate
+IDs/operations/paths, invalid/disabled profiles and invalid flags fail closed.
+Files are read once; changes require an explicit restart. An already running app
+rejects new startup options rather than silently applying or ignoring them.
+
+Open **Extensions -> Connect external extension**, choose the locally approved
+profile in the existing capability selector, verify the adapter fingerprint from
+its trusted console, enter its one-time secret and explicitly approve. Test
+Connection reads metadata only; **Read configured sensor** performs one read.
+One desktop pairing slot remains: Remove access before pairing another instance.
+Discovery only suggests an endpoint; it cannot add an operation to this selector.
+
+The UI shows CONFIGURED HTTP REPORT and the simulated declaration. Workspace,
+Agent and existing MCP tools see only the saved typed value, unit, source and
+observation time; reading them creates no provider requests. Endpoint, local file
+path, mapping, pairing secrets and grants are excluded from those projections.
+Fresh Agent actions remain restricted to the existing approved Lab Job operation.
+
+The protected access record remains v1/single-slot DPAPI. Restart accepts a custom
+saved operation only with its exact locally approved scope. Missing/changed local
+configuration blocks that record without rewriting it; restore the correct
+profile and restart to review/remove access. Old builds cannot read custom
+operations. Removing a flag or disabling a file is not remote revocation: use
+Remove access while the matching profile is loaded, or the adapter's existing
+--reset-access recovery. Never restore an old access backup as proof of revocation.
+Upstream HTTP identity/measurement time and physical sensor accuracy remain
+unverified; process separation is not a complete sandbox.
+
+
+11 December current-build evidence: desktop API approval/read -> Workspace ->
+same-user IPC/stdio MCP and Agent saved context passed for 22.5 degC/60 percent.
+Exactly two upstream GETs; repeated saved reads added zero. All four MCP schemas,
+Remove, closed-desktop unavailable and EOF passed. The selector explicitly uses
+`GET /api/extensions/external?catalog=1`; legacy GET and all mutations keep their
+three-field response. Source/VM rendering tests passed; actual GUI rendering,
+graceful tray shutdown, physical sensors, two-machine LAN and Direct P2P NOT RUN.
+
+
+P5 runtime limits (11 December): standalone hosts admit64TCP connections before
+TLS and bound header/read/write/idle times as before. Overload closes excess
+connections without pairing, provider work or an unbounded queue. Numeric stats
+files are now optional best-effort coalesced snapshots; `Counts()` remains exact.
+Slow/failed stats do not block checks or revoke, and omitted --stats-file creates
+no observer worker. Stop requests provider cancellation and shares a two-second
+shutdown wait. A pending/failure message is not proof of native cleanup or durable
+revocation; no saved grant is erased. Test-only composite DAG conformance passes;
+production composite configuration/execution was not yet supported at that checkpoint. The supported installed cache-only composite below completes that P5 slice.
+
+## Installed saved-temperature composite (P5, same-PC only)
+
+This optional processor reads the saved bundled simulator observation. It does not
+read a physical sensor, start the simulator source, query a gateway or call a model.
+The source and output are always **SIMULATED**. The graph is installed configuration,
+not remote code. The original temperature timestamp remains the output timestamp;
+a new receipt does not renew its age. Source Disable, retry/change or age >=60s makes
+the result stale. Stale history can remain visible but is not a current Agent value.
+
+From `nearmitra-windows-app/`, copy the disabled example to a chosen ordinary local
+file, change only `enabled` to `true`, review its contents, and use the **same file**
+at both entry points. No source tree edit or new build is needed for another valid
+fixed-processor graph. Example PowerShell (operator chooses these local paths):
+
+```powershell
+$profilePath = Join-Path $env:TEMP 'nearmitra-saved-temperature.json'
+Copy-Item -LiteralPath .\examples\composites\saved-temperature.json -Destination $profilePath
+# Edit this local copy: set enabled to true; review before starting.
+notepad $profilePath
+& .\build\external-extensions\NearMitra-Simulator.exe --listen 127.0.0.1:43970 --profile .\build\external-extensions\saved-composite-identity --composite-profile $profilePath
+# In another terminal, after exiting any old desktop normally:
+& .\build\current\NearMitra.exe --external-composite-profile $profilePath
+```
+
+The adapter needs its dedicated identity directory; restart keeps its identity.
+Do not share it with another profile. No announcement or LAN bind is allowed in
+this cached mode. A disabled file fails before identity creation/listening/IPC.
+`--composite-profile` cannot be combined with HTTP/status-file modes. Desktop
+`--external-composite-profile` and `--external-http-profile` share a30profile bound.
+Missing/changed local metadata never silently downgrades or rewrites saved access.
+
+In **Extensions**, Enable **Sample Device Simulator**, then explicitly press its
+**Test Connection** to obtain22.5degC. In **Connect external extension**, choose
+**Saved simulated temperature in Fahrenheit**, enter127.0.0.1/43970, verify the key
+fingerprint and one-time secret from the adapter's trusted console, check the
+approval box, and Pair. Existing single-slot rule applies: Remove another external
+access first. Test Connection checks metadata; **Read saved composite** produces
+72.5degF with SIMULATED / DERIVED SAVED READING and the original source time.
+Refresh the source explicitly when needed; a derived read cannot do that for you.
+
+**IoT -> Resource Workspace -> Live Resources -> Enabled extension resources**,
+Agent saved context and `get_windows_resource_workspace` show the same saved result.
+They do not contact the adapter or source. Disable the bundled source to see stale
+history; re-enable and Test it, then explicitly Read the derived result again.
+Remove derived access leaves the bundled source untouched. Remove with the matching
+profile loaded before downgrade; deleting its file/flag is not remote revocation.
+
+Schema1 has exactly `schema_version`, `id`, `name`, `enabled`, `output`, `nodes`.
+Each node has exactly `id`, `kind`, `inputs` (including [] for the source). Limits:
+4KiB UTF8 JSON,8nodes/16edges, one `saved_temperature` source, every node reaches
+the processor output. Fixed processors: `identity`, `celsius_to_fahrenheit`,
+`fahrenheit_to_celsius`, `mean` (two distinct same-unit inputs). Cycles, missing
+references, unknown operators, wrong units, future/expired source or nonfinite
+values fail closed. Zero is valid. Profile hashing binds the complete normalized
+graph to its approved operation. This is a saved-source adapter report, not an
+independent calculation attestation or authorization for fresh leaf reads.
+
+11 December verification: current desktop/host/MCP and isolated real Edge UI PASS,
+22.5degC ->72.5degF, source time preserved, two generations/two explicit reads,
+five repeated reads each from Workspace/Agent/MCP add0adapterrequests. Disable,
+re-enable, Remove, four MCP schema goldens, closed desktop and EOF PASS. Current
+host's two configured HTTP profiles still PASS. Screenshots/evidence and exact
+hashes in repository-root `build/p5-composite-baseline`; P5 report final closure is
+authoritative over earlier checkpoints above. Graceful tray shutdown, real sensors,
+two-machine LAN and Direct P2P NOT RUN; no full sandbox or deployed-security claim.

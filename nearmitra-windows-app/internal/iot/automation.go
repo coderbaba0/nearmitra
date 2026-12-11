@@ -2,7 +2,9 @@
 package iot
 
 import (
+	"context"
 	"fmt"
+	"log"
 	"sync"
 	"time"
 )
@@ -12,25 +14,64 @@ type AutomationEngine struct {
 	mgr       *Manager
 	schedules map[string]*AITaskSchedule
 	onEvent   func(string)
-	stopChan  chan struct{}
+	worker    *serialWorker
+	ports     automationWorkerPorts
 }
 
 // NewAutomationEngine initializes the scheduling and timer controller.
 func NewAutomationEngine(mgr *Manager, onEvent func(string)) *AutomationEngine {
+	engine, _ := NewAutomationEngineContext(context.Background(), mgr, onEvent)
+	return engine
+}
+
+type automationWorkerPorts struct {
+	now         func() time.Time
+	toggleRelay func(string) (bool, error)
+	testPrint   func(string) error
+	ticks       workerTickerFactory
+}
+
+// NewAutomationEngineContext binds one serial scheduling worker to ctx.
+func NewAutomationEngineContext(ctx context.Context, mgr *Manager, onEvent func(string)) (*AutomationEngine, error) {
+	return newAutomationEngineContext(ctx, mgr, onEvent, automationWorkerPorts{})
+}
+
+func newAutomationEngineContext(ctx context.Context, mgr *Manager, onEvent func(string), ports automationWorkerPorts) (*AutomationEngine, error) {
+	if err := workerContextError(ctx); err != nil {
+		return nil, err
+	}
+	if ports.now == nil {
+		ports.now = time.Now
+	}
+	if ports.toggleRelay == nil {
+		ports.toggleRelay = mgr.ToggleRelay
+	}
+	if ports.testPrint == nil {
+		ports.testPrint = mgr.TriggerTestPrint
+	}
 	engine := &AutomationEngine{
 		mgr:       mgr,
 		schedules: make(map[string]*AITaskSchedule),
 		onEvent:   onEvent,
-		stopChan:  make(chan struct{}),
+		ports:     ports,
 	}
 
 	// Seed default smart agricultural schedules
 	// Schedules are created only when explicitly configured.
 
 	// Start schedule evaluation loop
-	go engine.startSchedulerLoop()
+	worker, err := startSerialWorker(ctx, 5*time.Second, ports.ticks, func(ctx context.Context, _ time.Time) {
+		engine.evaluate(ctx, ports.now())
+	})
+	engine.worker = worker
+	if err != nil {
+		return engine, err
+	}
+	if err := ctx.Err(); err != nil {
+		return engine, err
+	}
 
-	return engine
+	return engine, nil
 }
 
 // GetSchedules returns all active or configured automation timers.
@@ -74,39 +115,50 @@ func (ae *AutomationEngine) ParseAIPromptSchedule(prompt string) (*AITaskSchedul
 	return nil, fmt.Errorf("use the IoT relay timer to select a configured channel, start time and duration")
 }
 
-func (ae *AutomationEngine) startSchedulerLoop() {
-	ticker := time.NewTicker(5 * time.Second)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-ticker.C:
-			now := time.Now()
-			ae.mu.Lock()
-			for _, s := range ae.schedules {
-				if s.IsActive && now.After(s.ScheduledAt) {
-					// Execute trigger
-					if s.Action == "turn_on_timer" {
-						_, err := ae.mgr.ToggleRelay(s.DeviceID)
-						if ae.onEvent != nil && err != nil {
-							ae.onEvent("Automation failed: " + err.Error())
-						}
-					} else if s.Action == "test_print" {
-						ae.mgr.TriggerTestPrint(s.DeviceID)
-					}
-					// Schedule next run
-					s.ScheduledAt = now.Add(24 * time.Hour)
-				}
-			}
-			ae.mu.Unlock()
-
-		case <-ae.stopChan:
+func (ae *AutomationEngine) evaluate(ctx context.Context, now time.Time) {
+	if workerContextError(ctx) != nil {
+		return
+	}
+	ae.mu.Lock()
+	defer ae.mu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
+	for _, s := range ae.schedules {
+		if ctx.Err() != nil {
 			return
+		}
+		if s.IsActive && now.After(s.ScheduledAt) {
+			// Once admitted, retain the action and its existing event/reschedule
+			// result even if cancellation arrives during the action.
+			if s.Action == "turn_on_timer" {
+				_, err := ae.ports.toggleRelay(s.DeviceID)
+				if ae.onEvent != nil && err != nil {
+					ae.onEvent("Automation failed: " + err.Error())
+				}
+			} else if s.Action == "test_print" {
+				_ = ae.ports.testPrint(s.DeviceID)
+			}
+			s.ScheduledAt = now.Add(24 * time.Hour)
 		}
 	}
 }
 
 // Close terminates scheduler worker.
 func (ae *AutomationEngine) Close() {
-	close(ae.stopChan)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := ae.Shutdown(ctx); err != nil {
+		log.Println("[IoT] Automation worker cleanup remains pending.")
+	}
+}
+
+// Shutdown joins only this engine's worker, including its admitted action and
+// synchronous event callback. Explicit AddSchedule remains caller-owned.
+func (ae *AutomationEngine) Shutdown(ctx context.Context) error {
+	var worker *serialWorker
+	if ae != nil {
+		worker = ae.worker
+	}
+	return worker.shutdown(ctx)
 }
