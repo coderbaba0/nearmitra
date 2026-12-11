@@ -32,11 +32,24 @@ func pipeSecurity(sid string) string {
 // v0.6.2 sets FILE_PIPE_REJECT_REMOTE_CLIENTS. The protected DACL additionally
 // denies network logons and grants only the current process user's SID.
 func Listen(snapshot func() Snapshot) (net.Listener, error) {
+	return ListenContext(context.Background(), snapshot)
+}
+
+// ListenContext retains accepted work until it has actually finished. Parent
+// cancellation stops ingress and closes accepted connections without invoking
+// the snapshot callback.
+func ListenContext(ctx context.Context, snapshot func() Snapshot) (net.Listener, error) {
+	if err := snapshotListenerContextError(ctx); err != nil {
+		return nil, err
+	}
+	if snapshot == nil {
+		return nil, errSnapshotListenerStart
+	}
 	sid, err := identity()
 	if err != nil {
 		return nil, err
 	}
-	return listenAt(pipePath(sid), sid, snapshot)
+	return listenJSONAtContext(ctx, pipePath(sid), sid, func() any { return snapshot() })
 }
 
 func listenAt(path, sid string, snapshot func() Snapshot) (net.Listener, error) {
@@ -44,31 +57,17 @@ func listenAt(path, sid string, snapshot func() Snapshot) (net.Listener, error) 
 }
 
 func listenJSONAt(path, sid string, snapshot func() any) (net.Listener, error) {
-	listener, err := winio.ListenPipe(path, &winio.PipeConfig{SecurityDescriptor: pipeSecurity(sid), InputBufferSize: maximumSnapshot, OutputBufferSize: maximumSnapshot})
-	if err != nil {
+	return listenJSONAtContext(context.Background(), path, sid, snapshot)
+}
+
+func listenJSONAtContext(ctx context.Context, path, sid string, snapshot func() any) (net.Listener, error) {
+	owner, err := startSnapshotListener(ctx, func() (net.Listener, error) {
+		return winio.ListenPipe(path, &winio.PipeConfig{SecurityDescriptor: pipeSecurity(sid), InputBufferSize: maximumSnapshot, OutputBufferSize: maximumSnapshot})
+	}, snapshot)
+	if owner == nil {
 		return nil, err
 	}
-	go func() {
-		slots := make(chan struct{}, 4)
-		for {
-			conn, err := listener.Accept()
-			if err != nil {
-				return
-			}
-			select {
-			case slots <- struct{}{}:
-			default:
-				conn.Close()
-				continue
-			}
-			go func() {
-				defer func() { conn.Close(); <-slots }()
-				conn.SetDeadline(time.Now().Add(ipcTimeout))
-				_ = json.NewEncoder(conn).Encode(snapshot())
-			}()
-		}
-	}()
-	return listener, nil
+	return owner, err
 }
 
 // Read never starts the desktop. It queries only a local SID-scoped pipe and
@@ -118,11 +117,18 @@ func readJSONAt(ctx context.Context, path, sid string, limit int) ([]byte, strin
 // Workspace snapshots reuse the identical user ACL, owner check, remote-client
 // rejection and timeout on a separate versioned pipe. Audio v1 is unchanged.
 func ListenResourceWorkspace(snapshot func() any) (net.Listener, error) {
+	return ListenResourceWorkspaceContext(context.Background(), snapshot)
+}
+
+func ListenResourceWorkspaceContext(ctx context.Context, snapshot func() any) (net.Listener, error) {
+	if err := snapshotListenerContextError(ctx); err != nil {
+		return nil, err
+	}
 	sid, err := identity()
 	if err != nil {
 		return nil, err
 	}
-	return listenJSONAt(`\\.\pipe\NearMitra.ResourceWorkspace.v1.`+sid, sid, snapshot)
+	return listenJSONAtContext(ctx, `\\.\pipe\NearMitra.ResourceWorkspace.v1.`+sid, sid, snapshot)
 }
 func ReadResourceWorkspace(ctx context.Context) ([]byte, string) {
 	sid, err := identity()
@@ -133,11 +139,21 @@ func ReadResourceWorkspace(ctx context.Context) ([]byte, string) {
 }
 
 func ListenReplayResult(snapshot func() ReplaySnapshot) (net.Listener, error) {
+	return ListenReplayResultContext(context.Background(), snapshot)
+}
+
+func ListenReplayResultContext(ctx context.Context, snapshot func() ReplaySnapshot) (net.Listener, error) {
+	if err := snapshotListenerContextError(ctx); err != nil {
+		return nil, err
+	}
+	if snapshot == nil {
+		return nil, errSnapshotListenerStart
+	}
 	sid, err := identity()
 	if err != nil {
 		return nil, err
 	}
-	return listenJSONAt(`\\.\pipe\NearMitra.ReplayResult.v1.`+sid, sid, func() any { return snapshot() })
+	return listenJSONAtContext(ctx, `\\.\pipe\NearMitra.ReplayResult.v1.`+sid, sid, func() any { return snapshot() })
 }
 func ReadReplayResult(ctx context.Context) ReplaySnapshot {
 	fail := func(reason string) ReplaySnapshot {

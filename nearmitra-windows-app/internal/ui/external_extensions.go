@@ -52,5 +52,11 @@ func (hs *HTTPServer) handleExternalExtension(w http.ResponseWriter, r *http.Req
 		reason = err.Error()
 		w.WriteHeader(400)
 	}
-	json.NewEncoder(w).Encode(map[string]any{"version": 1, "extension": state, "error": reason})
+	reply := map[string]any{"version": 1, "extension": state, "error": reason}
+	// Preserve the exact v1 envelope for existing callers and all mutations.
+	// The current selector explicitly opts into safe local display metadata.
+	if r.Method == http.MethodGet && r.URL.Path == "/api/extensions/external" && r.URL.Query().Get("catalog") == "1" {
+		reply["approved_manifests"] = m.SupportedManifests()
+	}
+	json.NewEncoder(w).Encode(reply)
 }

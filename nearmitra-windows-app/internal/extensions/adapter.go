@@ -27,6 +27,9 @@ type AdapterDefinition struct {
 
 // SourceDescription is static provenance for the existing local host console.
 func (d AdapterDefinition) SourceDescription() string {
+	if d.registration != nil && d.registration.cachedInput {
+		return "SIMULATED derived saved reading; no fresh source request"
+	}
 	if d.registration != nil && d.registration.sourceKind == "configured_http_report" {
 		if len(d.Manifest.Capabilities) == 1 && d.Manifest.Capabilities[0].Simulated {
 			return "CONFIGURED HTTP report (SIMULATED declaration)"
@@ -51,11 +54,7 @@ func LabJobManifest() Manifest {
 }
 func SupportedAdapterManifests() []Manifest { return defaultAdapterCatalog.manifests() }
 func adapterManifest(operation string) (Manifest, error) {
-	entry, ok := defaultAdapterCatalog.lookup(operation)
-	if !ok {
-		return Manifest{}, errors.New("Unsupported read-only adapter operation")
-	}
-	return entry.manifest, nil
+	return defaultAdapterCatalog.manifest(operation)
 }
 
 func selectedOperation(c externalConfig) string {
@@ -65,18 +64,10 @@ func selectedOperation(c externalConfig) string {
 	return c.OperationID
 }
 func adapterInstanceID(pin, operation string) string {
-	prefix, _, ok := defaultAdapterCatalog.recipe(operation)
-	if !ok {
-		return ""
-	}
-	return prefix + pin
+	return defaultAdapterCatalog.instanceID(pin, operation)
 }
 func adapterSourceSuffix(operation string) string {
-	_, suffix, ok := defaultAdapterCatalog.recipe(operation)
-	if !ok {
-		return ""
-	}
-	return suffix
+	return defaultAdapterCatalog.sourceSuffix(operation)
 }
 
 func TemperatureAdapter(mode string) (AdapterDefinition, error) {
@@ -124,25 +115,5 @@ func (e *invalidObservationBindingError) Is(target error) bool {
 }
 
 func validateAdapterObservation(m Manifest, o *Observation, identity string) error {
-	if len(m.Capabilities) != 1 {
-		return errInvalidObservation
-	}
-	c := m.Capabilities[0]
-	expected := resource.OperationRef{ExtensionID: m.ID, OperationID: c.OperationID, DeviceID: identity, SourceID: identity + adapterSourceSuffix(c.OperationID)}
-	if err := resource.ValidateObservationReference(expected, o); err != nil {
-		return &invalidObservationBindingError{cause: err}
-	}
-	if o.ValueType != c.ValueType || o.Unit != c.Unit || o.Simulated != c.Simulated || o.ObservedAt.IsZero() || time.Since(o.ObservedAt) > time.Minute || time.Until(o.ObservedAt) > 5*time.Second {
-		return errInvalidObservation
-	}
-	if c.ValueType == "job_status" {
-		if o.SourceKind != "operator_status_file" || !validJob(o.Job) {
-			return errInvalidObservation
-		}
-		return nil
-	}
-	if o.Job != nil || math.IsNaN(o.Value) || math.IsInf(o.Value, 0) {
-		return errInvalidObservation
-	}
-	return nil
+	return defaultAdapterCatalog.validateObservation(m, o, identity)
 }

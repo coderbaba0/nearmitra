@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "saved-temperature-fahrenheit",
+  "name": "Saved simulated temperature in Fahrenheit",
+  "enabled": false,
+  "output": "fahrenheit",
+  "nodes": [
+    {"id": "saved", "kind": "saved_temperature", "inputs": []},
+    {"id": "fahrenheit", "kind": "celsius_to_fahrenheit", "inputs": ["saved"]}
+  ]
+}

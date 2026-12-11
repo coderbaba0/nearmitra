@@ -17,14 +17,20 @@ func (hs *HTTPServer) extensionCenter() *extensions.Manager {
 		if dir, err := os.UserConfigDir(); err == nil {
 			path = filepath.Join(dir, "NearMitra", "extensions.json")
 		}
-		hs.extensionManager = extensions.NewWithStores(path, func(path string) localfile.Store {
+		manager, err := extensions.NewWithStoresAndCatalog(path, func(path string) localfile.Store {
 			return config.NewBoundedLocalFileStore(path, extensions.BundledPreferenceMaxBytes)
 		}, func(path string) (localfile.Store, error) {
 			if err := config.PrepareLocalFileParent(path, 0700); err != nil {
 				return nil, err
 			}
 			return config.NewBoundedLocalFileStore(path, extensions.AccessMaxBytes), nil
-		})
+		}, hs.extensionCatalog)
+		if err != nil {
+			// Constructor validation and immutable metadata make this a programmer
+			// error. Do not silently select the default catalog or another grant.
+			panic("invalid local extension catalog")
+		}
+		hs.extensionManager = manager
 	})
 	return hs.extensionManager
 }

@@ -129,10 +129,31 @@ func AddRelayScheduleWithStorageObservation(s RelaySchedule) (StorageObservation
 	return scheduleState.Storage, nil
 }
 func RunRelaySchedules(now time.Time) {
+	runRelaySchedulesContext(context.Background(), now)
+}
+
+// The worker context controls admission, not an already admitted relay command.
+// Its real outcome and existing recovery record must still be persisted. Stop
+// never sends cleanup commands or removes pending OFF operations.
+func runRelaySchedulesContext(ctx context.Context, now time.Time) {
+	if ctx == nil || ctx.Err() != nil {
+		return
+	}
 	scheduleState.Lock()
 	defer scheduleState.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
 	dirty := false
+	defer func() {
+		if dirty {
+			_ = persistSchedules()
+		}
+	}()
 	for i := range scheduleState.Items {
+		if ctx.Err() != nil {
+			break
+		}
 		s := &scheduleState.Items[i]
 		if s.Status != "pending" || now.Before(s.At) {
 			continue
@@ -158,10 +179,33 @@ func RunRelaySchedules(now time.Time) {
 				}
 			}
 		}
-		dirty = true
+		if ctx.Err() != nil {
+			break
+		}
 		relayOperations.Lock()
-		_, err := setRelayEndpoint(context.Background(), s.Endpoint, s.Power)
-		relayOperations.Unlock()
+		if ctx.Err() != nil {
+			relayOperations.Unlock()
+			break
+		}
+		dirty = true
+		_, err := func() (result map[string]interface{}, err error) {
+			defer relayOperations.Unlock()
+			// A provider panic is an uncertain result, not permission to retry ON
+			// after restart. Preserve the existing OFF recovery row. The worker
+			// contains the fault after the retained plan save below has run.
+			defer func() {
+				if fault := recover(); fault != nil {
+					s.Error = "Relay result could not be established"
+					if s.Power {
+						s.Status = "failed"
+					} else {
+						s.At = now.Add(10 * time.Second)
+					}
+					panic(fault)
+				}
+			}()
+			return setRelayEndpoint(context.Background(), s.Endpoint, s.Power)
+		}()
 		if err != nil {
 			s.Error = err.Error()
 			if s.Power {
@@ -173,9 +217,6 @@ func RunRelaySchedules(now time.Time) {
 			s.Status = "completed"
 			s.Error = ""
 		}
-	}
-	if dirty {
-		_ = persistSchedules()
 	}
 }
 

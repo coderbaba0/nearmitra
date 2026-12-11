@@ -14,6 +14,12 @@ func main() {
 	}
 }
 func simulatorDefinition(o adapterhost.Options) (extensions.AdapterDefinition, error) {
+	if o.CompositeProfile != "" {
+		if o.HTTPProfile != "" || o.StatusFile != "" || o.Mode != "online" {
+			return extensions.AdapterDefinition{}, fmt.Errorf("--composite-profile requires online mode and cannot be combined with HTTP or status-file options")
+		}
+		return extensions.NewCachedCompositeAdapterFile(o.CompositeProfile, adapterhost.ReadCachedWorkspaceCapabilities)
+	}
 	if o.StatusFile != "" {
 		return extensions.AdapterDefinition{}, fmt.Errorf("--status-file is only supported by the Lab Job Status adapter")
 	}

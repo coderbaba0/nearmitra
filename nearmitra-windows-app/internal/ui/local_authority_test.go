@@ -8,6 +8,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -202,7 +203,7 @@ func TestLocalAuthorityExpiryRestartAndCapacityPurge(t *testing.T) {
 		if !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", s.Token)) {
 			t.Fatal("unexpired session rejected")
 		}
-		if got := f.a.sessions[sha256.Sum256([]byte(s.Token))]; !got.Equal(s.ExpiresAt) {
+		if got := f.a.sessions[sha256.Sum256([]byte(s.Token))]; !got.expiresAt.Equal(s.ExpiresAt) {
 			t.Fatal("ordinary API read extended the session lifetime")
 		}
 		restarted := newLocalAuthority(ingressTestPort)
@@ -435,5 +436,229 @@ func TestLocalAuthorityLauncherAndEarlyScriptDoNotExposeUnauthenticatedAccess(t 
 	appAt := strings.Index(indexText, "app.js")
 	if sessionAt < 0 || appAt <= sessionAt {
 		t.Fatal("browser authority is not installed before API-using application scripts")
+	}
+}
+
+func (f *localAuthorityFixture) commandSession(t *testing.T) localSession {
+	t.Helper()
+	b := f.a.bootstrap()
+	if !b.Available {
+		t.Fatal("fixture command bootstrap unavailable")
+	}
+	s, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, localCommandSessionPurpose)
+	if err != nil {
+		t.Fatal("fixture command ticket exchange failed", err)
+	}
+	return s
+}
+
+func TestLocalSessionPurposePreservesBrowserV1AndScopesCommandLifetime(t *testing.T) {
+	for _, purpose := range []string{"", `,"purpose":"command"`} {
+		t.Run("purpose="+purpose, func(t *testing.T) {
+			f := newLocalAuthorityFixture()
+			b := f.a.bootstrap()
+			body := `{"ticket":"` + b.Ticket + `"` + purpose + `}`
+			w := httptest.NewRecorder()
+			f.server().localHTTPServer().Handler.ServeHTTP(w, ingressRequest(http.MethodPost, "/api/local/session", strings.NewReader(body)))
+			var session localSession
+			var fields map[string]json.RawMessage
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &session) != nil || json.Unmarshal(w.Body.Bytes(), &fields) != nil {
+				t.Fatal("valid session purpose was rejected", w.Code)
+			}
+			if len(fields) != 3 || fields["version"] == nil || fields["token"] == nil || fields["expires_at"] == nil || session.Version != 1 {
+				t.Fatal("v1 session response fields changed")
+			}
+			lifetime := 8 * time.Hour
+			if purpose != "" {
+				lifetime = 30 * time.Second
+			}
+			if !session.ExpiresAt.Equal(f.at.Add(lifetime)) || session.Token == "" || session.Token == b.Ticket {
+				t.Fatal("session lifetime or credential separation changed")
+			}
+			if len(f.a.tickets) != 0 || len(f.a.sessions) != 1 || strings.Contains(w.Body.String(), b.Ticket) {
+				t.Fatal("session exchange did not consume exactly its ticket")
+			}
+			if purpose == "" && !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", session.Token)) {
+				t.Fatal("default browser session lost existing API access")
+			}
+		})
+	}
+}
+
+func TestLocalSessionRejectsInvalidPurposeBeforeConsumingTicket(t *testing.T) {
+	tests := []struct {
+		name  string
+		field string
+	}{
+		{"null", `"purpose":null`},
+		{"empty", `"purpose":""`},
+		{"browser_alias", `"purpose":"browser"`},
+		{"case_value", `"purpose":"Command"`},
+		{"unknown", `"purpose":"admin"`},
+		{"whitespace", `"purpose":" command"`},
+		{"number", `"purpose":1`},
+		{"boolean", `"purpose":true`},
+		{"array", `"purpose":["command"]`},
+		{"object", `"purpose":{"value":"command"}`},
+		{"malformed", `"purpose":"command`},
+		{"duplicate", `"purpose":"command","purpose":"command"`},
+		{"duplicate_changed", `"purpose":"command","purpose":""`},
+		{"duplicate_escaped", `"purpose":"command","pur\u0070ose":"command"`},
+		{"case_field", `"Purpose":"command"`},
+		{"uppercase_field", `"PURPOSE":"command"`},
+		{"case_duplicate", `"purpose":"command","Purpose":"command"`},
+		{"case_first", `"Purpose":"command","purpose":"command"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newLocalAuthorityFixture()
+			b := f.a.bootstrap()
+			body := `{"ticket":"` + b.Ticket + `",` + tt.field + `}`
+			w := httptest.NewRecorder()
+			f.server().localHTTPServer().Handler.ServeHTTP(w, ingressRequest(http.MethodPost, "/api/local/session", strings.NewReader(body)))
+			if w.Code != http.StatusBadRequest || len(f.a.tickets) != 1 || len(f.a.sessions) != 0 || strings.Contains(w.Body.String(), b.Ticket) {
+				t.Fatal("invalid purpose consumed or disclosed bootstrap authority", w.Code)
+			}
+			if _, err := f.a.exchange(b.Ticket, b.Origin); err != nil {
+				t.Fatal("invalid purpose prevented a later valid browser exchange", err)
+			}
+		})
+	}
+	for _, purpose := range []string{"browser", "Command", "admin"} {
+		f := newLocalAuthorityFixture()
+		b := f.a.bootstrap()
+		if _, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, purpose); err == nil || len(f.a.tickets) != 1 || len(f.a.sessions) != 0 {
+			t.Fatal("internal exchange accepted an unknown purpose or consumed its ticket")
+		}
+	}
+}
+
+func TestLocalCommandSessionOneUseExpiryAndNonrenewal(t *testing.T) {
+	f := newLocalAuthorityFixture()
+	b := f.a.bootstrap()
+	s, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, localCommandSessionPurpose)
+	if err != nil {
+		t.Fatal("command session exchange failed", err)
+	}
+	if _, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, localCommandSessionPurpose); err == nil || len(f.a.sessions) != 1 {
+		t.Fatal("command exchange accepted a consumed ticket")
+	}
+	f.at = s.ExpiresAt.Add(-time.Nanosecond)
+	if !f.a.authorized(authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)) {
+		t.Fatal("unexpired command session rejected")
+	}
+	if got := f.a.sessions[sha256.Sum256([]byte(s.Token))]; !got.expiresAt.Equal(s.ExpiresAt) || got.purpose != localCommandSessionPurpose {
+		t.Fatal("command use renewed the session or lost its purpose")
+	}
+	f.at = s.ExpiresAt
+	r := authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)
+	if f.a.authorized(r) || f.a.detach(r) || len(f.a.sessions) != 0 {
+		t.Fatal("command session survived its exact expiry boundary")
+	}
+}
+
+func TestLocalCommandSessionOnlyAuthorizesCanonicalCommandRoute(t *testing.T) {
+	f := newLocalAuthorityFixture()
+	s := f.commandSession(t)
+	if localRouteMethods(localRuntimeCommandPath) != http.MethodPost || !f.a.authorized(authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)) {
+		t.Fatal("command route is missing its POST-only authority policy")
+	}
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		change func(*http.Request)
+	}{
+		{"state", http.MethodGet, "/api/state", nil},
+		{"mutation", http.MethodPost, "/api/chat/send", nil},
+		{"bootstrap", http.MethodPost, "/api/local/session", nil},
+		{"root", http.MethodGet, "/", nil},
+		{"asset", http.MethodGet, "/app.js", nil},
+		{"get", http.MethodGet, localRuntimeCommandPath, nil},
+		{"head", http.MethodHead, localRuntimeCommandPath, nil},
+		{"delete", http.MethodDelete, localRuntimeCommandPath, nil},
+		{"trailing_slash", http.MethodPost, localRuntimeCommandPath + "/", nil},
+		{"query", http.MethodPost, localRuntimeCommandPath + "?action=detach", nil},
+		{"empty_query", http.MethodPost, localRuntimeCommandPath + "?", nil},
+		{"escaped_path", http.MethodPost, "/api/runtime/v1/%63ommand", nil},
+		{"raw_path", http.MethodPost, localRuntimeCommandPath, func(r *http.Request) { r.URL.RawPath = localRuntimeCommandPath }},
+		{"absolute_target", http.MethodPost, "http://127.0.0.1:43880" + localRuntimeCommandPath, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := authorityRequest(tt.method, tt.path, s.Token)
+			if tt.change != nil {
+				tt.change(r)
+			}
+			if f.a.authorized(r) || f.a.detach(r) || len(f.a.sessions) != 1 {
+				t.Fatal("command authority escaped its canonical route or invalid detach changed state")
+			}
+		})
+	}
+	calls := 0
+	guarded := localIngressWithAuthority(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { calls++; w.WriteHeader(http.StatusNoContent) }), ingressTestPort, f.a.authorized)
+	for _, path := range []string{"/api/state", "/api/chat/send", localRuntimeCommandPath + "?action=detach", localRuntimeCommandPath + "?"} {
+		method := http.MethodPost
+		if path == "/api/state" {
+			method = http.MethodGet
+		}
+		w := httptest.NewRecorder()
+		guarded.ServeHTTP(w, authorityRequest(method, path, s.Token))
+		if w.Code != http.StatusUnauthorized || calls != 0 {
+			t.Fatal("scoped command session reached an unrelated provider", w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	guarded.ServeHTTP(w, authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token))
+	if w.Code != http.StatusNoContent || calls != 1 {
+		t.Fatal("canonical command request failed ingress", w.Code)
+	}
+}
+
+func TestLocalCommandDetachOnlyRemovesAuthenticatedCaller(t *testing.T) {
+	f := newLocalAuthorityFixture()
+	a, b := f.commandSession(t), f.commandSession(t)
+	browser := f.session(t)
+	tests := []struct {
+		name   string
+		token  string
+		change func(*http.Request)
+	}{
+		{"missing", "", nil},
+		{"forged", strings.Repeat("f", 64), nil},
+		{"browser", browser.Token, nil},
+		{"duplicate", a.Token, func(r *http.Request) { r.Header.Add(localSessionHeader, a.Token) }},
+		{"comma_joined", a.Token, func(r *http.Request) { r.Header.Set(localSessionHeader, a.Token+", "+b.Token) }},
+		{"wrong_host", a.Token, func(r *http.Request) { r.Host = "localhost:43880" }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := authorityRequest(http.MethodPost, localRuntimeCommandPath, tt.token)
+			if tt.change != nil {
+				tt.change(r)
+			}
+			if f.a.detach(r) || len(f.a.sessions) != 3 {
+				t.Fatal("unauthenticated or wrong-purpose detach removed a session")
+			}
+		})
+	}
+	r := authorityRequest(http.MethodPost, localRuntimeCommandPath, a.Token)
+	r.Body = io.NopCloser(strings.NewReader(`{"token":"` + b.Token + `"}`))
+	if !f.a.detach(r) || f.a.detach(r) || len(f.a.sessions) != 2 {
+		t.Fatal("authenticated caller was not detached exactly once")
+	}
+	if f.a.authorized(r) || !f.a.authorized(authorityRequest(http.MethodPost, localRuntimeCommandPath, b.Token)) || !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", browser.Token)) {
+		t.Fatal("detach removed another command client or browser session")
+	}
+}
+
+func TestLocalCommandDetachAvoidsSequentialSessionCapacityExhaustion(t *testing.T) {
+	f := newLocalAuthorityFixture()
+	for i := 0; i < 128; i++ {
+		s := f.commandSession(t)
+		r := authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)
+		if len(f.a.sessions) != 1 || !f.a.authorized(r) || !f.a.detach(r) || len(f.a.sessions) != 0 || len(f.a.tickets) != 0 {
+			t.Fatal("sequential command retained bootstrap or session authority", i)
+		}
 	}
 }

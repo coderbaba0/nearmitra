@@ -467,3 +467,224 @@ PASS17newgroups, fullGo25/88.809s and final6affected/33.675s, portableimport/Lin
 Use an explicit installed local factory and immutable per-server catalog; no remote manifest registration. Canonical full-profileSHA256 binds operation/source to fixed endpoint/unit/mapping/provenance. Normal upstreamTLS13, private literalIPv4/no proxy/DNS/redirect, bounded JSON/read, finitefloat64zero, static errors/no oldvalue. Existing grantOperation+retainedworker/revoke epoch remain sole authority; default desktop approval stays temp/Job. Use existing adapter.SPKI namespace to preserve discovery syntax; announcement is still unverified. Explicit --profile prevents implicit default identity reuse, not deliberate operator reuse. Disabled/restart is distinct from durable revoke, and exact original scope may restore still-valid grant.
 
 PASS22automaticfixture groups plus2optinbuilt-host groups, broadGo26 and final8affected/vet/review. Current same-path standalonebuild21CC...B80CA:22.5degC/60percent2GETtotal,0startup/meta/denied/revoked, owned processesclosed; no hardware/desktopcustomprofile claim. Initial namespace mismatch discovered in source review and corrected/rebuilt in samepath; no EXEbackup/newpath.21path rollback/12beforecopies/9new, root build/p5-http-profile-baseline. P5IN_PROGRESS: next trusted local profile client/approval integration and source-presence semantics, then composite/isolation/finalgates. Existing-user durable format/grant changes need concrete compatibility review; no routine approval was required for this isolated provider slice.
+
+
+## DEV-101 - Keep configured-profile approval local to the desktop owner (2026-12-10)
+
+ADR-M20-006/R04/R09/R10: reuse the installed HTTP factory to derive immutable approved metadata from explicit local startup files. No remote manifest/discovery registration, dynamic code or new grant slot. Nil catalog preserves the original two adapters; invalid opaque catalogs fail before storage/owner initialization. Pass the same catalog through protected access validation, pinned TLS attempt binding and exact typed observation checks. Preserve the existing v1 DPAPI fields and single paired instance. Exact operation digest remains required on restart; missing/changed/disabled configuration cannot authorize a request and never rewrites a saved record at startup. Restoring the exact still-valid scope is not revocation.
+
+The existing Extension Center dropdown consumes safe locally approved manifests and retains fingerprint, one-time secret and explicit approval. Shared Workspace/Agent/MCP remain saved-only; fresh Agent approval remains Job-only. Numeric presence applies to all registered numeric operations, configured provenance is exact, and same-key scope changes clear old observations/receipt time. Static errors exclude paths/endpoints; configured reports do not prove measurement time or upstream identity. New default-off startup options reject silent application to an existing desktop. P5 remains IN_PROGRESS pending provider/composite/isolation and final gates; test/build/live evidence belongs to the same phase report and root build/p5-client-profile-baseline.
+
+
+DEV-101 validation closed 11 December: full Go 26 packages/103.860s, JS596/49files,
+resource/extensions vet and independent reviews PASS. Preserve exact old response
+shape through an opt-in catalog GET; the initial unconditional-field regression is
+fixed and its failure evidence retained. Actual current desktop + existing
+simulator/MCP: 22.5 degC/60 percent, two explicit upstream reads, cached
+Workspace/Agent/MCP zero extra, four exact MCP schemas/closed/EOF PASS. Same desktop
+output overwritten only; all owned test processes closed. GUI rendering, graceful
+tray shutdown, hardware/LAN/Direct P2P and P7 native validation remain open. Exact
+30-path rollback and beforecopies are in the same phase evidence root. P5 is not
+complete and new work is not committed/pushed.
+
+
+## DEV-102 - Bound adapter I/O, observation and shutdown outside authority (2026-12-11)
+
+R09/R10/ADR004/006: response composition is the authorization linearization point;
+network writes cannot retain the state mutex or promise retraction after revoke.
+Reserve pairing attempts before off-lock bounded decode, then recheck code/Stop/
+cancellation before starting durable publication; recheck after Save before token acknowledgement.
+A committed in-flight write cannot safely be undone: preserve disk/RAM and consume
+the one-time code, but withhold the positive grant response on known Stop/cancel. Keep exact Counts authoritative; optional
+stats are best-effort, one worker plus one latest pending snapshot, panic/Goexit
+contained. Preserve existing persistence serialization and grant formats.
+
+One runtime stop owner blocks new admission, cancels reads and waits for actual
+cleanup or reports pending. Retire read ownership only after admission release and
+done publication. Host admission64 precedes TLS; all shutdown waits share two
+seconds. Review found synchronous net/http forced close could exceed that budget;
+contain it in one retained worker and prove the blocked-ConnState case. Confirmed
+observer failure is separate from unfinished cleanup. No automatic retry/restart,
+grant revocation or full-sandbox claim. Full Go26, final9affected, JS596, affected
+vet and actual current-host/cached-MCP tests PASS; one existing simulator output
+only. See the same P5 report/evidence root for exact results and isolated rollback.
+
+Composite DAG conformance is test-only. A future installed cache-only processor
+can reuse these contracts without fresh leaf reads; a top-level approval must
+never create independent leaf grants. Production execution remains a P5 gap.
+
+## DEV-103 - Installed cache-only composite and P5 exit (2026-12-11)
+
+R09/R10/R16, ADR004/006: use a pure immutable v1 graph over exactly one existing saved bundled simulated temperature;8nodes/16edges, fixed identity/conversion/mean processors, finite typed values and original source time. Install explicit4KiB local metadata at desktop and host, hash the normalized entire profile into operation/source, and reuse existing TLS approval/single grant slot/worker instead of new transport or registry. Metadata never reads saved state; explicit derived Read uses two bounded same-user IPC snapshots. Bind accepted results to desktop parent revision and original observation time; Disable/retry/change/expiry invalidates pending and saved derived eligibility without enabling, refreshing or revoking the source.
+
+Only same-PC cached composition is supported: loopback restriction is checked before contact at host/client/store/transport, but does not replace key/secret/approval. Age must be >=0 and <60s; cached data cannot become young again on a new receipt. Existing remote source skew semantics remain unchanged. Derived values carry SIMULATED/derived_cached_report in UI, Workspace, Agent and unchanged MCP. No new IPC/MCP fields or fresh-agent privileges. A successful adapter report is not computation attestation; one saved slot is not multiple fresh-leaf delegation. Separate processes do not sandbox arbitrary code.
+
+P5 gate PASS: fullGo26 plus final9affected, JS601, affectedvet/reviews, actual current-build composite and two HTTP profiles, four MCP schema goldens/closed/EOF, owned-process cleanup. Detailed commands/hashes/rollback in P5 report and root build/p5-composite-baseline. Final root review covers strict future-time guards after independent reviews. Preserve P7 native/race/minimum-toolchain/hardware/deployment gates and held P2 Android; start P6 root lifecycle next, not new UI/SDK.
+
+## DEV-104 - Cancellable local HTTP/IPC owner before headless mode (2026-12-11)
+
+R08/R10/R11, ADR001/004/007: retain the existing HTTP handlers and same-user pipes, and make their lifecycle injectable from root context before adding headless commands. `main -> runApplication -> RunContext -> startLocalServiceHost` owns the five compiled listeners; required bootstrap failure rolls back, optional snapshot failures stay optional. HTTP Start remains compatible, while StartContext/Shutdown retain a unique run through bind, Serve, request cancellation and actual drain. Duplicate/failed attempts receive no old owner handle. One background drain survives caller timeout; timeout never establishes native stop. Return through the root frame so defers run on startup failure/interrupt; no log.Fatalf bypass on this path.
+
+Review findings reproduced RED then fixed: a cancelled stage's error must retain root cancellation rather than become generic startup failure; stopping ingress must reuse rejectLocalIngress's read deadline/Connection-close protection so net/http cannot wait forever on a withheld body.18new focused groups/final6affected/fullGo26/JS601/current desktop+P5+fourMCP PASS. Same2fixedoutputs only, unchanged simulator and no new dependency. Existing fullvet6warnings/race/platform/hardware gates remain. First source slice is complete, P6 is not: tray os.Exit, accepted snapshot callback drain and full provider composition still need ownership work before independent headless CLI/measurements. Exact tests/rollback and next tray-thread design are in MILESTONE_26_P6_HEADLESS.md/status/evidence; preserve all P5 changes.
+
+## DEV-105 - Tray requests root stop; native thread retains cleanup (2026-12-11)
+
+R08/R14/ADR007: root supplies a one-time shutdown request; actual menu never waits for providers or directly exits the process. Keep old standalone fallback compatible. Context cancellation starts one retained off-lock PostMessage worker, remembers cancellation before HWND publication and uses an internal generation cookie only for stale-window fencing (not authentication). Native thread owns timer/window/class/icon teardown; joining has the same2s deadline as local host. Caller timeout or post failure retains real ownership and cannot certify native stop. Lock publication/notification state, terminally fence Shell/menus, keep popup/callback calls unlocked. Native Shell deletion is an attempt; owned HWND/class/HICON cleanup is separately checked. Borrowed LoadIcon handles must not be destroyed.
+
+12new deterministic groups plus actual opt-in native test/two cleanup+class reuse cycles PASS, fullGo26/JS601/currentdesktop/P5/fourMCP PASS. Exact evidence/reviews/rollback root build/p6-tray-baseline. Whole-app packaged menu click is NOT RUN, and syscall.NewCallback's per-process thunk retention limits any UI restart/scale claim. P6 remains open for accepted IPC callback drain, full root/provider composition and independent headless CLI/measurements. No protocol/permission/storage changes or second authority.
+
+## DEV-106 - Join real snapshot work; isolate the next headless composition (2026-12-11)
+
+R08/R11/R14/ADR007: existing v1 pipe producers use one retained listener owner,4slots/active connections and acceptDone-before-Wait. Close requests stop and joins true callback/Marshal/write/connection-close completion; Shutdown(ctx) only bounds a caller. Parent context stops all ingress independently before host reverse Close. No lock spans callback/I/O/wait. Static aggregate distinguishes completed close faults from successful drain; deadlines retain uncertainty. Reuse exact SID ACL/remote rejection/read owner checks, pipe names, schemas and2sI/O. No source read occurs on shutdown.13new groups/currentGo26/JS601/realUI/P5/fourMCP and targetedvet PASS. Evidence root build/p6-ipc-drain-baseline.
+
+Next scoped architecture within ADR007: a resource-only per-user mode must branch before full desktop initialization, reuse one Manager/Workspace/local authority, and publish only safe supported compatibility/command routes. Default desktop stays intact. Existing root services have unjoined workers and executable saved relay schedules; minimized or nil-backed full routes are not a safe independent core. HTTP can reuse SID bootstrap/one-use ticket/session for a separate bounded versioned command contract; it need not invent crypto or repurpose snapshot bytes. CLI fresh/revoke need owner-atomic expected identity/scope/runtime/pairing-generation binding; old epoch protects late results only. Detach/short client sessions must prevent normal CLI calls exhausting64eight-hour sessions. No arbitrary dispatch or automatic fresh reads; read-only MCP stays unchanged. This is the next implementation plan, not shipped headless/CLI behavior or a waiver of broader provider/P7 gates.
+
+
+## DEV-107 - Resource-only execution and selected local commands (2026-12-11)
+
+ADR-M20-000/002/007; R05/R08/R10/R11/R12/R14. Start an opt-in per-user resource composition before legacy settings/providers instead of treating minimized desktop or a full nil-backed route table as headless. Reuse the existing sole Manager/Workspace, immutable catalog, protected stores and retained HTTP/IPC owners; no competing registry. Phone/scale/model/media services remain explicitly unavailable/unknown here. Composition still lives in internal/ui to preserve current authority and wire facades; package extraction/service-mode promises remain open.
+
+Reuse SID-verified bootstrap/ticket with strict command-purpose30s session and caller-only detach. Keep browser v1/8h behavior. The new internal v1 command envelope has an exact allowlist,4KiB request/32KiB response and bounded64-entry/one-minute mutation fence; no generic target URL/path/action, activation by saved reads, automatic resource retry or changed MCP tools. A mutation must compare complete OperationRef + ephemeral owner incarnation + pairing generation atomically with existing admission/removal. Metadata is correlation, not permission. Existing pinned TLS/grant still verifies the connection. Lab Job fresh read is approval_required without a UI; headless excludes unbound legacy external read/test/remove. Root shutdown acknowledges cancellation only, while actual retained cleanup determines process exit.
+
+PASS40focused groups, Go27/final4affected, JS601, current source same-PC headless read/two clients/revoke/shutdown exit0 and desktop/P5/MCP compatibility.30s idle sampling is not a soak/capacity proof. No new dependencies, SDK/UI, durable schema/grant migration or real settings. Full nativevet6/race/minimum-toolchain/physical/deployed gates and complete legacy provider joins remain open. Rollback only the26 verified paths in build/p6-resource-mode-baseline/ownership.json (12beforecopies/14new); preserve all prior P5/P6 and maintainer edits. Phase remains IN_PROGRESS; details and exact commands in MILESTONE_26_P6_HEADLESS.md.
+
+
+## DEV-108 - Retained discovery generations and cancellation-aware scans (2026-12-11)
+
+ADR-M20-000/004/007; R06/R08/R11/R12/R14. Reuse DiscoveryService as the sole peer/cache owner, with one immutable per-run context and joined workers/operations/sockets/cancellation hooks. Gate admission/publication under existing state mutex, close outside it, retain pending cleanup and reject successor runs until real completion. A completed Close fault also blocks restart because release is uncertain. Start/Stop compatibility facades remain; root uses StartContext and bounded Shutdown. Normal startup is lifecycle admission, not proof of UDP bind/reachability. Stop invalidates current presence; a new observation advances existing DiscoverySession, never trust or durable grants.
+
+One coalesced scan retains64workers; presence retains8; dynamic operations capped64. ARP/dial/hello/UDP writes inherit cancellation, and late bind/dial/probe/callback work remains owned through actual return. Run-bound helpers preserve the existing model-only unstarted facades; managed stopped owners reject public metadata writes. TCP ingress first arriving after a later restart still needs a captured observer at transfer admission. Clone OpenPorts so snapshots cannot mutate saved ownership.
+
+UI rescan requests current work rather than starting Background discovery. Captured profile callbacks cannot adopt a new run; nil optional discovery is safe before persistence failure reporting. Normal HTTP success shapes preserved, stopped503/cancelled-no-action explicit. No beacon/hello/Android/MCP/adapter/grant/store/10GB quota changes or new dependency.25focused groups and five repeats PASS, fullWindowsGo27/JS601 PASS after fixing a real nil-discovery persistence regression; failing evidence retained. Existing nativevet6/race/minimumGo/physical/deployed gates remain open. Actual current headless/CLI/MCP/restart/revoke/shutdown plus a nominal5minute idle window PASS; exact measurements/scope in P6 report, no discovery/LAN/long-term inference. Rollback only8beforecopies/6newfiles in build/p6-discovery-baseline, preserving993unrelated starting files and prior P5/P6. Next: retained incoming transfer/AI helper drain and captured discovery observer, then remaining provider/telemetry lifetimes. Public SDK/UI gates remain unchanged.
+
+
+## DEV-109 - Exact incoming transport owner and terminal Close faults (2026-12-11)
+
+R06/R08/R11/R14; ADR-M20-000/004/007. Retain a reserved context-bound inbound transfer run through actual partial-bind/Accept/handler/socket/cancellation-hook drain. Root receives exact Runtime handle, never adopts a failed/busy start or closes a later run. Keep legacy facades/dynamic callbacks and wire/storage/quota semantics. One native Close per wrapper, all closes initiated before joins; pending/fault retains owner. Unknown native Close is terminal admission failure, including the analogous discovery case captured before edits. Scope extension recorded in baseline10beforecopies, not an unattributed modification to prior P6.
+
+AI handler joins loading/read-monitor children after cancellation/connection close; uncooperative provider stays pending. Cancellation suppresses later callback phases/successACK, while terminal failed file progress and committed data remain honest. Captured basic incoming discovery observer cannot attach to a later generation and grants no trust.15newgroups/fullGo27(defaultOS-temp)/JS601/vet affected/currentfixedheadless+MCP PASS; nativevet6/race/minimumGo/physical/deployed remain open. Workspace-temp native folder Rename failed in unchanged storage, reproduced under H: and not in100 C: runs; preserve both evidence/environment and R07/R15 concern, no production retry or guessed cause. Roll back only16verified paths (10before/6new) in build/p6-transfer-baseline. Other provider/timer/outgoing lifetimes remain open; next diagnostics owners. No deps, SDK/UI, grant/store/Android/MCP changes, commit or push.
+
+
+## DEV-110 - Retained lazy diagnostics, shared by two actual consumers (2026-12-11)
+
+Reuse internal/pollcache for router20s/hardware30s rather than another registry or
+unowned timer. Root binds exact owners before getters; no eager probe/headless
+activation. Preserve first-read blocking and cached shapes/Manager snapshot while
+cancelled getters return saved state. Native work/ticker cleanup stays retained,
+busy/old owners cannot replace each other, late results fail captured-run/cancel
+checks and managed getters cannot restart after stop. Off-lock serial probes,
+bounded single request/ticker; static panic fault. Independent nil-context and
+final-starter cancellation findings fixed. PASS17groups/3repeats/1000cycles,
+fullGo28/JS601/affectedvet/currentfixedbinary headless compatibility. Default
+native diagnostic data/R13, H: filesystem concern and P7/race/fullvet remain open.
+Evidence/rollback: root build/p6-diagnostics-baseline, single P6 phase report.
+
+
+## DEV-111 - Shared generation retains caller context and one config snapshot (2026-12-11)
+
+Thread the existing request lifetime through all provider HTTP/fallback paths;
+never fake cancellation with a detached goroutine. Context APIs sit behind legacy
+Background facades; shared stream consumes its already validated configuration.
+Caller ctx.Err precedes protected-error redaction/success publication. Preserve
+non-caller client-timeout and legacy provider semantics/SharedAccess. Native/body
+cleanup stays pending, Ollama success follows cleanup, cancellation does not count.
+Root independently reviewed the authored diff;11newgroups/3repeats,7affectedGo,
+affectedvet/current fixed-binary headless/fourMCP compatibility PASS. Failure-path
+fixture cleanup corrected before final tests. Real model/cloud NOT RUN. Do not
+confuse this with owning all manual UI requests, body quotas or remote compute
+attestation. Evidence/isolated rollback in p6-ai-context-baseline/single P6 report.
+
+
+## DEV-112 - Retain IoT workers without cleanup hardware commands (2026-12-11)
+
+Root owns manager1s/automation5s workers, ticker/native action/callback cleanup and
+partial init handles; bounded caller join is not forced native stop. Per-row and
+post-lock context checks prevent new scheduled commands after stop. Admitted relay
+keeps existing Background5s semantics and persists its real result; pending OFF
+plans/retry remain. A provider panic releases relay lock and conservatively marks
+uncertain ON failed before existing save, no exactly-once claim. Stop never invents
+OFF/delete/retryON. Preserve callback-under-lock/explicit API ownership separately.
+PASS16groups/3repeats/1000cycles, fullGo28/118.215s/affectedvet/review/currentfixed
+headless/fourMCP; previous JS601 unchanged. Source/fixture review fixes retained,
+including restoration of real HTTP only after actual fixture drain. No deps or
+newbinarypaths/realhardware/Flutter. Evidence/rollback: p6-iot-workers-baseline and
+single P6 report; remaining WAN/call/outgoing owners and P7 gates are still open.
+
+
+## DEV-113 - WAN run ownership and staged trust conflict fence (2026-12-11)
+
+Managed root lifetime remains bound while savedOFF; captured enable-run owns4
+workers/coalesced mode refresh/startup/native completion/offline cleanup. Distinct
+lifecycle admission avoids cancellation behind HTTP/store state locks. Preserve
+explicitOFF vs runtime shutdown, payloads/leases/URL policy and unmanaged fixtures.
+Stage fallback HTTP off-lock, fence exactrun/cancellation before cache/save. Moving
+that I/O exposed an older-poll/local-removal race; both RED cases justified a
+process-local Add/Remove revision fence beforeGET/localcopy/commit. It does not
+change persisted grants/authentication or later backend re-import policy.
+PASS17groups/3repeats/fullGo28/JS601/affectedvet/currentfixed headless/MCP/review;
+original failures retained. Explicit pairing/signaling and manual storage callers
+still need separate captured-context ownership, including savedOFF compatibility.
+No P6/P7 completion or remote/native-stop guarantee. Evidence/isolated rollback:
+p6-wan-workers-baseline/single phase report. No dependencies/Flutter/commit/push.
+
+
+## DEV-114 - Contextual WAN calls preserve OFF-safe operations (2026-12-11)
+
+Bound16 synchronous explicit calls to root/caller/optional enable-run, capturing
+client/identity/revision and joining cancellation bridges/native completion.
+OFF-safe calls never implyStart; only three existing pairing entry points may
+publishON. Fence startup against caller cancellation without attaching a durable
+child to a short HTTP lifetime. Preserve phase/poll/error/payload/health contracts,
+conditional oneRAM-first trust save and public manualAddTrusted policy. Global
+revision is conservative: parallel localtrust edits can require an explicit retry,
+not a claimed remote rollback. UI has one typed sole-service port, no new route or
+registry. Preserve ordinary phase timeouts vsactual cancellation, no late JSON.
+PASS18groups/3repeats/fullGo28/JS601/review/currentfixedheadless/MCP; originalfailed
+implicitStart gate/fixes retained. Evidence/isolatedrollback p6-wan-operations-
+baseline/singleP6report. Calls/outgoing/manualnative disposition and P7 remainopen.
+
+
+## DEV-115 - Retain call signaling without inventing media teardown (2026-12-11)
+
+R08/R11/R14; ADR-M20-000/004/007. Bind the existing CallState before TCP dispatch,
+keep the same browser/native facades and capture a process-local session epoch
+instead of relying on IP/time alone. Epoch is stable across acceptance and is not
+remote authentication or a wire ID. Retain timers, callbacks, context bridges and
+actual transport cleanup outside locks, with64ordinary admissions and one bounded
+parent-to-timer overlap. Native timeout is pending; cleanup fault blocks restart.
+Preserve ACK ambiguity and ordinary payloads, but never report cancellation as
+unconfirmed success. Reentrant same-address completion cannot send into a later
+session; captured different-peer routes remain compatible with P4. Root Stop only
+cancels/joins; no EndCall/reset/cleanup media packet is invented. Current UI/TCP
+pass caller contexts; legacy wrappers remain managed by the same owner.
+
+25newgroups/three repeats, fullGo28/JS601, affectedvet and currentfixed-build
+headless/CLI/four-MCP checks PASS. A cancelled journal-dispatch response regression
+was reproduced/fixed without weakening existing tests; independent review covers
+native Close, deadline, constructor panic, capacity and callback join. Physical
+calls, remote authentication and hardware completion remain unverified. Evidence
+and isolated rollback: build/p6-calling-baseline and the single P6 phase report.
+
+
+## DEV-116 - Existing transfer owner retains outgoing controls (2026-12-11)
+
+R06/R08/R11; ADR-M20-000/004/007. Reuse transferRun's cancellation and WaitGroup
+for WebRTC/CCTV, reaction and typing; add no parallel root owner or listener.
+Reserve 64 independent outgoing slots before native work or async launch. Keep
+caller/root cancellation, actual cancellation-Close join and partial dial cleanup
+outside locks. A cleanup timeout is pending; an unknown Close failure blocks
+restart. Preserve the 4s WebRTC/3s control-dial budgets and use the existing 15s
+transfer write bound where controls previously had no write deadline.
+
+Async typing is an explicit fire-and-forget handoff: reject an already cancelled
+request, reserve before spawning, then use root lifetime after the immediate HTTP
+acknowledgment so normal request completion does not discard accepted typing.
+No queue or retry; no authenticated-identity or remote-stop claim. Chat/files/ZIP
+and ACK/history remain unchanged until their cancellation/delivery uncertainty
+boundary can be implemented together. This prevents a partial change from
+turning cancellation into Queued/502 and automatic WAN duplication.
+
+13 new groups/full Go28/JS601/affected vet and current fixed headless/four-MCP
+compatibility PASS. Full vet retains six unchanged native warnings; race and
+hardware gates remain open. Root review and exact evidence/rollback are in
+build/p6-outgoing-controls-baseline and the single P6 phase report.

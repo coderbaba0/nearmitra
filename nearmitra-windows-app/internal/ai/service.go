@@ -3,7 +3,9 @@ package ai
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -103,16 +105,46 @@ func (s *AIService) GetLastState() (string, string, bool) {
 }
 
 // GenerateResponse generates AI completion according to configured provider.
-func (s *AIService) GenerateResponse(prompt string) (string, error) { return s.generate(prompt, true) }
+func (s *AIService) GenerateResponse(prompt string) (string, error) {
+	return s.GenerateResponseContext(context.Background(), prompt)
+}
+
+func (s *AIService) GenerateResponseContext(ctx context.Context, prompt string) (string, error) {
+	return s.generateContext(ctx, prompt, true)
+}
 
 // GenerateSharedResponse uses this desktop's engine without replacing its owner's My AI state.
 func (s *AIService) GenerateSharedResponse(prompt string) (string, error) {
-	return s.generate(prompt, false)
+	return s.GenerateSharedResponseContext(context.Background(), prompt)
+}
+
+func (s *AIService) GenerateSharedResponseContext(ctx context.Context, prompt string) (string, error) {
+	return s.generateContext(ctx, prompt, false)
 }
 
 func (s *AIService) generate(prompt string, local bool) (string, error) {
+	return s.generateContext(context.Background(), prompt, local)
+}
+
+var errGenerationContext = errors.New("AI request context is required")
+
+func generationContextError(ctx context.Context) error {
+	if ctx == nil {
+		return errGenerationContext
+	}
+	return ctx.Err()
+}
+
+func (s *AIService) generateContext(ctx context.Context, prompt string, local bool) (string, error) {
+	if err := generationContextError(ctx); err != nil {
+		return "", err
+	}
 	if local {
 		s.mu.Lock()
+		if err := ctx.Err(); err != nil {
+			s.mu.Unlock()
+			return "", err
+		}
 		s.isBusy = true
 		s.lastQuery = prompt
 		s.mu.Unlock()
@@ -127,21 +159,37 @@ func (s *AIService) generate(prompt string, local bool) (string, error) {
 	}()
 
 	cfg := config.Get().GetConfig().AIConfig
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	if !cfg.Enabled {
 		res := "Nearby AI is currently disabled in Settings."
 		if local {
-			s.setResponse(res)
+			s.mu.Lock()
+			if err := ctx.Err(); err != nil {
+				s.mu.Unlock()
+				return "", err
+			}
+			s.lastResponse = res
+			s.mu.Unlock()
 		}
 		return res, nil
 	}
 
-	res, err := s.generateConfigured(prompt, cfg)
+	res, err := s.generateConfiguredContext(ctx, prompt, cfg)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 
 	if err == nil {
-		if local {
-			s.setResponse(res)
-		}
 		s.mu.Lock()
+		if err := ctx.Err(); err != nil {
+			s.mu.Unlock()
+			return "", err
+		}
+		if local {
+			s.lastResponse = res
+		}
 		s.promptsServed++
 		s.mu.Unlock()
 	}
@@ -151,20 +199,35 @@ func (s *AIService) generate(prompt string, local bool) (string, error) {
 // A missing authoritative record is different from a legacy absent key. Check
 // before the legacy Gemini demo path, including its default-provider branch.
 func (s *AIService) generateConfigured(prompt string, cfg models.AIConfig) (res string, err error) {
+	return s.generateConfiguredContext(context.Background(), prompt, cfg)
+}
+
+func (s *AIService) generateConfiguredContext(ctx context.Context, prompt string, cfg models.AIConfig) (res string, err error) {
+	if err := generationContextError(ctx); err != nil {
+		return "", err
+	}
+	defer func() {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			res, err = "", ctxErr
+		}
+	}()
 	if cfg.CredentialUnavailable {
 		return "", credentials.ErrUnavailable
 	}
 	switch cfg.Provider {
 	case "gemini":
-		res, err = s.queryGemini(prompt, cfg.GeminiModel, cfg.GeminiAPIKey, cfg.SystemPrompt, cfg.Temperature)
+		res, err = s.queryGeminiContext(ctx, prompt, cfg.GeminiModel, cfg.GeminiAPIKey, cfg.SystemPrompt, cfg.Temperature)
 	case "openai":
-		res, err = s.queryOpenAI(prompt, cfg.OpenAIModel, cfg.OpenAIAPIKey, cfg.SystemPrompt, cfg.Temperature)
+		res, err = s.queryOpenAIContext(ctx, prompt, cfg.OpenAIModel, cfg.OpenAIAPIKey, cfg.SystemPrompt, cfg.Temperature)
 	case "groq":
-		res, err = s.queryGroq(prompt, cfg.GroqModel, cfg.GroqAPIKey, cfg.SystemPrompt, cfg.Temperature)
+		res, err = s.queryGroqContext(ctx, prompt, cfg.GroqModel, cfg.GroqAPIKey, cfg.SystemPrompt, cfg.Temperature)
 	case "ollama":
-		res, err = s.queryOllama(prompt, cfg.OllamaURL, cfg.OllamaModel, cfg.SystemPrompt)
+		res, err = s.queryOllamaContext(ctx, prompt, cfg.OllamaURL, cfg.OllamaModel, cfg.SystemPrompt)
 	default:
-		res, err = s.queryGemini(prompt, cfg.GeminiModel, cfg.GeminiAPIKey, cfg.SystemPrompt, cfg.Temperature)
+		res, err = s.queryGeminiContext(ctx, prompt, cfg.GeminiModel, cfg.GeminiAPIKey, cfg.SystemPrompt, cfg.Temperature)
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
 	}
 	if err != nil && cfg.CredentialRevision != "" {
 		// Legacy provider errors can contain request URLs/body text. Protected
@@ -184,6 +247,18 @@ func (s *AIService) setResponse(res string) {
 }
 
 func (s *AIService) queryGemini(prompt, model, key, systemPrompt string, temp float64) (string, error) {
+	return s.queryGeminiContext(context.Background(), prompt, model, key, systemPrompt, temp)
+}
+
+func (s *AIService) queryGeminiContext(ctx context.Context, prompt, model, key, systemPrompt string, temp float64) (answer string, err error) {
+	if err := generationContextError(ctx); err != nil {
+		return "", err
+	}
+	defer func() {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			answer, err = "", ctxErr
+		}
+	}()
 	if strings.TrimSpace(key) == "" {
 		// Provide intelligent simulated agricultural response if API key is not yet set
 		return "🌾 NearMitra AI Diagnostic:\n\n1. Soil & Crop Status: Soil moisture is at optimal threshold (34.8%).\n2. Recommendation: Run irrigation motor for 15 minutes before 10:00 AM.\n3. Pest Warning: Zero leaf blight detected in Sector-A.\n\n(To connect live Gemini 3.5 API, paste your API key in Settings).", nil
@@ -209,13 +284,25 @@ func (s *AIService) queryGemini(prompt, model, key, systemPrompt string, temp fl
 	}
 
 	data, _ := json.Marshal(reqBody)
-	resp, err := s.client.Post(url, "application/json", bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(data))
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.client.Do(req)
+	if resp != nil && resp.Body != nil {
+		defer resp.Body.Close()
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
+	if err != nil {
+		return "", err
+	}
 	bodyBytes, _ := io.ReadAll(resp.Body)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 
 	if resp.StatusCode == 200 {
 		var res map[string]interface{}
@@ -243,13 +330,28 @@ func (s *AIService) queryGemini(prompt, model, key, systemPrompt string, temp fl
 		if model == "gemini-2.5-flash" {
 			fallback = "gemini-2.0-flash"
 		}
-		return s.queryGemini(prompt, fallback, key, systemPrompt, temp)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return "", ctxErr
+		}
+		return s.queryGeminiContext(ctx, prompt, fallback, key, systemPrompt, temp)
 	}
 
 	return fmt.Sprintf("Gemini Error (%d): %s", resp.StatusCode, string(bodyBytes)), nil
 }
 
 func (s *AIService) queryOpenAI(prompt, model, key, systemPrompt string, temp float64) (string, error) {
+	return s.queryOpenAIContext(context.Background(), prompt, model, key, systemPrompt, temp)
+}
+
+func (s *AIService) queryOpenAIContext(ctx context.Context, prompt, model, key, systemPrompt string, temp float64) (answer string, err error) {
+	if err := generationContextError(ctx); err != nil {
+		return "", err
+	}
+	defer func() {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			answer, err = "", ctxErr
+		}
+	}()
 	if strings.TrimSpace(key) == "" {
 		return "Please configure your OpenAI API Key in AI Settings for ChatGPT-4o.", nil
 	}
@@ -268,17 +370,27 @@ func (s *AIService) queryOpenAI(prompt, model, key, systemPrompt string, temp fl
 	}
 
 	data, _ := json.Marshal(reqBody)
-	req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(data))
+	if err != nil {
+		return "", err
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+key)
 
 	resp, err := s.client.Do(req)
+	if resp != nil && resp.Body != nil {
+		defer resp.Body.Close()
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-
 	bodyBytes, _ := io.ReadAll(resp.Body)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 	if resp.StatusCode == 200 {
 		var res map[string]interface{}
 		if err := json.Unmarshal(bodyBytes, &res); err == nil {
@@ -299,6 +411,18 @@ func (s *AIService) queryOpenAI(prompt, model, key, systemPrompt string, temp fl
 
 // queryGroq uses Groq's OpenAI-compatible API (fast LLaMA/Mixtral inference).
 func (s *AIService) queryGroq(prompt, model, key, systemPrompt string, temp float64) (string, error) {
+	return s.queryGroqContext(context.Background(), prompt, model, key, systemPrompt, temp)
+}
+
+func (s *AIService) queryGroqContext(ctx context.Context, prompt, model, key, systemPrompt string, temp float64) (answer string, err error) {
+	if err := generationContextError(ctx); err != nil {
+		return "", err
+	}
+	defer func() {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			answer, err = "", ctxErr
+		}
+	}()
 	if strings.TrimSpace(key) == "" {
 		return "Groq API key is not configured. Go to AI Hub → Settings to add your key from console.groq.com.", nil
 	}
@@ -323,7 +447,7 @@ func (s *AIService) queryGroq(prompt, model, key, systemPrompt string, temp floa
 	}
 	bodyBytes, _ := json.Marshal(reqBody)
 
-	req, err := http.NewRequest("POST", "https://api.groq.com/openai/v1/chat/completions", bytes.NewReader(bodyBytes))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.groq.com/openai/v1/chat/completions", bytes.NewReader(bodyBytes))
 	if err != nil {
 		return "", err
 	}
@@ -331,11 +455,19 @@ func (s *AIService) queryGroq(prompt, model, key, systemPrompt string, temp floa
 	req.Header.Set("Authorization", "Bearer "+key)
 
 	resp, err := s.client.Do(req)
+	if resp != nil && resp.Body != nil {
+		defer resp.Body.Close()
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
 	respBytes, _ := io.ReadAll(resp.Body)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 
 	if resp.StatusCode == http.StatusOK {
 		var result map[string]interface{}
@@ -356,6 +488,18 @@ func (s *AIService) queryGroq(prompt, model, key, systemPrompt string, temp floa
 }
 
 func (s *AIService) queryOllama(prompt, url, model, systemPrompt string) (string, error) {
+	return s.queryOllamaContext(context.Background(), prompt, url, model, systemPrompt)
+}
+
+func (s *AIService) queryOllamaContext(ctx context.Context, prompt, url, model, systemPrompt string) (answer string, err error) {
+	if err := generationContextError(ctx); err != nil {
+		return "", err
+	}
+	defer func() {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			answer, err = "", ctxErr
+		}
+	}()
 	if url == "" {
 		url = "http://127.0.0.1:11434"
 	}
@@ -371,13 +515,25 @@ func (s *AIService) queryOllama(prompt, url, model, systemPrompt string) (string
 	}
 
 	data, _ := json.Marshal(reqBody)
-	resp, err := s.client.Post(endpoint, "application/json", bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(data))
 	if err != nil {
 		return fmt.Sprintf("Ollama Offline: %v (Start Ollama locally or switch to Gemini Cloud).", err), nil
 	}
-	defer resp.Body.Close()
-
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.client.Do(req)
+	if resp != nil && resp.Body != nil {
+		defer resp.Body.Close()
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
+	if err != nil {
+		return fmt.Sprintf("Ollama Offline: %v (Start Ollama locally or switch to Gemini Cloud).", err), nil
+	}
 	bodyBytes, _ := io.ReadAll(resp.Body)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return "", ctxErr
+	}
 	if resp.StatusCode == 200 {
 		var res map[string]interface{}
 		if err := json.Unmarshal(bodyBytes, &res); err == nil {

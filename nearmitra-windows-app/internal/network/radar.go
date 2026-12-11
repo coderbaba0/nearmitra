@@ -2,42 +2,30 @@
 package network
 
 import (
+	"context"
 	"net"
 	"strings"
-	"sync"
 	"time"
 
 	"nearmitra-windows-app/internal/models"
+	"nearmitra-windows-app/internal/pollcache"
 )
 
-var (
-	routerCache models.RouterInfo
-	routerMu    sync.RWMutex
-	routerOnce  sync.Once
-)
+var routerDiagnostics = pollcache.New(20*time.Second, func(context.Context) models.RouterInfo {
+	return observeRouterDiagnostics()
+})
 
-// GetRouterDiagnostics returns cached network adapter diagnostics instantly with zero subprocess lag.
-func GetRouterDiagnostics() models.RouterInfo {
-	routerOnce.Do(func() {
-		refreshRouterCache()
-		go startRouterTelemetryWorker()
-	})
-
-	routerMu.RLock()
-	defer routerMu.RUnlock()
-	return routerCache
+// StartRouterDiagnostics binds lazy diagnostic refresh to the desktop root. It starts no
+// hardware query; the returned handle owns exactly this run through cleanup.
+func StartRouterDiagnostics(ctx context.Context) (*pollcache.Runtime, error) {
+	return routerDiagnostics.Start(ctx)
 }
 
-func startRouterTelemetryWorker() {
-	ticker := time.NewTicker(20 * time.Second)
-	defer ticker.Stop()
+// GetRouterDiagnostics waits for the first observation, then returns the cache.
+// A managed stopped owner returns its last observation without starting work.
+func GetRouterDiagnostics() models.RouterInfo { return routerDiagnostics.Get() }
 
-	for range ticker.C {
-		refreshRouterCache()
-	}
-}
-
-func refreshRouterCache() {
+func observeRouterDiagnostics() models.RouterInfo {
 	info := models.RouterInfo{
 		Interface:       "Wi-Fi",
 		Description:     "Local Area Network Adapter",
@@ -81,7 +69,5 @@ func refreshRouterCache() {
 		}
 	}
 
-	routerMu.Lock()
-	routerCache = info
-	routerMu.Unlock()
+	return info
 }

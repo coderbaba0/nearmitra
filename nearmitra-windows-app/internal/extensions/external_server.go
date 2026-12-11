@@ -44,7 +44,8 @@ type AdapterServer struct {
 	pin                    string
 	definition             AdapterDefinition
 	counts                 SimulatorCounts
-	onCount                func(SimulatorCounts)
+	countObserver          *adapterCountObserver
+	runtime                *adapterRuntime
 	identityStore          adapterIdentityRepository
 	identityStorageWarning string
 	readAdmission          *resource.ExclusiveAdmission
@@ -85,7 +86,7 @@ func newAdapterServerWithIdentityRepository(path string, definition AdapterDefin
 		return nil, errors.New("Unsupported read-only adapter definition")
 	}
 	definition.Manifest = resource.CloneExtensionManifest(definition.Manifest)
-	s := &AdapterServer{registeredCatalog: catalog, path: path, definition: definition, code: randomSecret(), onCount: onCount, identityStore: repository, readAdmission: resource.NewExclusiveAdmission(), grantEpoch: &adapterGrantEpoch{1}}
+	s := &AdapterServer{registeredCatalog: catalog, path: path, definition: definition, code: randomSecret(), countObserver: newAdapterCountObserver(onCount), runtime: newAdapterRuntime(), identityStore: repository, readAdmission: resource.NewExclusiveAdmission(), grantEpoch: &adapterGrantEpoch{1}}
 	loaded, err := s.identityRepository().Load()
 	s.identity = cloneRepositoryIdentity(loaded)
 	if errors.Is(err, os.ErrNotExist) {
@@ -167,9 +168,7 @@ func (s *AdapterServer) ConnectionObserved() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.counts.Connections++
-	if s.onCount != nil {
-		s.onCount(s.counts)
-	}
+	s.notifyCountsLocked()
 }
 func (s *AdapterServer) ResetAccess() error {
 	s.mu.Lock()
@@ -183,32 +182,68 @@ func (s *AdapterServer) ResetAccess() error {
 	return nil
 }
 func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.counts.Requests++
-	defer func() {
-		if s.onCount != nil {
-			s.onCount(s.counts)
-		}
-	}()
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	reply := externalReply{Version: 1, InstanceID: s.Identity()}
-	respond := func(code int) { w.WriteHeader(code); json.NewEncoder(w).Encode(reply) }
+	status, reply := s.prepareHTTPReply(r)
+	// Response composition is the authorization linearization point. A later
+	// revoke cannot retract already composed/delivered bytes; the desktop's
+	// existing cancellation/epoch owner rejects its own late completions.
+	// Network backpressure must never retain the authoritative state mutex.
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(reply)
+}
+
+func (s *AdapterServer) prepareHTTPReply(r *http.Request) (status int, reply externalReply) {
+	reply = externalReply{Version: 1, InstanceID: s.Identity()}
+	if s.isStopping() {
+		reply.Error = "provider_read_error"
+		return http.StatusServiceUnavailable, reply
+	}
+	s.mu.Lock()
+	locked := true
+	defer func() {
+		// A panicking request body must not leave the state locked or cause
+		// an unlock of an already-unlocked mutex during HTTP panic recovery.
+		if !locked {
+			s.mu.Lock()
+		}
+		if reply.Manifest != nil {
+			manifest := resource.CloneExtensionManifest(*reply.Manifest)
+			reply.Manifest = &manifest
+		}
+		reply.Observation = resource.CloneObservation(reply.Observation)
+		s.notifyCountsLocked()
+		s.mu.Unlock()
+	}()
+	s.counts.Requests++
+	if s.isStopping() {
+		reply.Error = "provider_read_error"
+		return http.StatusServiceUnavailable, reply
+	}
 	if r.URL.RawQuery != "" || (r.Method == "GET" && (r.ContentLength > 0 || len(r.TransferEncoding) > 0)) {
 		reply.Error = "invalid_request"
-		respond(400)
-		return
+		return http.StatusBadRequest, reply
 	}
 	if r.URL.Path == externalPrefix+"pair" && r.Method == "POST" {
 		s.counts.PairAttempts++
+		attempt := s.counts.PairAttempts
+		// Reserve the attempt ordinal before decoding. Later concurrent
+		// attempts cannot retroactively exhaust this attempt's allowance.
+		s.mu.Unlock()
+		locked = false
 		var request pairRequest
-		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		decoder := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 4096))
 		decoder.DisallowUnknownFields()
-		if decoder.Decode(&request) != nil || request.Version != 1 || request.OperationID != s.definition.Manifest.Capabilities[0].OperationID || !validSecret(request.PairingCode) || s.counts.PairAttempts > 8 || s.code == "" || subtle.ConstantTimeCompare([]byte(request.PairingCode), []byte(s.code)) != 1 {
+		decodeErr := decoder.Decode(&request)
+		s.mu.Lock()
+		locked = true
+		if s.isStopping() {
+			reply.Error = "provider_read_error"
+			return http.StatusServiceUnavailable, reply
+		}
+		if decodeErr != nil || r.Context().Err() != nil || request.Version != 1 || request.OperationID != s.definition.Manifest.Capabilities[0].OperationID || !validSecret(request.PairingCode) || attempt > 8 || s.code == "" || subtle.ConstantTimeCompare([]byte(request.PairingCode), []byte(s.code)) != 1 {
 			reply.Error = "pairing_rejected"
-			respond(403)
-			return
+			return http.StatusForbidden, reply
 		}
 		token := randomSecret()
 		next := s.identity
@@ -216,17 +251,26 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		next.GrantOperation = request.OperationID
 		if s.saveIdentity(next) != nil {
 			reply.Error = "credential_storage_failed"
-			respond(500)
-			return
+			return http.StatusInternalServerError, reply
 		}
 		s.publishAdapterIdentityLocked(next)
 		s.code = ""
+		// A completed durable save cannot safely be rolled back here. Keep RAM
+		// and the consumed one-time code consistent with that committed record,
+		// but do not acknowledge a fresh grant after known stop/cancellation.
+		if s.isStopping() {
+			reply.Error = "provider_read_error"
+			return http.StatusServiceUnavailable, reply
+		}
+		if r.Context().Err() != nil {
+			reply.Error = "pairing_rejected"
+			return http.StatusForbidden, reply
+		}
 		manifest := s.definition.Manifest
 		reply.Manifest = &manifest
 		reply.GrantToken = token
 		reply.OperationID = s.definition.Manifest.Capabilities[0].OperationID
-		respond(200)
-		return
+		return http.StatusOK, reply
 	}
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	grantOperation := s.identity.GrantOperation
@@ -236,8 +280,7 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if grantOperation != s.definition.Manifest.Capabilities[0].OperationID || !validSecret(token) || s.identity.GrantHash == "" || subtle.ConstantTimeCompare([]byte(tokenHash(token)), []byte(s.identity.GrantHash)) != 1 {
 		reply.Error = "access_rejected"
-		respond(401)
-		return
+		return http.StatusUnauthorized, reply
 	}
 	switch {
 	case r.URL.Path == externalPrefix+"manifest" && r.Method == "GET":
@@ -247,22 +290,30 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply.OperationID = s.definition.Manifest.Capabilities[0].OperationID
 	case r.URL.Path == externalPrefix+"read" && r.Method == "GET":
 		s.counts.Reads++
+		if s.isStopping() {
+			reply.Error = "provider_read_error"
+			return http.StatusServiceUnavailable, reply
+		}
 		read, readErr := s.beginAdapterReadLocked(r.Context(), token)
 		if readErr != nil {
 			reply.Error = "provider_read_error"
-			respond(422)
-			return
+			return http.StatusUnprocessableEntity, reply
 		}
 		defer read.cancel()
 		// The trusted provider never executes under the server state mutex.
 		// Even an uncooperative provider gets at most one retained worker.
 		s.mu.Unlock()
-		value, readErr := s.executeAdapterRead(read)
+		locked = false
+		value, sourceObservedAt, readErr := s.executeAdapterRead(read)
 		s.mu.Lock()
+		locked = true
+		if s.isStopping() {
+			reply.Error = "provider_read_error"
+			return http.StatusServiceUnavailable, reply
+		}
 		if read.ctx.Err() != nil || !s.adapterReadGrantCurrentLocked(read) {
 			reply.Error = "provider_read_error"
-			respond(422)
-			return
+			return http.StatusUnprocessableEntity, reply
 		}
 		if readErr != nil || !validateAdapterValue(s.definition.Manifest, value) {
 			reply.Error = "provider_read_error"
@@ -274,8 +325,7 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if readErr != nil && readErr.Error() == "simulated_read_error" {
 				reply.Error = "simulated_read_error"
 			}
-			respond(status)
-			return
+			return status, reply
 		}
 		capability := s.definition.Manifest.Capabilities[0]
 		observation := &Observation{ExtensionID: s.definition.Manifest.ID, OperationID: capability.OperationID, DeviceID: s.Identity(), SourceID: s.Identity() + s.sourceSuffix(capability.OperationID), ValueType: capability.ValueType, Unit: capability.Unit, ObservedAt: time.Now().UTC(), Simulated: capability.Simulated, Job: value.Job}
@@ -283,6 +333,9 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			observation.Value = *value.Number
 		}
 		observation.SourceKind = s.sourceKind()
+		if read.cachedInput {
+			observation.ObservedAt = sourceObservedAt
+		}
 		reply.Observation = observation
 
 	case r.URL.Path == externalPrefix+"revoke" && r.Method == "POST":
@@ -291,14 +344,12 @@ func (s *AdapterServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		next.GrantHash = ""
 		if s.saveIdentity(next) != nil {
 			reply.Error = "credential_storage_failed"
-			respond(500)
-			return
+			return http.StatusInternalServerError, reply
 		}
 		s.publishAdapterIdentityLocked(next)
 	default:
 		reply.Error = "not_found"
-		respond(404)
-		return
+		return http.StatusNotFound, reply
 	}
-	respond(200)
+	return http.StatusOK, reply
 }

@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/binary"
 	"log"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -18,17 +19,32 @@ const (
 )
 
 type TrayManager struct {
+	mu     sync.Mutex
 	hwnd   uintptr
 	hIcon  uintptr
 	nid    NOTIFYICONDATA
 	active bool
+	closed bool
+	notify trayNotifyFunc // called with mu held; does not reenter the manager
+}
+
+type trayNotifyFunc func(uintptr, *NOTIFYICONDATA) (bool, error)
+
+func shellTrayNotify(operation uintptr, data *NOTIFYICONDATA) (bool, error) {
+	result, _, err := pShellNotifyIcon.Call(operation, uintptr(unsafe.Pointer(data)))
+	return result != 0, err
 }
 
 // NewTrayManager creates a system tray manager bound to the main window.
 func NewTrayManager(hwnd uintptr, hIcon uintptr) *TrayManager {
+	return newTrayManager(hwnd, hIcon, shellTrayNotify)
+}
+
+func newTrayManager(hwnd uintptr, hIcon uintptr, notify trayNotifyFunc) *TrayManager {
 	tm := &TrayManager{
-		hwnd:  hwnd,
-		hIcon: hIcon,
+		hwnd:   hwnd,
+		hIcon:  hIcon,
+		notify: notify,
 	}
 
 	tm.nid.CbSize = uint32(unsafe.Sizeof(tm.nid))
@@ -45,7 +61,9 @@ func NewTrayManager(hwnd uintptr, hIcon uintptr) *TrayManager {
 
 // ShowNotification displays a Windows balloon notification from the tray icon.
 func (tm *TrayManager) ShowNotification(title, message string) {
-	if !tm.active {
+	tm.mu.Lock()
+	defer tm.mu.Unlock()
+	if tm.closed || !tm.active {
 		return
 	}
 	tm.nid.UFlags = NIF_INFO
@@ -53,19 +71,50 @@ func (tm *TrayManager) ShowNotification(title, message string) {
 	copyTrayText(tm.nid.SzInfo[:], message)
 	tm.nid.DwInfoFlags = NIIF_INFO
 
-	pShellNotifyIcon.Call(NIM_MODIFY, uintptr(unsafe.Pointer(&tm.nid)))
+	tm.notify(NIM_MODIFY, &tm.nid)
 }
 
-// Remove removes the icon from the system tray.
+// Remove temporarily removes the icon. Legacy callers may register it again.
 func (tm *TrayManager) Remove() {
+	tm.mu.Lock()
+	defer tm.mu.Unlock()
+	tm.removeLocked()
+}
+
+func (tm *TrayManager) removeLocked() {
 	if tm.active {
-		pShellNotifyIcon.Call(NIM_DELETE, uintptr(unsafe.Pointer(&tm.nid)))
+		tm.notify(NIM_DELETE, &tm.nid)
 		tm.active = false
 	}
 }
 
+// Close retires this manager. Explorer restart, timer and notification callbacks
+// cannot register or modify its icon after terminal cleanup completes.
+func (tm *TrayManager) Close() {
+	tm.mu.Lock()
+	defer tm.mu.Unlock()
+	if tm.closed {
+		return
+	}
+	tm.closed = true
+	// A failed re-registration does not prove an older Shell icon vanished.
+	// Terminal cleanup attempts deletion once even when active is uncertain.
+	tm.notify(NIM_DELETE, &tm.nid)
+	tm.active = false
+}
+
+func (tm *TrayManager) Active() bool {
+	tm.mu.Lock()
+	defer tm.mu.Unlock()
+	return tm.active
+}
+
 // ShowContextMenu renders the right-click tray context menu.
 func (tm *TrayManager) ShowContextMenu(onOpen, onSaveFolder, onToggleTheme, onExit func()) {
+	hwnd, ok := tm.menuWindow()
+	if !ok {
+		return
+	}
 	hMenu, _, _ := pCreatePopupMenu.Call()
 	if hMenu == 0 {
 		return
@@ -80,26 +129,42 @@ func (tm *TrayManager) ShowContextMenu(onOpen, onSaveFolder, onToggleTheme, onEx
 
 	var pt POINT
 	pGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
-	pSetForegroundWindow.Call(tm.hwnd)
+	pSetForegroundWindow.Call(hwnd)
 
-	ret, _, _ := pTrackPopupMenu.Call(hMenu, TPM_RIGHTBUTTON|0x0100, uintptr(pt.X), uintptr(pt.Y), 0, tm.hwnd, 0) // TPM_RETURNCMD = 0x0100
-	switch ret {
+	// TrackPopupMenu runs a nested message loop, including terminal cleanup.
+	// Neither it nor application callbacks may run with the manager lock held.
+	ret, _, _ := pTrackPopupMenu.Call(hMenu, TPM_RIGHTBUTTON|0x0100, uintptr(pt.X), uintptr(pt.Y), 0, hwnd, 0) // TPM_RETURNCMD = 0x0100
+	tm.dispatchMenuSelection(ret, onOpen, onSaveFolder, onToggleTheme, onExit)
+}
+
+func (tm *TrayManager) menuWindow() (uintptr, bool) {
+	tm.mu.Lock()
+	defer tm.mu.Unlock()
+	return tm.hwnd, !tm.closed
+}
+
+func (tm *TrayManager) dispatchMenuSelection(selection uintptr, onOpen, onSaveFolder, onToggleTheme, onExit func()) {
+	tm.mu.Lock()
+	if tm.closed {
+		tm.mu.Unlock()
+		return
+	}
+	var callback func()
+	switch selection {
 	case 1:
-		if onOpen != nil {
-			onOpen()
-		}
+		callback = onOpen
 	case 2:
-		if onSaveFolder != nil {
-			onSaveFolder()
-		}
+		callback = onSaveFolder
 	case 3:
-		if onToggleTheme != nil {
-			onToggleTheme()
-		}
+		callback = onToggleTheme
 	case 4:
-		if onExit != nil {
-			onExit()
-		}
+		callback = onExit
+	}
+	// This is callback admission, not a callback drain: a callback admitted
+	// before Close may finish afterward and may itself call Remove or Close.
+	tm.mu.Unlock()
+	if callback != nil {
+		callback()
 	}
 }
 
@@ -114,9 +179,14 @@ func copyTrayText(destination []uint16, text string) {
 
 // Add is called at creation, on Explorer restart, and while registration retries.
 func (tm *TrayManager) Add() bool {
+	tm.mu.Lock()
+	defer tm.mu.Unlock()
+	if tm.closed {
+		return false
+	}
 	tm.nid.UFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
-	result, _, err := pShellNotifyIcon.Call(NIM_ADD, uintptr(unsafe.Pointer(&tm.nid)))
-	tm.active = result != 0
+	active, err := tm.notify(NIM_ADD, &tm.nid)
+	tm.active = active
 	if !tm.active {
 		log.Printf("[Tray] Shell_NotifyIcon registration failed: %v (window=%x icon=%x)", err, tm.hwnd, tm.hIcon)
 	} else {

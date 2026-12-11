@@ -26,18 +26,31 @@ type ExternalState struct {
 	Port             int    `json:"port,omitempty"`
 }
 type ExternalManager struct {
-	mu          sync.Mutex
-	path        string
-	config      externalConfig
-	state       ExternalState
-	epoch       uint64
-	cancel      context.CancelFunc
-	readValid   bool
-	call        func(context.Context, adapterRequest) (adapterCallResult, error)
-	approval    *JobReadApproval
-	now         func() time.Time
-	accessStore externalAccessRepository
+	mu                   sync.Mutex
+	path                 string
+	config               externalConfig
+	state                ExternalState
+	epoch                uint64
+	selectionIncarnation string // RAM-only owner identity for selected operations.
+	cancel               context.CancelFunc
+	readValid            bool
+	call                 func(context.Context, adapterRequest) (adapterCallResult, error)
+	approval             *JobReadApproval
+	now                  func() time.Time
+	accessStore          externalAccessRepository
+	registeredCatalog    *adapterCatalog // Immutable, trusted local composition; never remote metadata.
+	cachedSource         func() cachedDependencyState
+	derivedRevision      uint64
 }
+
+func (m *ExternalManager) approvedCatalog() *adapterCatalog {
+	if m.registeredCatalog != nil {
+		return m.registeredCatalog
+	}
+	return defaultAdapterCatalog
+}
+
+func (m *ExternalManager) SupportedManifests() []Manifest { return m.approvedCatalog().manifests() }
 
 func (m *ExternalManager) timeNow() time.Time {
 	if m.now != nil {
@@ -51,7 +64,12 @@ func NewExternalManager(path string) *ExternalManager {
 }
 
 func newExternalManagerWithAccessRepository(path string, repository externalAccessRepository) *ExternalManager {
+	return newExternalManagerWithCatalog(path, repository, defaultAdapterCatalog)
+}
+
+func newExternalManagerWithCatalog(path string, repository externalAccessRepository, catalog *adapterCatalog) *ExternalManager {
 	m := &ExternalManager{path: path, accessStore: repository, call: externalCall, state: ExternalState{State: State{Manifest: ExternalManifest(), Installed: true, Connected: "unknown", Availability: "disabled", Revision: 1, LastCheck: Check{Status: "not_checked", Reason: "Pair explicitly using the identity fingerprint and one-time secret from the trusted simulator console."}}, Pairing: "unpaired"}}
+	m.registeredCatalog = catalog
 	loaded, err := m.accessRepository().Load()
 	if err == nil {
 		m.config = loaded
@@ -63,8 +81,8 @@ func newExternalManagerWithAccessRepository(path string, repository externalAcce
 		}
 		m.config = externalConfig{}
 	}
-	if m.config.Version == 1 && validateEndpoint(m.config.Host, m.config.Port) == nil && validPin(m.config.Pin) && validSecret(m.config.Token) {
-		manifest, manifestErr := adapterManifest(selectedOperation(m.config))
+	if m.config.Version == 1 && m.approvedCatalog().validateEndpoint(m.config.Host, m.config.Port, selectedOperation(m.config)) == nil && validPin(m.config.Pin) && validSecret(m.config.Token) {
+		manifest, manifestErr := m.approvedCatalog().manifest(selectedOperation(m.config))
 		if manifestErr != nil {
 			m.config = externalConfig{}
 			m.state.PreferenceError = "Saved adapter scope is unsupported; reads remain disabled."
@@ -76,13 +94,17 @@ func newExternalManagerWithAccessRepository(path string, repository externalAcce
 		m.state.Availability = "unknown"
 		m.state.Host = m.config.Host
 		m.state.Port = m.config.Port
-		m.state.VerifiedIdentity = adapterInstanceID(m.config.Pin, selectedOperation(m.config))
+		m.state.VerifiedIdentity = m.approvedCatalog().instanceID(m.config.Pin, selectedOperation(m.config))
 	} else {
 		m.config = externalConfig{}
 	}
 	return m
 }
 func (m *ExternalManager) snapshotLocked() ExternalState {
+	return m.snapshotLockedWithDependency(nil)
+}
+
+func (m *ExternalManager) snapshotLockedWithDependency(dependency *cachedDependencyState) ExternalState {
 	s := m.state
 	s.Device = DeviceIdentity{ID: s.VerifiedIdentity, Name: s.Manifest.Name, Simulated: s.Manifest.Capabilities[0].Simulated}
 	if s.Manifest.ID == ExternalSimulatorID {
@@ -94,6 +116,7 @@ func (m *ExternalManager) snapshotLocked() ExternalState {
 	if s.Enabled && s.Stale && s.Availability == "available" {
 		s.Availability = "unknown"
 	}
+	m.applyCachedDependency(&s, dependency)
 	s.State = cloneExtensionState(s.State)
 	return s
 }
@@ -103,9 +126,13 @@ func (m *ExternalManager) Snapshot() ExternalState {
 	return m.snapshotLocked()
 }
 func (m *ExternalManager) Capabilities() []CapabilityView {
+	return m.capabilitiesWithDependency(nil)
+}
+
+func (m *ExternalManager) capabilitiesWithDependency(dependency *cachedDependencyState) []CapabilityView {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	s := m.snapshotLocked()
+	s := m.snapshotLockedWithDependency(dependency)
 	if !s.Enabled || s.Pairing != "paired" {
 		return nil
 	}
@@ -122,14 +149,14 @@ func (m *ExternalManager) PairForOperation(ctx context.Context, host string, por
 	if operation == "" {
 		operation = ExternalTemperatureID
 	}
-	if _, err := adapterManifest(operation); err != nil {
+	if _, err := m.approvedCatalog().manifest(operation); err != nil {
 		return m.Snapshot(), err
 	}
 
 	if m.path == "" {
 		return m.Snapshot(), ErrPreference
 	}
-	if err := validateEndpoint(host, port); err != nil {
+	if err := m.approvedCatalog().validateEndpoint(host, port, operation); err != nil {
 		return m.Snapshot(), err
 	}
 	if !validPin(pin) || !validSecret(code) {
@@ -144,7 +171,27 @@ func (m *ExternalManager) Read(ctx context.Context) (ExternalState, error) {
 	return m.run(ctx, "read", externalConfig{}, nil)
 }
 func (m *ExternalManager) run(ctx context.Context, action string, c externalConfig, body any) (ExternalState, error) {
+	return m.runSelected(ctx, action, c, body, nil)
+}
+func (m *ExternalManager) runSelected(ctx context.Context, action string, c externalConfig, body any, expected *ExternalSelection) (ExternalState, error) {
 	m.mu.Lock()
+	if expected != nil {
+		if !m.selectionMatchesLocked(*expected) {
+			s := m.snapshotLocked()
+			m.mu.Unlock()
+			return s, ErrSelectionChanged
+		}
+		if action == "read" && selectedOperation(m.config) == LabJobReadID {
+			s := m.snapshotLocked()
+			m.mu.Unlock()
+			return s, ErrReadApprovalRequired
+		}
+		if err := ctx.Err(); err != nil {
+			s := m.snapshotLocked()
+			m.mu.Unlock()
+			return s, err
+		}
+	}
 	if action == "approved_read" {
 		a := m.approval
 		m.approval = nil // consume before any attempt, including busy/expired attempts
@@ -174,6 +221,16 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 		}
 		c = m.config
 	}
+	var dependency cachedDependencyState
+	derivedRead := action == "read" && m.cachedOperation(selectedOperation(c))
+	if derivedRead {
+		dependency = m.cachedDependency()
+		if !dependency.ready {
+			s := m.rejectCachedInputLocked()
+			m.mu.Unlock()
+			return s, nil
+		}
+	}
 	epoch := m.epoch
 	ctx, cancel := context.WithTimeout(ctx, externalTimeout)
 	m.cancel = cancel
@@ -182,7 +239,7 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 	m.state.LastCheck = Check{Status: "pending", Reason: "Explicit authenticated extension " + action + " in progress.", StartedAt: &at}
 	m.state.Revision++
 	m.mu.Unlock()
-	request := newAdapterRequest(c, action, body)
+	request := newAdapterRequestWithCatalog(c, action, body, m.approvedCatalog())
 	result, err := m.call(ctx, request)
 	if err == nil && ctx.Err() != nil {
 		err = ctx.Err()
@@ -192,7 +249,7 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 		reply, err = result.accept(request)
 	}
 	if err == nil && action != "read" {
-		err = validateExternalManifest(reply.Manifest)
+		err = m.approvedCatalog().validate(reply.Manifest)
 		if err == nil && (reply.OperationID != selectedOperation(c) || reply.Manifest.Capabilities[0].OperationID != selectedOperation(c)) {
 			err = errors.New("invalid_metadata")
 		}
@@ -201,11 +258,11 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 		err = errors.New("invalid_metadata")
 	}
 	if err == nil && action == "read" {
-		manifest, manifestErr := adapterManifest(selectedOperation(c))
+		manifest, manifestErr := m.approvedCatalog().manifest(selectedOperation(c))
 		if manifestErr != nil {
 			err = errInvalidObservation
 		} else {
-			err = validateAdapterObservation(manifest, reply.Observation, adapterInstanceID(c.Pin, selectedOperation(c)))
+			err = m.approvedCatalog().validateObservation(manifest, reply.Observation, m.approvedCatalog().instanceID(c.Pin, selectedOperation(c)))
 		}
 	}
 
@@ -217,6 +274,12 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 	m.state.Revision++
 	if epoch != m.epoch {
 		return m.snapshotLocked(), nil
+	}
+	if err == nil && derivedRead {
+		current := m.cachedDependency()
+		if !current.ready || current.revision != dependency.revision || reply.Observation == nil || dependency.input == nil || !reply.Observation.ObservedAt.Equal(dependency.input.ObservedAt) {
+			err = errCachedDependencyChanged
+		}
 	}
 	done := m.timeNow()
 	m.state.LastCheck.CompletedAt = &done
@@ -245,6 +308,10 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 			m.state.LastCheck.Reason = "Authenticated adapter could not provide a valid reading; prior observation is stale."
 		case "redirect_refused":
 			m.state.LastCheck.Reason = "Redirect refused; no credentials forwarded."
+		case "cached_composite_input_unavailable":
+			m.state.Availability = "unavailable"
+			m.state.LastCheck.Status = "read_error"
+			m.state.LastCheck.Reason = "Saved composite input changed or became unavailable; prior derived value is stale."
 		default:
 			if errors.Is(err, context.DeadlineExceeded) {
 				m.state.LastCheck.Status = "timeout"
@@ -271,12 +338,15 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 		} else if _, guarded := m.accessStore.(*guardedExternalAccess); guarded {
 			m.state.PreferenceError = ""
 		}
-		if m.state.VerifiedIdentity != reply.InstanceID {
+		// Profiles may share a key but never a resource scope. A new operation
+		// must not inherit an older profile's saved value or receipt time.
+		if m.state.VerifiedIdentity != reply.InstanceID || m.state.Manifest.ID != reply.Manifest.ID || m.state.Manifest.Capabilities[0].OperationID != selectedOperation(c) {
 			m.state.LastObservation = nil
 			m.state.LastObservationReceivedAt = nil
 			m.readValid = false
 		}
 		m.config = c
+		m.epoch++ // A successfully published pairing is a new selection generation.
 		m.state.Manifest = *reply.Manifest
 		m.state.Enabled = true
 		m.state.Pairing = "paired"
@@ -296,13 +366,31 @@ func (m *ExternalManager) run(ctx context.Context, action string, c externalConf
 		received := done
 		m.state.LastObservationReceivedAt = &received
 		m.readValid = true
+		if derivedRead {
+			m.derivedRevision = dependency.revision
+		}
 		m.state.Availability = "available"
 		m.state.LastCheck.Reason = "Read accepted from the authenticated adapter; inspect source, type and timestamps."
 	}
 	return m.snapshotLocked(), nil
 }
 func (m *ExternalManager) Remove(ctx context.Context) (ExternalState, error) {
+	return m.removeSelected(ctx, nil)
+}
+func (m *ExternalManager) removeSelected(ctx context.Context, expected *ExternalSelection) (ExternalState, error) {
 	m.mu.Lock()
+	if expected != nil {
+		if !m.selectionMatchesLocked(*expected) {
+			s := m.snapshotLocked()
+			m.mu.Unlock()
+			return s, ErrSelectionChanged
+		}
+		if err := ctx.Err(); err != nil {
+			s := m.snapshotLocked()
+			m.mu.Unlock()
+			return s, err
+		}
+	}
 	c := m.config
 	m.epoch++
 	m.approval = nil
@@ -334,7 +422,7 @@ func (m *ExternalManager) Remove(ctx context.Context) (ExternalState, error) {
 	m.mu.Unlock()
 	if validSecret(c.Token) {
 		ctx, cancel := context.WithTimeout(ctx, externalTimeout)
-		request := newAdapterRequest(c, "revoke", struct{}{})
+		request := newAdapterRequestWithCatalog(c, "revoke", struct{}{}, m.approvedCatalog())
 		result, revokeErr := m.call(ctx, request)
 		if revokeErr == nil {
 			_, revokeErr = result.accept(request)

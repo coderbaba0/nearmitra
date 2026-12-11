@@ -73,8 +73,9 @@ func validateExternalManifest(m *Manifest) error { return defaultAdapterCatalog.
 // The explicit SPKI pin is the trust root; TLS proves possession of its key.
 func externalCall(ctx context.Context, call adapterRequest) (adapterCallResult, error) {
 	c, action, body := call.config, call.action, call.body
+	catalog := call.approvedCatalog()
 	var reply externalReply
-	if err := validateEndpoint(c.Host, c.Port); err != nil {
+	if err := call.approvedCatalog().validateEndpoint(c.Host, c.Port, selectedOperation(c)); err != nil {
 		return adapterCallResult{}, err
 	}
 	if !validPin(c.Pin) {
@@ -82,7 +83,8 @@ func externalCall(ctx context.Context, call adapterRequest) (adapterCallResult, 
 	}
 	// Operation registration is an independent prerequisite; invalid private
 	// callers cannot turn an empty derived identity into transport authority.
-	if _, err := adapterManifest(selectedOperation(c)); err != nil {
+	manifest, err := catalog.manifest(selectedOperation(c))
+	if err != nil {
 		return adapterCallResult{}, err
 	}
 	transport := &http.Transport{Proxy: nil, DisableKeepAlives: true, DialContext: (&net.Dialer{Timeout: 2 * time.Second}).DialContext, TLSHandshakeTimeout: 2 * time.Second,
@@ -150,10 +152,10 @@ func externalCall(ctx context.Context, call adapterRequest) (adapterCallResult, 
 		}
 		return adapterCallResult{}, fmt.Errorf("Extension request rejected (HTTP %d)", response.StatusCode)
 	}
-	if reply.InstanceID != adapterInstanceID(c.Pin, selectedOperation(c)) {
+	if reply.InstanceID != catalog.instanceID(c.Pin, selectedOperation(c)) {
 		return adapterCallResult{}, errors.New("identity_mismatch")
 	}
-	if action == "read" && selectedOperation(c) == ExternalTemperatureID {
+	if action == "read" && manifest.Capabilities[0].ValueType == "number" {
 		// A missing/null number is not a valid zero reading.
 		var wire struct {
 			Observation *struct {
@@ -176,6 +178,6 @@ func externalCall(ctx context.Context, call adapterRequest) (adapterCallResult, 
 	}
 	return adapterCallResult{reply: reply, binding: &verifiedAdapterBinding{
 		attempt: call.attempt, host: c.Host, port: c.Port, pin: observedPin,
-		operation: selectedOperation(c), action: action, instance: adapterInstanceID(c.Pin, selectedOperation(c)),
+		operation: selectedOperation(c), action: action, instance: catalog.instanceID(c.Pin, selectedOperation(c)),
 	}}, nil
 }

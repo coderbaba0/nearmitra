@@ -29,6 +29,14 @@ type guardedExternalAccess struct {
 	store   localfile.Store
 	loaded  bool
 	blocked bool
+	catalog *adapterCatalog // Same immutable declarations as its owning manager.
+}
+
+func (r *guardedExternalAccess) approvedCatalog() *adapterCatalog {
+	if r.catalog != nil {
+		return r.catalog
+	}
+	return defaultAdapterCatalog
 }
 
 func (r *guardedExternalAccess) Load() (externalConfig, error) {
@@ -52,7 +60,7 @@ func (r *guardedExternalAccess) Load() (externalConfig, error) {
 		return externalConfig{}, os.ErrNotExist
 	}
 	var value externalConfig
-	if decodeProtectedValue(result.Data, &value) != nil || !validExternalAccess(value) {
+	if decodeProtectedValue(result.Data, &value) != nil || !validExternalAccessWithCatalog(value, r.approvedCatalog()) {
 		r.blocked = true
 		return externalConfig{}, ErrPreference
 	}
@@ -62,13 +70,17 @@ func (r *guardedExternalAccess) Load() (externalConfig, error) {
 // Preserve the existing valid grant and explicit cleared-record forms; valid
 // ciphertext alone never establishes a grant or authenticates a remote device.
 func validExternalAccess(value externalConfig) bool {
+	return validExternalAccessWithCatalog(value, defaultAdapterCatalog)
+}
+
+func validExternalAccessWithCatalog(value externalConfig, catalog *adapterCatalog) bool {
 	if value == (externalConfig{Version: 1}) {
 		return true
 	}
-	if value.Version != 1 || validateEndpoint(value.Host, value.Port) != nil || !validPin(value.Pin) || !validSecret(value.Token) {
+	if value.Version != 1 || catalog.validateEndpoint(value.Host, value.Port, selectedOperation(value)) != nil || !validPin(value.Pin) || !validSecret(value.Token) {
 		return false
 	}
-	_, err := adapterManifest(selectedOperation(value))
+	_, err := catalog.manifest(selectedOperation(value))
 	return err == nil
 }
 
@@ -77,7 +89,7 @@ func (r *guardedExternalAccess) Save(value externalConfig) error {
 		r.blocked = true
 		return ErrPreference
 	}
-	if !validExternalAccess(value) {
+	if !validExternalAccessWithCatalog(value, r.approvedCatalog()) {
 		r.blocked = true
 		return ErrPreference
 	}

@@ -4,7 +4,7 @@ function env(fetch){const elements=new Map();const el=id=>{if(!elements.has(id))
 const reply=s=>({ok:true,headers:{get:()=> 'application/json'},json:async()=>({version:1,extension:s})});
 test('catalog loads without a sensor read and disabled test cannot issue a request',async()=>{
  const calls=[];const {ctx,el}=env(async(url,opts)=>{calls.push([url,opts]);return reply(state());});await vm.runInContext('loadExtensionCenter();',ctx);await vm.runInContext('testExtensionConnection()',ctx);
- assert.deepEqual(calls.map(c=>c[0]),['/api/extensions','/api/extensions/external','/api/extensions/nearby']);assert.equal(el('extensionTest').disabled,true);assert.equal(el('extensionToggle').textContent,'Enable');assert.match(el('extensionCapability').textContent,/SIMULATED/);
+ assert.deepEqual(calls.map(c=>c[0]),['/api/extensions','/api/extensions/external?catalog=1','/api/extensions/nearby']);assert.equal(el('extensionTest').disabled,true);assert.equal(el('extensionToggle').textContent,'Enable');assert.match(el('extensionCapability').textContent,/SIMULATED/);
 });
 test('enable changes preference only; explicit test displays typed simulated provenance',async()=>{
  const calls=[];const {ctx,el}=env(async(url,opts)=>{calls.push({url,body:opts?.body});const s=state(true,calls.length+1);if(url.endsWith('/test')){s.connected='connected';s.availability='available';s.last_check={status:'success',reason:'Simulated success',completed_at:new Date().toISOString()};s.last_observation={value:22.5,unit:'degC',value_type:'number',source_id:'sensor-1',observed_at:new Date().toISOString(),simulated:true};}return reply(s);});

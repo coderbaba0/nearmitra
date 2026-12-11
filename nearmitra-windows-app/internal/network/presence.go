@@ -1,6 +1,7 @@
 package network
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -39,7 +40,17 @@ func helloAvatar(h models.WireHeader) string {
 
 // A listening port alone is not proof that the NearMitra app is alive.
 func exchangePeerHello(conn net.Conn) (models.WireHeader, error) {
-	_ = conn.SetDeadline(time.Now().Add(1500 * time.Millisecond))
+	return exchangePeerHelloContext(context.Background(), conn)
+}
+func exchangePeerHelloContext(ctx context.Context, conn net.Conn) (models.WireHeader, error) {
+	if ctx.Err() != nil {
+		return models.WireHeader{}, ctx.Err()
+	}
+	deadline := time.Now().Add(1500 * time.Millisecond)
+	if until, ok := ctx.Deadline(); ok && until.Before(deadline) {
+		deadline = until
+	}
+	_ = conn.SetDeadline(deadline)
 	cfg := config.Get().GetConfig()
 	request := models.WireHeader{Type: "hello", ID: cfg.DeviceID, SenderID: cfg.DeviceID,
 		Name: cfg.DeviceName, Sender: cfg.DeviceName, InternetDeviceID: cfg.DeviceID,
@@ -79,10 +90,18 @@ func probeNearbyPeer(peer models.Peer) (models.WireHeader, error) {
 // protocol, not cryptographic authentication. General presence probes may still
 // use advertised ports; they do not establish the payload route used here.
 func (ds *DiscoveryService) ConfirmTransferPeer(id, ip string) error {
-	return ds.confirmTransferPeer(id, ip, probeNearbyPeer)
+	r, release, err := ds.admitRun(nil, false)
+	if err != nil {
+		return err
+	}
+	defer release()
+	return ds.confirmTransferPeerForRun(r, id, ip, func(p models.Peer) (models.WireHeader, error) { return r.probe(r.ctx, p) })
 }
 
 func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models.Peer) (models.WireHeader, error)) error {
+	return ds.confirmTransferPeerForRun(nil, id, ip, probe)
+}
+func (ds *DiscoveryService) confirmTransferPeerForRun(r *discoveryRun, id, ip string, probe func(models.Peer) (models.WireHeader, error)) error {
 	var selected *models.Peer
 	for _, p := range ds.GetPeers() {
 		if p.IP == ip && p.IsOnline && (p.ID == id || p.InternetDeviceID != "" && p.InternetDeviceID == id) {
@@ -104,7 +123,7 @@ func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models
 	}
 	ds.mu.Lock()
 	current := ds.peers[selected.ID]
-	unchanged := samePeerSelection(current, selected) && current.IsOnline
+	unchanged := ds.validRunLocked(r) && samePeerSelection(current, selected) && current.IsOnline
 	if unchanged {
 		current.NearbyState = "reachable"
 		current.ReachabilityCheckedAt = time.Now()
@@ -129,11 +148,19 @@ func samePeerSelection(current, selected *models.Peer) bool {
 }
 
 func (ds *DiscoveryService) registerPeerHello(h models.WireHeader, ip string) {
+	r, release, err := ds.admitMetadata()
+	if err != nil {
+		return
+	}
+	defer release()
+	ds.registerPeerHelloForRun(r, h, ip)
+}
+func (ds *DiscoveryService) registerPeerHelloForRun(r *discoveryRun, h models.WireHeader, ip string) {
 	id := helloID(h)
-	ds.RegisterPeer(id, helloName(h), ip, models.TransferPort, h.AIHost, helloAvatar(h))
-	ds.SetPeerIdentity(id, h.InternetDeviceID, h.SupportsDeliveryAck)
+	ds.registerPeerForRun(r, id, helloName(h), ip, models.TransferPort, h.AIHost, helloAvatar(h))
+	ds.setPeerIdentityForRun(r, id, h.InternetDeviceID, h.SupportsDeliveryAck)
 	ds.mu.Lock()
-	if p := ds.peers[id]; p != nil && p.IP == ip {
+	if p := ds.peers[id]; ds.validRunLocked(r) && p != nil && p.IP == ip {
 		p.NearbyState = "reachable"
 		p.ReachabilityCheckedAt = time.Now()
 	}
@@ -143,6 +170,13 @@ func (ds *DiscoveryService) registerPeerHello(h models.WireHeader, ip string) {
 // Go workers keep running when the browser is closed or minimized to the tray.
 // Confirm quiet peers through their app protocol before expiring local presence.
 func (ds *DiscoveryService) refreshPeerPresence(now time.Time, probe func(models.Peer) (models.WireHeader, error)) {
+	ds.refreshPeerPresenceForRun(nil, now, probe)
+}
+func (ds *DiscoveryService) refreshPeerPresenceForRun(r *discoveryRun, now time.Time, probe func(models.Peer) (models.WireHeader, error)) {
+	ctx := context.Background()
+	if r != nil {
+		ctx = r.ctx
+	}
 	jobs := make(chan *models.Peer)
 	var workers sync.WaitGroup
 	for i := 0; i < 8; i++ {
@@ -150,11 +184,14 @@ func (ds *DiscoveryService) refreshPeerPresence(now time.Time, probe func(models
 		go func() {
 			defer workers.Done()
 			for peer := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
 				if h, err := probe(*peer); err == nil {
 					// A delayed result must not restore a route replaced while probing.
 					ds.mu.Lock()
 					p := ds.peers[peer.ID]
-					if samePeerSelection(p, peer) && helloID(h) == peer.ID {
+					if ds.validRunLocked(r) && samePeerSelection(p, peer) && helloID(h) == peer.ID {
 						reportedAlias := p.InternetDeviceID
 						if h.InternetDeviceID != "" {
 							reportedAlias = h.InternetDeviceID
@@ -172,14 +209,23 @@ func (ds *DiscoveryService) refreshPeerPresence(now time.Time, probe func(models
 			}
 		}()
 	}
+queuePeers:
 	for _, peer := range ds.GetPeers() {
 		if now.Sub(peer.LastSeen) >= peerProbeAfter {
-			jobs <- peer
+			select {
+			case <-ctx.Done():
+				break queuePeers
+			case jobs <- peer:
+			}
 		}
 	}
 	close(jobs)
 	workers.Wait()
 	ds.mu.Lock()
+	if !ds.validRunLocked(r) {
+		ds.mu.Unlock()
+		return
+	}
 	changed := false
 	for _, peer := range ds.peers {
 		// Recheck current LastSeen: a beacon may arrive while a TCP probe fails.

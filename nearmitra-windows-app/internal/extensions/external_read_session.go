@@ -15,21 +15,29 @@ import (
 type adapterGrantEpoch struct{ marker byte }
 
 type adapterReadResult struct {
-	value AdapterValue
-	err   error
+	value      AdapterValue
+	err        error
+	observedAt time.Time
+}
+
+// Only the installed cached factory can supply this provenance. Old providers
+// keep Read semantics and timestamps; no domain/public wire fields are added.
+type cachedAdapterProvider interface {
+	ReadCached(context.Context) (AdapterValue, time.Time, error)
 }
 
 type adapterReadSession struct {
-	ctx       context.Context
-	cancel    context.CancelFunc
-	lease     *resource.AdmissionLease
-	grant     string
-	operation string
-	source    string
-	epoch     *adapterGrantEpoch
-	provider  AdapterProvider
-	result    chan adapterReadResult
-	done      chan struct{}
+	ctx         context.Context
+	cancel      context.CancelFunc
+	lease       *resource.AdmissionLease
+	grant       string
+	operation   string
+	source      string
+	epoch       *adapterGrantEpoch
+	provider    AdapterProvider
+	result      chan adapterReadResult
+	done        chan struct{}
+	cachedInput bool
 }
 
 var (
@@ -74,6 +82,7 @@ func (s *AdapterServer) beginAdapterReadLocked(parent context.Context, token str
 		ctx: ctx, cancel: cancel, lease: lease, grant: s.identity.GrantHash,
 		operation: operation, source: source, epoch: s.grantEpoch, provider: s.definition.Provider,
 		result: make(chan adapterReadResult, 1), done: make(chan struct{}),
+		cachedInput: s.catalog().requiresCachedInput(operation),
 	}
 	s.activeRead = read
 	return read, nil
@@ -100,7 +109,7 @@ func (s *AdapterServer) adapterReadGrantCurrentLocked(read *adapterReadSession) 
 		read.source == s.Identity()+s.sourceSuffix(read.operation)
 }
 
-func (s *AdapterServer) executeAdapterRead(read *adapterReadSession) (AdapterValue, error) {
+func (s *AdapterServer) executeAdapterRead(read *adapterReadSession) (AdapterValue, time.Time, error) {
 	go func() {
 		result := adapterReadResult{err: errAdapterRead}
 		completed := false
@@ -112,14 +121,15 @@ func (s *AdapterServer) executeAdapterRead(read *adapterReadSession) (AdapterVal
 				result = adapterReadResult{err: errAdapterRead}
 			}
 			s.mu.Lock()
+			// Publish cleanup completion before retiring the retained owner.
+			// Close observes this pointer under the same mutex, so it cannot
+			// miss a worker whose admission/done acknowledgement is pending.
+			read.lease.Release()
+			close(read.done)
 			if s.activeRead == read {
 				s.activeRead = nil
 			}
 			s.mu.Unlock()
-			// Keep capacity while cleanup can still wait on the state owner.
-			// Completed workers must not accumulate outside the admission slot.
-			read.lease.Release()
-			close(read.done)
 			// Release before publishing completion, so a successful response
 			// cannot race a subsequent sequential read into a false busy error.
 			read.result <- result // One bounded result; never waits on the client.
@@ -129,7 +139,19 @@ func (s *AdapterServer) executeAdapterRead(read *adapterReadSession) (AdapterVal
 			completed = true
 			return
 		}
-		result.value, result.err = read.provider.Read(read.ctx)
+		if read.cachedInput {
+			provider, ok := read.provider.(cachedAdapterProvider)
+			if !ok {
+				completed = true
+				return
+			}
+			result.value, result.observedAt, result.err = provider.ReadCached(read.ctx)
+			if result.err == nil && (result.observedAt.IsZero() || time.Since(result.observedAt) >= time.Minute || time.Until(result.observedAt) > 0) {
+				result.err = errAdapterRead
+			}
+		} else {
+			result.value, result.err = read.provider.Read(read.ctx)
+		}
 		result.err = normalizeAdapterReadError(result.err)
 		// Preserve the existing typed payload, detached from provider-owned
 		// pointers before it crosses the worker/result boundary.
@@ -146,8 +168,8 @@ func (s *AdapterServer) executeAdapterRead(read *adapterReadSession) (AdapterVal
 	select {
 	case <-read.ctx.Done():
 		read.lease.RequestCancel()
-		return AdapterValue{}, read.ctx.Err()
+		return AdapterValue{}, time.Time{}, read.ctx.Err()
 	case result := <-read.result:
-		return result.value, result.err
+		return result.value, result.observedAt, result.err
 	}
 }
