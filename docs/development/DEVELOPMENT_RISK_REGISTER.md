@@ -1,5 +1,21 @@
 # Development risk register
 
+## Current P8 preparation risks - proposed controls, no implementation clearance
+
+14 December 2026. Accepted migration is checkpointed locally at d848020 with
+ancestor1832088 preserved. Read-only P8 planning identifies risks from effectful
+legacy navigation, duplicate view/media owners, untrusted presentation schemas,
+cross-window layout persistence, illustrative metrics and insufficient VM-only
+visual/accessibility evidence. Controls and source references are in
+[the P8 plan](../P8_DYNAMIC_WINDOWS_UI_PLAN.md) and
+[parity matrix](P8_UI_FEATURE_PARITY.md). These are implementation requirements,
+not new fixed vulnerabilities or tested properties. Core and working UI unchanged.
+Actual changed-UI browser/accessibility evidence is a future P8 gate; native
+detachable/multi-monitor support remains separate feasibility. HostedCI NOT RUN;
+legacy identity/Android/Nearby-WAN/ZIP/H:transfer/hardware/deployed requirements
+remain DEFERRED/UNRESOLVED/NOT RUN. No P8 code, new grant/policy, waiver, push or
+release. Plan approval required; original accepted P7 evidence remains intact.
+
 ## Latest acceptance - local migration checkpoint and read-only P8 preparation
 
 14 December 2026. Maintainer accepts migration/reservations/existinglocalvalidation

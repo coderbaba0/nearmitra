@@ -1758,3 +1758,50 @@ Current checkpoint scope: [REPOSITORY_MIGRATION_CHECKPOINT.md](REPOSITORY_MIGRAT
 Exact Git result and audit receipts remain local under final-checkpoint evidence.
 Rollback requires exact owned hashes or a separately approved revert; no reset,
 stash, prior checkpoint rewrite or user-data migration. No release authority.
+
+## DEV-171 - Verified local migration checkpoint and read-only P8 plan
+
+14 December 2026. Created explicitly approved LOCAL checkpoint d848020, direct
+child of1832088, on chore/monorepo-migration-20261214. All1,449 staged blobs match
+the reviewed public candidate under declared attributes; limited credential/path
+guards and exact license/SDK/native-resource checks pass. Parent/tree/ancestry and
+clean postcommit index/worktree verified; remote refs unchanged, no push. Reused
+process-only local checkpoint author because identity remained unset; no Git config
+change. Prior P7 and migration evidence, failures and integration deferrals preserved.
+The initial precommit in-memory aggregate guard stopped before commit; bounded
+batch review then retained every file check and passed. No regression rerun.
+
+After checkpoint verification, read complete architecture/Section17/P8 plan,
+existing Windows UI and all available desktop references. Recommend the phased
+[P8 implementation plan](../P8_DYNAMIC_WINDOWS_UI_PLAN.md), with separate
+[parity](P8_UI_FEATURE_PARITY.md) and
+[design review](../architecture/P8_UI_DESIGN_REVIEW.md). Existing stack/functional
+UI and independent Core remain; new presentation schemas, registry, action map,
+workspace/panel lifetimes and tests are proposals, not implementation. Layout
+budgets/persistence/concurrency are explicit review choices. No new framework,
+SDK, model/automation backend, platform support or native-window guarantee.
+
+Only planning Markdown is uncommitted after d848020. No source/reference/build/CI
+change, app/browser/device execution or repeated passing tests. Real changed-UI
+browser/accessibility validation is a required future P8 gate, not established
+by existing VM fixtures or P7 deferral. Hosted CI and remote settings retain
+NOT RUN/UNVERIFIED status. Maintainer plan approval is required before P8 code.
+Rollback only these owned planning/continuity hunks; preserve committed migration,
+source, user data and accepted evidence. No automatic second commit or push.
+
+## DEV-172 - User-authorized GitHub branch publication
+
+14 December 2026. The maintainer requests a GitHub push of the completed Core.
+Authorize a reviewed documentation checkpoint and normal push of current branch
+chore/monorepo-migration-20261214 to existing origin, preserving d848020/1832088
+and all history. Include the prepared P8 review/plan as documentation only; its
+implementation remains unapproved. No merge, force push, remote settings, release
+or additional restructuring. Earlier no-push limits are superseded for this action.
+
+Verify exact candidate/staged blobs, private/generated exclusions, licenses/source
+hashes and clean state; preserve existing accepted validation without rerunning
+regressions. Verify pushed branch by independent ls-remote hash readback. Receipts:
+build/github-push-20261214. Use configured Git identity or the clearly labeled
+existing process-only local checkpoint identity; do not change Git configuration.
+HostedCI execution is distinct from source publication, not assumed PASS. All
+integration deferrals retain actual status; P8 plan approval remains next.

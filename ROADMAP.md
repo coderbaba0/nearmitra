@@ -6,8 +6,8 @@ This file separates accepted source work from planned implementation. It does no
 | --- | --- |
 | P0–P6 foundation | Existing security containment, domain/runtime/storage/extension/headless work preserved; consult dated milestone evidence for exact scope |
 | Scoped P7 | Maintainer accepted Independent Windows Headless Resource Core Readiness; historical failures and deferred integrations remain recorded |
-| Repository migration | Completed restructuring, README reservations and local validation accepted; final reviewed local checkpoint authorized |
-| P8 Dynamic Windows UI Framework | Implementation NOT STARTED; read-only preparation after checkpoint, then implementation-plan approval |
+| Repository migration | Accepted and checkpointed locally at d848020, preserving1832088; no remote push |
+| P8 Dynamic Windows UI Framework | Read-only preparation complete; [implementation plan](docs/P8_DYNAMIC_WINDOWS_UI_PLAN.md) awaits approval; code NOT STARTED |
 | P9 public SDKs | FUTURE: reviewed Go, Python and Android SDKs only, after Core/UI stabilization. Existing MCP dependency/experiment tooling is not this deliverable |
 | P10 developer documentation and release readiness | FUTURE; distribution/signing/publication require separate review and permission |
 | Android secure identity, legacy trust migration, Nearby/WAN integration | Deferred integration milestones with explicit policy/dependency/backend/device prerequisites |

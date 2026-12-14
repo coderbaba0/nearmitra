@@ -1,5 +1,64 @@
 # Development status
 
+## Current sharing scope - accepted Core/migration and P8 plan on GitHub
+
+14 December 2026. The maintainer explicitly requests publishing the completed
+accepted Windows Headless Core work to GitHub. Authorized delivery is a reviewed
+documentation checkpoint and normal push of current branch
+`chore/monorepo-migration-20261214` to the existing origin. This carries scoped P7,
+accepted migration/reservations, and the read-only P8 plan; no P8 implementation.
+Protected ancestors d848020 and1832088 remain intact. Earlier no-push restrictions
+below are superseded only for this requested publication; no merge, force push,
+remote settings, release or additional restructuring is authorized.
+
+Content review verifies private/generated exclusions, licenses, 1,214 unchanged
+application inputs and234SDKfiles. No successful regression rerun or app/browser/
+hardware activation. Exact commit/parent/tree and independent remote-head readback
+are recorded in local build/github-push-20261214 receipts. A successful Git push
+does not certify hostedCI: its execution/result must be reported separately.
+Remote account/security settings remain UNVERIFIED/UNCHANGED; deferred identity/
+Android/Nearby-WAN/ZIP/H:transfer/hardware/browser/two-machine/deployed requirements
+keep their recorded status. P8 plan approval is still the next development gate:
+[implementation plan](../P8_DYNAMIC_WINDOWS_UI_PLAN.md).
+
+## Current checkpoint - accepted migration committed locally; P8 plan ready for review
+
+14 December 2026. Final approved LOCAL migration checkpoint:
+`d848020b70d32286295a3ef1fdc5bad5186fcaef`, parent
+`1832088c8a0d3b7b8123e4ddea0442dffdaa2c3d`, branch
+`chore/monorepo-migration-20261214`. Parent/tree/ancestry and all 1,449 staged public
+blobs were verified; index/worktree clean immediately after commit. No push or
+remote settings change. Git identity was unset; the prior clearly labeled local
+checkpoint author was reused process-only, without Git configuration changes.
+Private configurations/generated outputs excluded; licenses, 234 SDK files and
+1,214 application inputs preserved. Final content and documentation reviews passed.
+No successful regression suites were repeated. Evidence:
+build/repository-migration-20261214/final-checkpoint/checkpoint.json.
+
+Read-only P8 preparation is complete; implementation NOT STARTED. Review
+[the proposed implementation plan](../P8_DYNAMIC_WINDOWS_UI_PLAN.md),
+[20-screen feature parity](P8_UI_FEATURE_PARITY.md) and
+[design/source review](../architecture/P8_UI_DESIGN_REVIEW.md).
+The complete master/Section17/P8 requirements, actual 11-pane Windows UI, all20
+original design mockups/index and11historical screenshots were reviewed. The plan
+retains HTML/CSS/plain JS, one authoritative Core, existing UI until validation,
+safe declarative rendering/registry/actions, presentation workspaces/in-app panels,
+phased parity migration and actual browser/accessibility gates. Native detachable
+windows/new dependencies remain separate feasibility decisions; SDKs stay P9.
+
+Only this plan/review/continuity documentation follows the migration commit; it is
+uncommitted for maintainer review. Source/design assets/build/CI remain unchanged.
+No app/browser/hardware/model launch, tests, builds or tool/dependency setup during
+P8 preparation. Source/hash/link checks verify documentation only; saved source/
+design review records are not executable acceptance or implementation approval.
+Evidence: build/p8-preparation-20261214.
+Hosted CI NOT RUN, remote settings UNVERIFIED/UNCHANGED. All P7 identity/Android/
+Nearby-WAN/ZIP/H:transfer/hardware/browser/two-machine/deployed deferrals retain
+actual status; changed-UI browser validation is a future P8 exit gate, not waived.
+Next action: maintainer approval/corrections of the P8 plan. No implementation,
+further restructuring, public SDK/platform development, release or remote push.
+Earlier snapshots below remain historical.
+
 ## Latest maintainer decision - migration accepted; final local checkpoint authorized
 
 14 December 2026. The maintainer accepts completed restructuring,15README-only

@@ -8,6 +8,10 @@ The [complete tree and module status](docs/architecture/REPOSITORY_STRUCTURE.md)
 
 `apps/android/`, future `platform/android/` and future `sdk/android/` are different responsibilities. Existing P2P/media/sensor functionality stays in its current owners. Reservations add no source, module, dependency, registration, build or CI target and do not start P8/P9 or claim platform support. Protocol/extension/example/benchmark parent READMEs document planned responsibilities without inventing unnamed child paths.
 
+## P8 preparation
+
+Migration checkpoint `d848020` preserves parent `1832088`. The [P8 UI implementation plan](docs/P8_DYNAMIC_WINDOWS_UI_PLAN.md), [feature parity matrix](docs/development/P8_UI_FEATURE_PARITY.md) and [design-reference review](docs/architecture/P8_UI_DESIGN_REVIEW.md) are **proposals awaiting approval**. They retain the current desktop stack, private UI boundary, one authoritative Core and existing functional UI until replacement validation. New renderer/registry/workspace/in-app panels are not implemented; public SDKs, optional automation and native detachable windows remain separately gated. No successful regression rerun or source/build/CI change was made for planning.
+
 ## Boundaries
 
 - `core/` owns portable domain values, rules and ports. It does not depend on graphical UI, concrete storage, native OS APIs, AI or a client integration.

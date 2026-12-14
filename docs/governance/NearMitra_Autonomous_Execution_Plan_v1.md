@@ -3,6 +3,33 @@
 
 ## 1. Authority and source of truth
 
+### Latest publication authorization - current accepted Core branch
+
+14 December 2026. The maintainer explicitly requests GitHub publication of the
+completed accepted Core. Review/commit pending planning and continuity docs and
+normal-push current branch chore/monorepo-migration-20261214 to existing origin;
+preserve d848020/1832088/history and verify exact remote head. No force push, merge,
+remote settings, release or repeated successful regression is authorized/needed.
+This supersedes earlier no-push wording only for the requested publication.
+P8 remains planning only until [the implementation plan](../P8_DYNAMIC_WINDOWS_UI_PLAN.md)
+is approved. Private/generated exclusions, hostedCI status and all integration
+deferrals remain explicit. Receipts: build/github-push-20261214.
+
+### Current preparation result - local checkpoint verified; P8 plan awaits approval
+
+14 December 2026. Approved final migration checkpoint d848020 is a verified local
+direct descendant of1832088; no push, history rewrite or successful regression
+rerun. Subsequent read-only review is documented in
+[the P8 implementation proposal](../P8_DYNAMIC_WINDOWS_UI_PLAN.md),
+[feature parity](../development/P8_UI_FEATURE_PARITY.md) and
+[design/source review](../architecture/P8_UI_DESIGN_REVIEW.md).
+P8 IMPLEMENTATION NOT STARTED. Preserve existing functional UI/Core and all
+deferred integration requirements. These planning/continuity documents remain
+uncommitted for review. No new dependency/framework, device/browser execution,
+source restructuring, public SDK/platform code, release or remote action.
+Maintainer approval/corrections of the plan are the next step; earlier checkpoint
+authorization text below remains the precise completed scope, not a new action.
+
 ### Maintainer acceptance - final local migration checkpoint then P8 plan only
 
 14 December 2026. Completed restructuring, README-only future reservations and
