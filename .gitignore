@@ -51,3 +51,25 @@ $RECYCLE.BIN/
 
 # Optional owner-only Windows build configuration
 /nearmitra-windows-app/internal/wan/firebase_config.local.go
+
+# Monorepo application locations (retain legacy rules during local migration)
+apps/android/android/.gradle/
+apps/android/android/.kotlin/
+apps/android/android/local.properties
+/apps/android/firebase.json
+/apps/android/.firebaserc
+/apps/android/config/firebase.local.json
+/apps/android/lib/firebase_options.local.dart
+/apps/android/flutter-local.bat
+/apps/windows/run-local.ps1
+/transports/wan/firebase_config.local.go
+
+# Private signing material and local test reports
+*.jks
+*.keystore
+*.p12
+*.pfx
+**/.gradle/
+**/.kotlin/
+/packages/notification_reply_bridge/pubspec.lock
+/apps/android/packages/notification_reply_bridge/pubspec.lock

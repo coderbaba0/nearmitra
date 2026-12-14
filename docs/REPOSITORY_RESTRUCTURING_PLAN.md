@@ -1,18 +1,22 @@
 # NearMitra repository audit and restructuring plan
 
-14 December 2026. **PROPOSAL FOR MAINTAINER REVIEW. No source moves or restructuring implementation approved or performed.**
+14 December 2026. **ACCEPTED BY MAINTAINER. Migration/local validation and README-only reservations accepted; final local checkpoint authorized.**
 
-The maintainer has approved final P7 closure for **Independent Windows Headless Resource Core Readiness**. The next authorized work is this repository audit and migration proposal. P8, public SDK development and release preparation remain held. Restructuring must be approved, implemented and validated before the separate P8 decision.
+The maintainer has approved final P7 closure for **Independent Windows Headless Resource Core Readiness**. The maintainer subsequently approved this plan with explicit checkpoint, privacy, validation and no-push safeguards. P8, public SDK development and release preparation remain held. Restructuring must be approved, implemented and validated before the separate P8 decision.
 
 ## 1. Governing documents and scope
 
-The complete [NearMitra GitHub management document](../nearmitra-windows-app/NearMitra_GitHub_Management.md), version 1.0, 10 December 2026, was read through sections 1–6. Its policy is **monorepo first, modular ecosystem later**, with an approved, history-preserving migration after Core readiness. Its target tree is a proposal, not evidence that every listed platform or module exists.
+Latest acceptance, 14 December 2026: the maintainer accepts completed migration, future README reservations and existing local validation, and authorizes the final reviewed LOCAL checkpoint. See [checkpoint scope](development/REPOSITORY_MIGRATION_CHECKPOINT.md). Preserve1832088/history and do not push or repeat passing regressions without a technical cause. After the checkpoint, only a read-only P8 design/source review and implementation plan are authorized; implementation awaits separate approval. Earlier proposal/preparation wording below remains a dated baseline.
+
+Latest scope clarification, 14 December 2026: the maintainer explicitly approves README-only reservations for missing named future paths. See [the complete tree/module register](architecture/REPOSITORY_STRUCTURE.md). This supersedes earlier no-placeholder-folder wording only for these honest NOT IMPLEMENTED documentation reservations; it does not approve source stubs, new modules/dependencies, build/CI targets, public SDK/platform implementation, P8 or push. Completed migration evidence remains immutable.
+
+The complete [NearMitra GitHub management document](governance/NearMitra_GitHub_Management.md), version 1.0, 10 December 2026, was read through sections 1–6. Its policy is **monorepo first, modular ecosystem later**, with an approved, history-preserving migration after Core readiness. Its target tree is a proposal, not evidence that every listed platform or module exists.
 
 This plan applies that document; it does not replace its architecture. Reviewed alongside it:
 
-- [Master architecture v3](../nearmitra-windows-app/NearMitra_Master_Architecture_v3_FINAL.md), [architecture audit](../nearmitra-windows-app/ARCHITECTURE_AUDIT_M20_2026-12-06.md) and [ADRs](../nearmitra-windows-app/ARCHITECTURE_ADRS_M20_2026-12-06.md).
-- [Updated execution plan](../nearmitra-windows-app/NearMitra_Autonomous_Execution_Plan_v1.md), [status](../nearmitra-windows-app/DEVELOPMENT_STATUS.md), [decisions](../nearmitra-windows-app/DEVELOPMENT_DECISIONS.md) and [risk register](../nearmitra-windows-app/DEVELOPMENT_RISK_REGISTER.md).
-- [Final P7 acceptance](../nearmitra-windows-app/P7_INDEPENDENT_CORE_ACCEPTANCE.md), [deferred integration decisions](../nearmitra-windows-app/P7_PENDING_APPROVALS.md), current Go/Flutter manifests, public source imports, embeds, tests, build scripts, ignore rules and contributor instructions.
+- [Master architecture v3](architecture/NearMitra_Master_Architecture_v3_FINAL.md), [architecture audit](architecture/ARCHITECTURE_AUDIT_M20_2026-12-06.md) and [ADRs](architecture/ARCHITECTURE_ADRS_M20_2026-12-06.md).
+- [Updated execution plan](governance/NearMitra_Autonomous_Execution_Plan_v1.md), [status](development/DEVELOPMENT_STATUS.md), [decisions](development/DEVELOPMENT_DECISIONS.md) and [risk register](development/DEVELOPMENT_RISK_REGISTER.md).
+- [Final P7 acceptance](development/P7_INDEPENDENT_CORE_ACCEPTANCE.md), [deferred integration decisions](development/P7_PENDING_APPROVALS.md), current Go/Flutter manifests, public source imports, embeds, tests, build scripts, ignore rules and contributor instructions.
 
 Architecture requirements describe intended boundaries; only existing source and executed evidence establish implementation. This audit did not perform a new vulnerability scan, secret-history audit, application build or application test run.
 
@@ -190,9 +194,9 @@ For a committed migration, prefer an explicitly approved revert of the migration
 
 Keep old ignored P7 source freezes and raw results immutable. New migration receipts refer to them as prior epochs, with their own path mapping and hashes. Do not overwrite them to make relocated paths look historically tested.
 
-## 11. Decision requested and current limits
+## 11. Approved decision and execution limits
 
-Recommended approval package:
+Approved package (execution remains subject to the stated stage gates):
 
 1. Adopt the management document's monorepo target through M0–M7, with the single application Go module/root strategy and the explicit package-discovery prerequisite; preserve the upstream SDK module.
 2. Move Flutter as one project to `apps/android/`; align existing Go layers/consumers with the proposed map, retaining mixed packages until their verified slice is ready.
@@ -203,4 +207,4 @@ External consumers of old raw filesystem entry paths, GitHub account settings/CI
 
 This report is a root source/path/self-review audit. Delegated review attempts did not complete because of workspace-credit errors and are **NOT counted as independent review PASS**. A new independent review can be added when available before migration acceptance; no implementation or test result is claimed from those attempts.
 
-**Current outcome:** P7 scoped closure is approved and recorded; repository restructuring is PLAN ONLY, awaiting review. No files were moved, no source/dependency/build output changed, no Git mutation was performed and P8/public SDK/release work has not begun.
+**Current outcome:** The maintainer accepts the completed M0-M7 restructuring, README-only future reservations and existing local validation and approves the final reviewed LOCAL checkpoint. See [checkpoint scope](development/REPOSITORY_MIGRATION_CHECKPOINT.md), [migration report](development/REPOSITORY_MIGRATION_ACCEPTANCE.md), [path inventory](development/REPOSITORY_MIGRATION_PATHS.tsv) and [package graph](development/REPOSITORY_MIGRATION_GRAPH.md). Preserve ancestor1832088/history. No remote push/settings change or new successful-regression rerun. After checkpoint verification, only read-only P8 review/planning is authorized; P8 implementation requires plan approval. HostedCI NOT RUN and all integration deferrals retain actual status. Earlier audit/proposal text is the pre-migration baseline.

@@ -1,6 +1,6 @@
 # Contributing to NearMitra
 
-Contributions to the Android app and Windows desktop app are welcome: bug reports, documentation, tests, accessibility improvements and focused fixes all help. Read the [project README](README.md) and [Windows README](nearmitra-windows-app/README.md) for current behavior and known limitations.
+Contributions to the Android app and Windows desktop app are welcome: bug reports, documentation, tests, accessibility improvements and focused fixes all help. Read the [project README](README.md) and [Windows README](docs/guides/windows/README.md) for current behavior and known limitations.
 
 ## Before starting
 
@@ -12,13 +12,13 @@ Keep discussions respectful and focused on the work. Share enough context for so
 
 | Path | Purpose |
 |---|---|
-| `lib/` | Flutter app, UI, local networking, WAN services and conversation routing |
-| `android/app/src/main/kotlin/com/farmitra/nearby/` | Android platform channels, foreground service, notifications and device integrations |
-| `test/` | Flutter unit, widget and protocol regression tests |
-| `nearmitra-windows-app/internal/` | Windows Go backend and native integrations |
-| `nearmitra-windows-app/internal/ui/web/` | Embedded desktop HTML/CSS/JavaScript and JavaScript tests |
-| `nearmitra-windows-app/installer/` | Windows installer and installer tests |
-| `nearmitra-windows-app/IOT_SETUP.md` | Feature details, hardware contracts and release validation notes |
+| `apps/android/lib/` | Flutter app, UI, local networking, WAN services and conversation routing |
+| `apps/android/android/app/src/main/kotlin/com/farmitra/nearby/` | Android platform channels, foreground service, notifications and device integrations |
+| `apps/android/test/` | Flutter unit, widget and protocol regression tests |
+| `core/`, `runtime/`, `platform/`, `transports/`, `protocols/`, `providers/` | Windows Go backend and native integrations |
+| `apps/windows/internal/ui/web/` | Embedded desktop HTML/CSS/JavaScript and JavaScript tests |
+| `apps/windows/installer/` | Windows installer and installer tests |
+| `docs/guides/windows/IOT_SETUP.md` | Feature details, hardware contracts and release validation notes |
 
 ## Fork and create a branch
 
@@ -36,39 +36,44 @@ Use a short branch name such as `fix/background-notifications`, `feat/device-sea
 
 ## Android and Flutter setup
 
-Install Flutter compatible with `pubspec.yaml`, Android SDK/build tools matching the Gradle configuration, and JDK 17. Set your local Flutter/SDK paths using Flutter tooling or `android/local.properties`; do not commit machine-specific paths. The current APK has minimum API 24 and target/compile SDK 36.
+Install Flutter compatible with `apps/android/pubspec.yaml`, Android SDK/build tools matching the Gradle configuration, and JDK 17. Set your local Flutter/SDK paths using Flutter tooling or `apps/android/android/local.properties`; do not commit machine-specific paths. The current APK has minimum API 24 and target/compile SDK 36.
 
-From the repository root:
+From the Flutter project directory:
 
 ```bash
-flutter pub get
-flutter devices
-flutter run -d YOUR_DEVICE_ID
+cd apps/android
+flutter pub get --enforce-lockfile
+flutter test
+flutter analyze
 ```
 
 Nearby LAN development should work independently of WAN. For Firebase/WAN, follow [Bring your own Firebase](docs/FIREBASE_SETUP.md): download your own Android `google-services.json`, supply the ignored Dart configuration, and point Windows at your own Realtime Database. For cloud AI work, configure your own provider credentials. Do not use the maintainer's live Firebase project for automated tests, pairing experiments or database cleanup. Keep your local Firebase configuration changes out of the pull request unless the change explicitly concerns configuration.
+
+Device runs, APK packaging and signing need their own authorization; source tests do not certify hardware.
 
 Useful checks:
 
 ```bash
 flutter test
 flutter analyze
-flutter build apk --release
+cd android
+gradlew.bat --no-daemon :app:testDebugUnitTest
 ```
 
 Format changed Dart files with `dart format path/to/changed_file.dart`. If analysis reports pre-existing findings, state them in the pull request and avoid introducing new findings in the changed files. The Android release configuration currently uses a debug signing key; release builds are for local validation, not proof of store-ready signing.
 
 ## Windows setup
 
-Use Windows 10/11 x64, Go 1.23 or newer, and Node.js with `node --test` support. Run these commands from `nearmitra-windows-app` in a Windows terminal:
+Use Windows 10/11 x64 and the approved Go 1.26.12 compiler; minimum Go 1.25.0 is a separate compatibility lane. Existing JavaScript validation uses Node 22.13.1. Set `NEARMITRA_GO` and, for race, `NEARMITRA_CC` to the verified tools. Run the versioned runner from the repository root:
 
 ```bat
-build-installer.bat
-go test ./...
-node --test --test-reporter=dot internal/ui/web/*.test.cjs installer/web/app.test.cjs
+python scripts/ci/validate.py windows
+python scripts/ci/validate.py js
+python scripts/ci/validate.py protocol
+python scripts/ci/validate.py security
 ```
 
-Build before testing a fresh checkout: the installer embeds the generated `installer/NearMitra.exe`. Installer tests compare that payload with `build/windows-release/NearMitra.exe`. Linux-only Go checks do not cover the native Windows implementation. Apply `gofmt` to changed Go files. See the [Windows build instructions](nearmitra-windows-app/README.md#build-from-source) and [signing guide](nearmitra-windows-app/WINDOWS_SIGNING.md) for more details.
+The runner prepares a real unsigned desktop compile input at `apps/windows/installer/NearMitra.exe` and compares it with `build/windows-release/NearMitra.exe`. Never run signing/install/release scripts just to compile fresh-checkout tests. Linux-only Go checks do not cover the native Windows implementation. Run race with process-local `NEARMITRA_CI_MODE=race`; repeat exact-minimum with `NEARMITRA_CI_MODE=minimum` and its exact executable. The runner refuses occupied fixture ports and uses isolated profiles/hardware opt-outs. Apply `gofmt` to changed Go files. See the [Windows build instructions](docs/guides/windows/README.md#build-from-source) and [signing guide](docs/guides/windows/WINDOWS_SIGNING.md) for more details.
 
 ## Implementation expectations
 
@@ -85,7 +90,7 @@ Run checks relevant to your change. Documentation-only edits need link/path and 
 
 For networking, notification, media or lifecycle changes, record the actual device/OS and the steps tested. Include the connection mode, sender/receiver direction, firewall or permission conditions, and whether the app was open, minimized, screen-locked or removed from Recent apps. Verify recovery after a network interruption and check for duplicate messages or notifications.
 
-The Android Recent-apps swipe-away notification issue is currently unresolved. A foreground-service notification alone does not prove that the message listener is running. Keep that limitation visible until a reproducible device test demonstrates the fix.
+Android background results are device/version/lifecycle-specific; use the dated background verification report. A foreground-service notification alone does not prove that the listener survives every lifecycle case. This source migration does not rerun or certify physical background delivery.
 
 ## Reporting a bug
 
@@ -119,6 +124,10 @@ By submitting a contribution for inclusion in NearMitra, you agree that your con
 
 ## Firebase / Internet contributions
 
-Read [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) before testing WAN. The checked-in examples contain placeholders only. `google-services.json`, generated FlutterFire project config and `config/firebase.local.json` are ignored; the tracked `lib/firebase_options.dart` is a build-time configuration loader and must stay free of live project values. Normal Android builds can use the ignored native JSON directly, including `project_info.firebase_url`. Native Windows uses an owner-supplied RTDB REST URL, not Android Google Services configuration; its optional `internal/wan/firebase_config.local.go` is ignored and included automatically in local Go builds. Keep local config files when publishing source.
+Read [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) before testing WAN. The checked-in examples contain placeholders only. `google-services.json`, generated FlutterFire project config and `config/firebase.local.json` are ignored; the tracked `apps/android/lib/firebase_options.dart` is a build-time configuration loader and must stay free of live project values. Normal Android builds can use the ignored native JSON directly, including `project_info.firebase_url`. Native Windows uses an owner-supplied RTDB REST URL, not Android Google Services configuration; its optional `transports/wan/firebase_config.local.go` is ignored and included automatically in local Go builds. Keep local config files when publishing source.
 
 Use the local emulator for the existing unauthenticated protocol. Hosted deployment requires implementing compatible authentication and rules on both clients; application pairing alone is not database authorization. Never test against the maintainer's database or include credentials, real project IDs or runtime config in a pull request. Check both clean-checkout Nearby operation and your explicitly configured WAN setup.
+
+## Architecture and migration gates
+
+Use one authoritative runtime; UI, CLI and MCP are consumers. Preserve goldens, module identity, native ownership and private local files. Read [AGENTS.md](AGENTS.md), [architecture](ARCHITECTURE.md) and [current migration report](docs/development/REPOSITORY_MIGRATION_ACCEPTANCE.md). Public SDKs, P8, release work, remote pushes/settings and destructive Git actions require their separate maintainer decisions. A public runner static check is not an executed hosted CI run.
