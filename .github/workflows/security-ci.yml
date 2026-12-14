@@ -47,6 +47,11 @@ jobs:
           # independent of the application's local SDK replacement.
           go mod download github.com/modelcontextprotocol/go-sdk@v1.9.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The offline mapped analysis inspects the complete selected module
+          # graph, including metadata not fetched by lazy `go mod download`.
+          # Read the existing graph now; do not change any version or manifest.
+          go list -mod=readonly -m -json all
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go mod verify
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git diff --exit-code -- go.mod go.sum

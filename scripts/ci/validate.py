@@ -96,6 +96,19 @@ class Validation:
                            "raceWarnings": (stdout + stderr).count(b"WARNING: DATA RACE")})
         self.results.append(record)
         (self.out / (label + ".json")).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        if result.returncode or (tests and (record["failureEvents"] or record["raceWarnings"])):
+            # Hosted runners retire the local evidence directory. Surface bounded
+            # command output before failing, without exporting profiles or env.
+            diagnostic = stdout.decode("utf-8-sig", errors="replace")
+            if tests:
+                failed = {(v.get("Package"), v.get("Test")) for v in record["failureEvents"]}
+                diagnostic = "".join(v.get("Output", "") for v in events
+                                     if v.get("Action") == "output" and
+                                     (v.get("Package"), v.get("Test")) in failed)
+            print(json.dumps({"failedCommand": label, "exitCode": result.returncode,
+                              "stdoutTail": diagnostic[-32768:],
+                              "stderrTail": stderr.decode("utf-8-sig", errors="replace")[-16384:]},
+                             ensure_ascii=True), flush=True)
         require(result.returncode == 0 or allow_findings, label + " failed; inspect " + str(self.out))
         if tests:
             require(bool(record["packages"]) and not record["failureEvents"] and record["raceWarnings"] == 0, "Failed test evidence retained")

@@ -1805,3 +1805,29 @@ build/github-push-20261214. Use configured Git identity or the clearly labeled
 existing process-only local checkpoint identity; do not change Git configuration.
 HostedCI execution is distinct from source publication, not assumed PASS. All
 integration deferrals retain actual status; P8 plan approval remains next.
+
+## DEV-173 - Conditional PR integration and diagnosis of hosted CI failures
+
+14 December 2026. The maintainer conditionally authorizes migration -> develop
+and develop -> main PR merge commits, preserving all history, then a pushed
+feature/p8-dynamic-ui branch from verified updated develop. Required hosted checks
+must pass on the applicable candidates; failed checks, conflicts or unavailable
+permissions stop dependent operations. No force push, branch deletion, bypass,
+remote configuration, release or P8 implementation is authorized.
+
+The authenticated remote audit found both portable Core lanes PASS and six failed
+jobs at137d270. No merge was attempted. The subsequent continuation requests
+authorize targeted CI preparation and failure-reporting corrections, preserving
+the original failed runs. Exact required NDK/compiler/module pins remain; missing
+runner tools/cache are provisioned explicitly in disposable CI only. Never change
+application dependencies, skip tests, hide findings or enable downloads inside
+the controlled offline analysis to make these gates green.
+
+The initial archive directory case-alias, missing Android NDK and hidden full-Go/
+SDK subprocess logs are investigated in build/github-merge-audit-20261214.
+Existing successful local regression suites are retained; verify changed tooling
+with focused controls and actual hosted results. Remote security features are
+recorded as disabled, not silently enabled or treated as proof of clearance.
+Preserve1832088/d848020, private/generated exclusions/licenses, independent Core,
+functional UI and every integration deferral. Rollback uses reviewed owned hunks
+or a normal revert, never history rewrite. P8 remains plan-only.

@@ -58,17 +58,32 @@ if ($LASTEXITCODE) { throw 'Compiler archive type listing failed' }
 if ($ciNames.Count -ne 9703 -or $ciDetails.Count -ne $ciNames.Count) { throw 'Compiler archive entry inventory changed' }
 $ciExpanded = 0L
 $ciUniqueNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+$ciExactNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$ciNsisDirectoryAliasCount = 0
+$ciNsisFirstDirectoryValidated = $false
 for ($ciIndex = 0; $ciIndex -lt $ciNames.Count; $ciIndex++) {
     $ciName = [string]$ciNames[$ciIndex]
     $ciParts = $ciName.TrimEnd('/').Split('/')
     if ($ciName.Length -gt 1024 -or $ciName.Contains('\') -or $ciName.Contains(':') -or $ciName.StartsWith('/') -or $ciParts[0] -cne 'w64devkit' -or $ciParts -contains '..' -or $ciParts -contains '.' -or $ciParts -contains '') { throw 'Unsafe compiler archive path' }
-    if (-not $ciUniqueNames.Add($ciName.TrimEnd('/'))) { throw 'Duplicate Windows compiler archive path' }
     $ciFields = ([string]$ciDetails[$ciIndex]) -split '\s+', 9
     if ($ciFields.Count -ne 9 -or $ciFields[8] -cne $ciName -or $ciFields[0][0] -notin @('d', '-')) { throw 'Unsupported compiler archive entry type' }
+    # This hash-pinned upstream archive contains Bin/ and bin/ for two distinct
+    # NSIS support files. Windows merges only these zero-byte directory entries;
+    # retain rejection of repeated exact names, file collisions and other aliases.
+    if ($ciName -ceq 'w64devkit/share/nsis/Bin/') {
+        if ($ciFields[0][0] -cne 'd' -or [long]$ciFields[4] -ne 0) { throw 'Unexpected NSIS directory alias type or size' }
+        $ciNsisFirstDirectoryValidated = $true
+    }
+    if (-not $ciExactNames.Add($ciName)) { throw 'Duplicate exact compiler archive path' }
+    if (-not $ciUniqueNames.Add($ciName.TrimEnd('/'))) {
+        if ($ciName -cne 'w64devkit/share/nsis/bin/' -or -not $ciNsisFirstDirectoryValidated -or
+            $ciFields[0][0] -cne 'd' -or [long]$ciFields[4] -ne 0 -or $ciNsisDirectoryAliasCount -ne 0) { throw 'Duplicate Windows compiler archive path' }
+        $ciNsisDirectoryAliasCount++
+    }
     $ciExpanded += [long]$ciFields[4]
     if ($ciExpanded -gt 1GB) { throw 'Compiler expanded-size ceiling exceeded' }
 }
-if ($ciExpanded -ne 762570034L) { throw 'Compiler archive expanded size changed' }
+if ($ciExpanded -ne 762570034L -or $ciNsisDirectoryAliasCount -ne 1) { throw 'Compiler archive expanded inventory changed' }
 $ciDrive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($ciToolRoot))
 if ($ciDrive.AvailableFreeSpace -lt $ciExpanded + 1GB) { throw 'Insufficient compiler extraction space' }
 $ciExtract = Join-Path $ciToolRoot 'extracted'

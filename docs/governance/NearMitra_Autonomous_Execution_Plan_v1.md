@@ -3,6 +3,22 @@
 
 ## 1. Authority and source of truth
 
+### Current conditional GitHub integration - hosted checks must pass
+
+14 December 2026. The maintainer authorizes remote branch/configuration/ancestry
+review, then history-preserving PR merges migration -> develop -> main only after
+required validation passes, with verified updated develop as the source of
+feature/p8-dynamic-ui. Stop/report any failed CI, missing permission or conflict.
+The first hosted attempt failed six checks and passed both portable Core lanes;
+dependent merges and feature-branch creation have not run. Subsequent continuation
+authorizes targeted CI diagnosis/preparation/reporting fixes and normal branch
+publication for validation, not bypassing checks or changing application/tool pins.
+Ephemeral runner provisioning of existing pins must retain provenance and fail
+closed. No force push, branch deletion, remote settings, release or P8 source work.
+Preserve local acceptance and all deferred integration requirements. Current
+evidence: build/github-merge-audit-20261214; older NOT RUN/no-merge statements are
+historical for the earlier publication scope only.
+
 ### Latest publication authorization - current accepted Core branch
 
 14 December 2026. The maintainer explicitly requests GitHub publication of the

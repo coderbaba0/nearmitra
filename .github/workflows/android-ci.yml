@@ -73,12 +73,40 @@ jobs:
         run: flutter analyze --no-pub
       - name: Run Flutter tests without devices or a live backend
         run: flutter test --no-pub
+      - name: Prepare the declared NDK versions in the disposable runner
+        timeout-minutes: 10
+        working-directory: apps/android/android
+        run: |
+          # AGP 8.7.3 requires its default NDK during configuration; Flutter's
+          # declared 28.2 pin is also retained.
+          # These are existing build pins, not an application upgrade. Setup is
+          # limited to this disposable runner; Gradle auto-download stays off.
+          if ($env:GITHUB_ACTIONS -cne 'true' -or -not $env:RUNNER_TEMP) { throw 'NDK preparation is only authorized in a disposable GitHub runner' }
+          $ciNdkSdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          if (-not $ciNdkSdkRoot -or -not [IO.Path]::IsPathRooted($ciNdkSdkRoot)) { throw 'An existing Android SDK is required' }
+          $ciNdkSdkRoot = [IO.Path]::GetFullPath($ciNdkSdkRoot)
+          $ciNdkManager = Join-Path $ciNdkSdkRoot 'cmdline-tools/latest/bin/sdkmanager.bat'
+          if (-not (Test-Path -LiteralPath $ciNdkManager -PathType Leaf)) { throw 'Use the runner-provided official Android SDK manager' }
+          $ciNdkLicense = Join-Path $ciNdkSdkRoot 'licenses/android-sdk-license'
+          if (-not (Test-Path -LiteralPath $ciNdkLicense -PathType Leaf) -or (Get-Item -LiteralPath $ciNdkLicense).Length -eq 0) { throw 'The runner must already have the required Android SDK license acceptance' }
+          foreach ($ciNdkRevision in @('27.0.12077973', '28.2.13676358')) {
+            $ciNdkProperties = Join-Path $ciNdkSdkRoot "ndk/$ciNdkRevision/source.properties"
+            if (-not (Test-Path -LiteralPath $ciNdkProperties -PathType Leaf)) {
+              # Decline any unexpected license prompt; never accept licenses here.
+              'n' | & $ciNdkManager "--sdk_root=$ciNdkSdkRoot" --channel=0 --install "ndk;$ciNdkRevision"
+              if ($LASTEXITCODE) { throw "Exact existing NDK preparation failed: $ciNdkRevision" }
+            }
+            if (-not (Test-Path -LiteralPath $ciNdkProperties -PathType Leaf)) { throw "Required NDK is still unavailable: $ciNdkRevision" }
+            $ciNdkObserved = @(Get-Content -LiteralPath $ciNdkProperties | Where-Object { $_ -match '^Pkg\.Revision\s*=' })
+            if ($ciNdkObserved.Count -ne 1 -or ($ciNdkObserved[0] -replace '^Pkg\.Revision\s*=\s*', '').Trim() -cne $ciNdkRevision) { throw "NDK revision verification failed: $ciNdkRevision" }
+            Write-Output "Verified existing build NDK pin $ciNdkRevision in disposable runner."
+          }
       - name: Run native app unit tests with installed SDK 36 and JDK 17
         working-directory: apps/android/android
         run: |
           if (Test-Path -LiteralPath 'app/google-services.json') { throw 'Private Firebase configuration must remain absent' }
           $ciNativeSdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
-          if (-not $ciNativeSdkRoot -or -not [IO.Path]::IsPathRooted($ciNativeSdkRoot)) { throw 'Configure an existing Android SDK; CI will not install SDK packages' }
+          if (-not $ciNativeSdkRoot -or -not [IO.Path]::IsPathRooted($ciNativeSdkRoot)) { throw 'Configure the existing Android SDK with the explicitly prepared NDK pins' }
           $ciNativeSdkRoot = [IO.Path]::GetFullPath($ciNativeSdkRoot)
           if (-not (Test-Path -LiteralPath (Join-Path $ciNativeSdkRoot 'platforms/android-36/android.jar') -PathType Leaf)) { throw 'Installed Android SDK platform 36 is required' }
           if (-not $env:JAVA_HOME -or -not (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin/java.exe') -PathType Leaf)) { throw 'Verified JDK 17 is required' }

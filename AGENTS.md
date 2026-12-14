@@ -4,6 +4,18 @@ Read the latest maintainer instruction, [execution plan](docs/governance/NearMit
 
 ## Current authority
 
+Latest maintainer instruction, 14 December 2026: audit the remote main, develop
+and migration branches, then use history-preserving PR merge commits only after
+all required hosted validation passes. Verify merged develop before proposing
+develop into main; create/push feature/p8-dynamic-ui from verified updated develop
+only after those gates. Stop/report failed checks, missing permissions or conflicts.
+The subsequent request to continue authorizes diagnosing and correcting the failed
+CI preparation/reporting, retaining failed receipts and unchanged application pins.
+Runner-only resolution of existing tool pins is preparation, not a workstation
+installation or dependency upgrade. No bypass, force push, branch deletion,
+remote settings, release or P8 implementation. Earlier no-merge wording below is
+historical for this explicitly conditional operation.
+
 Latest maintainer instruction, 14 December 2026: publish the completed accepted Core work to the existing GitHub origin. This explicitly authorizes a reviewed documentation checkpoint and normal push of the current `chore/monorepo-migration-20261214` branch, including accepted P7/migration/reservations and the P8 planning documents. Earlier no-push wording is historical for this operation only. No merge/rebase/force push, remote settings, release, new restructuring or P8 implementation is authorized. Keep private/generated files excluded, preserve all history and verify the exact remote branch hash after pushing. Do not repeat successful regressions for this publication.
 
 Latest maintainer decision, 14 December 2026: completed restructuring, README-only future reservations and existing local validation are accepted. Review all staged/unstaged migration content and create the explicitly approved final LOCAL migration checkpoint, preserving ancestor1832088 and Git history. Do not push, change remote settings, repeat successful regression tests or restructure further without a specific technical reason. AFTER that checkpoint, only read-only P8 source/design review and a reviewable implementation plan are authorized. P8 implementation, public SDK/platform implementation and releases still require separate approval. Earlier no-commit/P8 wording below is historical except for these exact authorizations.

@@ -168,6 +168,13 @@ class Analysis:
         self.commands.append(row)
         self.record(label + '-command.json', row)
         raw, error = stdout.read_text(encoding='utf-8-sig'), stderr.read_text(encoding='utf-8-sig')
+        if reason or code != 0 or error.strip():
+            # These commands only inspect the reviewed public source/tool scope.
+            # JSON escaping prevents child output becoming workflow commands;
+            # keep bounded diagnostics visible when hosted runner files expire.
+            print(json.dumps({'commandDiagnostic': label, 'exitCode': code,
+                              'watchdogReason': reason, 'stdoutTail': raw[-8192:],
+                              'stderrTail': error[-8192:]}, ensure_ascii=True), flush=True)
         require(not reason and (code == 0 or allow_nonzero), label + ' failed; actual logs retained')
         require(not error.strip(), label + ' stderr retained; coverage stays open')
         return raw, row

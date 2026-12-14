@@ -1,5 +1,33 @@
 # Development status
 
+## Current GitHub integration gate - failed hosted CI under investigation
+
+14 December 2026. Published migration/planning checkpoint
+`137d2706c5841ecaa1412fdaac73558678c571b8` is verified on origin. The maintainer
+conditionally authorizes PR merge commits migration -> develop -> main, followed
+by feature/p8-dynamic-ui from validated develop. All required checks must pass;
+failed checks, conflicts or missing permissions stop dependent Git operations.
+No PR/merge or P8 feature branch has been created at this audit checkpoint.
+
+Actual first hosted execution: portable Core Go1.25.0 and1.26.12 PASS; Windows
+normal/race/minimum, protocol, mapped-SDK security and native Android jobs FAIL.
+These failures supersede earlier NOT RUN statements for this published epoch.
+Race/protocol preparation rejects the pinned archive's case-alias directory;
+native Android lacks existing required NDK pins on the runner. Full Windows and
+mapped-SDK subprocess errors were hidden in runner-local receipts; diagnostic
+reporting and exact preparation are being repaired without weakening gates.
+Flutter analysis/tests and the application source security scan passed their
+individual steps; the containing jobs remain FAIL. No security finding clearance
+or full Windows pass is inferred from preparation errors.
+
+Remote heads at the audit: main f3bacc5, develop0342bbd, migration137d270.
+Account has push/admin access; branches are unprotected with no enforced status
+contexts. Secret scanning, push protection and Dependabot security updates are
+disabled. Settings remain unchanged; project CI requirements still apply.
+Accepted local regression results and1832088/d848020/history remain intact.
+Evidence: build/github-merge-audit-20261214. All integration deferrals remain;
+P8 implementation still needs plan approval. No releases or force pushes.
+
 ## Current sharing scope - accepted Core/migration and P8 plan on GitHub
 
 14 December 2026. The maintainer explicitly requests publishing the completed
