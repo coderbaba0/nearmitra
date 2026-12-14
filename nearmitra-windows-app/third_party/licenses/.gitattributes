@@ -1,0 +1,2 @@
+# Preserve the exact upstream notice bytes and their documented SHA-256 values.
+*.txt -text

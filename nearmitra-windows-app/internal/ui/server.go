@@ -28,6 +28,7 @@ import (
 	"nearmitra-windows-app/internal/calling"
 	"nearmitra-windows-app/internal/chat"
 	"nearmitra-windows-app/internal/config"
+	"nearmitra-windows-app/internal/credentials"
 	"nearmitra-windows-app/internal/extensions"
 	"nearmitra-windows-app/internal/iot"
 	"nearmitra-windows-app/internal/models"
@@ -524,6 +525,10 @@ func (hs *HTTPServer) handleManualPair(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if !hs.requireChatStorage(w) {
 		return
 	}
@@ -553,16 +558,23 @@ func (hs *HTTPServer) handleSendFile(w http.ResponseWriter, r *http.Request) {
 		filePath = path
 	}
 
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	hs.AddLog("[TRANSFER] File send requested.")
 	if targetIP == "" {
 		http.Error(w, "Select an available Nearby device", 400)
 		return
 	}
-	sent, err := hs.sendChatAttachment(targetIP, filePath, false, r.URL.Query().Get("peer_id"))
+	sent, err := hs.sendChatAttachmentContext(r.Context(), targetIP, filePath, false, r.URL.Query().Get("peer_id"))
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(502)
+		w.WriteHeader(outgoingSendHTTPStatus(r.Context(), err, 502))
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -646,9 +658,9 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	sent, err := hs.sendChatAttachment(targetIP, path, false, r.URL.Query().Get("peer_id"))
+	sent, err := hs.sendChatAttachmentContext(r.Context(), targetIP, path, false, r.URL.Query().Get("peer_id"))
 	if err != nil {
-		http.Error(w, err.Error(), 502)
+		http.Error(w, err.Error(), outgoingSendHTTPStatus(r.Context(), err, 502))
 		return
 	}
 	if err := r.Context().Err(); err != nil {
@@ -660,6 +672,10 @@ func (hs *HTTPServer) handleSendFileUpload(w http.ResponseWriter, r *http.Reques
 }
 
 func (hs *HTTPServer) handleSendFolder(w http.ResponseWriter, r *http.Request) {
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if !hs.requireChatStorage(w) {
 		return
 	}
@@ -669,16 +685,23 @@ func (hs *HTTPServer) handleSendFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	folder, err := SelectFolderDialog(hs.cfgMgr.GetConfig().SaveDirectory)
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if err == nil && folder != "" {
 		if targetIP == "" {
 			http.Error(w, "Select an available Nearby device", 400)
 			return
 		}
-		sent, err := hs.sendChatAttachment(targetIP, folder, true, r.URL.Query().Get("peer_id"))
+		sent, err := hs.sendChatAttachmentContext(r.Context(), targetIP, folder, true, r.URL.Query().Get("peer_id"))
 		if err != nil {
 			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(502)
+			w.WriteHeader(outgoingSendHTTPStatus(r.Context(), err, 502))
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+		if r.Context().Err() != nil {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -705,6 +728,10 @@ func (hs *HTTPServer) requireChatStorage(w http.ResponseWriter) bool {
 }
 
 func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if !hs.requireChatStorage(w) {
 		return
 	}
@@ -727,11 +754,14 @@ func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
 		}
 		ip := peer.IP
 		msg.PeerIP = ip
-		stored, status, err := hs.persistChatSend(msg, func(pending models.ChatMessage) error {
-			return transfer.SendTextMessage(ip, pending.ID, pending.Text, pending)
+		stored, status, err := hs.persistChatSendContext(r.Context(), msg, func(pending models.ChatMessage) error {
+			return transfer.SendTextMessageContext(r.Context(), ip, pending.ID, pending.Text, pending)
 		})
 		if err != nil {
 			http.Error(w, err.Error(), status)
+			return
+		}
+		if r.Context().Err() != nil {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -740,6 +770,9 @@ func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := hs.chatMgr.AddMessage(msg); err != nil {
 		http.Error(w, err.Error(), 500)
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -973,7 +1006,7 @@ func (hs *HTTPServer) handleProfileUpdateWithRescan(w http.ResponseWriter, r *ht
 			return
 		}
 		hs.AddLog("[PROFILE] Device identity updated.")
-		go rescan()
+		rescan()
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -998,7 +1031,7 @@ func (hs *HTTPServer) handleProfileResetWithRescan(w http.ResponseWriter, r *htt
 		return
 	}
 	hs.AddLog("[PROFILE] Device identity reset to hardware defaults.")
-	go rescan()
+	rescan()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":      true,
@@ -1650,7 +1683,10 @@ func (hs *HTTPServer) handleAIQuery(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	resp, err := hs.aiService.GenerateResponse(body.Prompt)
 	if err != nil {
-		resp = fmt.Sprintf("Error: %v", err)
+		resp = "Error: The selected model provider request failed; no answer was accepted."
+		if errors.Is(err, credentials.ErrUnavailable) {
+			resp = "Error: " + credentials.ErrUnavailable.Error()
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"response": resp})
@@ -1777,28 +1813,14 @@ func getGPUName() string {
 	cmd := exec.Command("powershell", "-NoProfile", "-Command",
 		"(Get-CimInstance Win32_VideoController | Select-Object -First 1).Name")
 	out, err := cmd.Output()
-	if err != nil {
-		return "GPU (Direct3D 12)"
-	}
-	name := strings.TrimSpace(string(out))
-	if name == "" {
-		return "GPU (Direct3D 12)"
-	}
-	return name
+	return analyticsMetadataName(out, err, "GPU metadata unavailable")
 }
 
 func getCPUName() string {
 	cmd := exec.Command("powershell", "-NoProfile", "-Command",
 		"(Get-CimInstance Win32_Processor | Select-Object -First 1).Name")
 	out, err := cmd.Output()
-	if err != nil {
-		return fmt.Sprintf("%d-Core CPU", runtime.NumCPU())
-	}
-	name := strings.TrimSpace(string(out))
-	if name == "" {
-		return fmt.Sprintf("%d-Core CPU", runtime.NumCPU())
-	}
-	return name
+	return analyticsMetadataName(out, err, fmt.Sprintf("CPU model unavailable (%d logical processors)", runtime.NumCPU()))
 }
 
 func detectOllamaModels() (bool, []string) {
@@ -1827,7 +1849,7 @@ func detectOllamaModels() (bool, []string) {
 	cmd := exec.Command(ollamaExe, "list")
 	out, err := cmd.Output()
 	if err != nil {
-		return true, nil // Ollama present but no models
+		return true, nil // Executable found; failed enumeration says nothing about loaded models.
 	}
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	var models []string
@@ -1853,14 +1875,9 @@ func (hs *HTTPServer) handleAIAnalytics(w http.ResponseWriter, r *http.Request) 
 	cpuName := getCPUName()
 	ollamaInstalled, ollamaModels := detectOllamaModels()
 
-	ramLabel := fmt.Sprintf("%.1f GB Total • %d%% Used (%.1f GB Free)", totalRAM, usedPct, freeRAM)
-	gpuLabel := fmt.Sprintf("%s • Direct3D 12", gpuName)
-	speedLabel := "-- (Ollama not installed)"
-	if ollamaInstalled && len(ollamaModels) > 0 {
-		speedLabel = fmt.Sprintf("Ollama: %s (local)", ollamaModels[0])
-	} else if ollamaInstalled {
-		speedLabel = "Ollama installed • No models loaded"
-	}
+	ramLabel := analyticsMemoryLabel(totalRAM, usedPct, freeRAM)
+	gpuLabel := gpuName
+	speedLabel := analyticsOllamaLabel(ollamaInstalled, ollamaModels)
 
 	type PeerPermInfo struct {
 		ID         string `json:"id"`
@@ -1979,35 +1996,7 @@ func (hs *HTTPServer) handleIOTRemoteCam(w http.ResponseWriter, r *http.Request)
 }
 
 func (hs *HTTPServer) handleIOTNFCRead(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "POST required", 405)
-		return
-	}
-	var data map[string]interface{}
-	var err error
-	if iot.GetGatewayConfig().NFCURL != "" {
-		data, err = iot.ReadGateway(r.Context(), "nfc")
-	} else {
-		type nfcResult struct {
-			data map[string]interface{}
-			err  error
-		}
-		completed := make(chan nfcResult, 1)
-		go func() { d, e := iot.ReadLocalNFCTag(); completed <- nfcResult{d, e} }()
-		select {
-		case result := <-completed:
-			data, err = result.data, result.err
-		case <-time.After(8 * time.Second):
-			err = fmt.Errorf("NFC reader timed out; reconnect the reader and try again")
-		case <-r.Context().Done():
-			return
-		}
-	}
-	if err != nil {
-		http.Error(w, err.Error(), 503)
-		return
-	}
-	writeIOTJSON(w, data)
+	hs.handleIOTNFCReadWith(w, r, defaultNFCReadPorts())
 }
 
 func (hs *HTTPServer) handleIOTPrintGatepass(w http.ResponseWriter, r *http.Request) {
@@ -2091,20 +2080,7 @@ func (hs *HTTPServer) handleIOTPrint(w http.ResponseWriter, r *http.Request) {
 }
 
 func (hs *HTTPServer) handleIOTScan(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.Header().Set("Allow", http.MethodPost)
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
-		return
-	}
-	// Windows owns scan settings, device selection and the save dialog.
-	cmd := exec.Command("wiaacmgr.exe")
-	if err := cmd.Start(); err != nil {
-		http.Error(w, "Windows scanner could not be opened: "+err.Error(), http.StatusServiceUnavailable)
-		return
-	}
-	go func() { _ = cmd.Wait() }()
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{"opened": true})
+	hs.handleIOTScanWith(w, r, startWindowsScanner)
 }
 
 func (hs *HTTPServer) handleIOTSchedule(w http.ResponseWriter, r *http.Request) {
@@ -2651,10 +2627,18 @@ func (hs *HTTPServer) handleWanSessionDelete(w http.ResponseWriter, r *http.Requ
 }
 
 func (hs *HTTPServer) handleChatFolderArchive(w http.ResponseWriter, r *http.Request) {
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if !hs.requireChatStorage(w) {
 		return
 	}
 	folder, err := SelectFolderDialog(hs.cfgMgr.GetConfig().SaveDirectory)
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if err != nil || folder == "" {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -2667,11 +2651,14 @@ func (hs *HTTPServer) handleChatFolderArchive(w http.ResponseWriter, r *http.Req
 	defer os.RemoveAll(dir)
 	name := filepath.Base(folder) + ".zip"
 	path := filepath.Join(dir, name)
-	if err := transfer.ArchiveFolder(folder, path); err != nil {
+	if err := transfer.ArchiveFolderContext(r.Context(), folder, path); err != nil {
 		if writeTransferQuotaError(w, err) {
 			return
 		}
 		http.Error(w, err.Error(), 500)
+		return
+	}
+	if r.Context().Err() != nil {
 		return
 	}
 	w.Header().Set("Content-Type", "application/zip")

@@ -13,10 +13,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"nearmitra-windows-app/internal/extensions"
 	"nearmitra-windows-app/internal/localfile"
@@ -138,35 +136,6 @@ func TestRuntimeCommandAuthenticationReplayAndCallerDetach(t *testing.T) {
 	browser := runtimeCommandSession(t, f, "")
 	if w, _ := runtimeCommandCall(t, hs, browser.Token, runtimeCommandRequest(14, "detach", nil)); w.Code != 401 || !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", browser.Token)) {
 		t.Fatal("command detach removed a browser session")
-	}
-}
-
-func TestRuntimeCommandDuplicateFenceBoundsExpiryAndConcurrency(t *testing.T) {
-	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
-	c := &runtimeCommandService{used: make(map[string]time.Time), now: func() time.Time { return now }}
-	for i := 0; i < 64; i++ {
-		if status := c.consume(fmt.Sprintf("%064x", i)); status != "" {
-			t.Fatal("bounded command fence rejected an unused slot", status)
-		}
-	}
-	if c.consume(fmt.Sprintf("%064x", 64)) != "busy" || c.consume(fmt.Sprintf("%064x", 0)) != "duplicate_request" || len(c.used) != 64 {
-		t.Fatal("mutation fence capacity or duplicate precedence changed")
-	}
-	now = now.Add(time.Minute)
-	var accepted atomic.Int32
-	var workers sync.WaitGroup
-	for i := 0; i < 16; i++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			if c.consume(fmt.Sprintf("%064x", 64)) == "" {
-				accepted.Add(1)
-			}
-		}()
-	}
-	workers.Wait()
-	if accepted.Load() != 1 || len(c.used) != 1 {
-		t.Fatal("expiry failed to purge or simultaneous duplicate mutations were admitted")
 	}
 }
 

@@ -14,7 +14,8 @@ function fixture(live=false){
   createLinearGradient(){return {addColorStop(){}};},
   getImageData(){return {data:new Uint8ClampedArray(8*4*4)};}
  },{get(target,key){return key in target?target[key]:()=>{};}});
- const element=id=>{const node={style:{},innerText:'',textContent:'',classList:{add(){},remove(){},toggle(){}},getContext:()=>context};nodes.set(id,node);return node;};
+ const element=id=>{const node={style:{},innerHTML:'',innerText:'',textContent:'',classList:{add(){},remove(){},toggle(){}},getContext:()=>context,
+  insertAdjacentHTML(position,value){assert.equal(position,'beforeend');this.innerHTML+=value;}};nodes.set(id,node);return node;};
  element('cctvProcessedCanvas');element('cctvVisionStatsText');element('cctvPlaceholder');
  element('cctvLiveGraphCanvas');element('scopeMotionVal');element('scopeObjectsVal');element('scopeSensorVal');
  const video=element('remoteCctvVideo');Object.assign(video,{srcObject:live?{}:null,paused:false,readyState:live?2:0,videoWidth:8,videoHeight:4});
@@ -38,7 +39,7 @@ function fixture(live=false){
  });
  vm.runInContext(source,ctx,{filename:'app.js'});
  vm.runInContext("cctvStreamRole='remote';showToast=value=>{window.lastToast=value;};",ctx);
- return {ctx,nodes,text,downloads,blobs,requests,container,run:code=>vm.runInContext(code,ctx)};
+ return {ctx,nodes,text,downloads,blobs,requests,container,element,run:code=>vm.runInContext(code,ctx)};
 }
 
 test('actual live and standby canvas paths label generated analytics separately from video',()=>{
@@ -126,4 +127,123 @@ test('dormant AI helper prompts declare generated context without calling a prov
   assert.doesNotMatch(body,/using this live CCTV telemetry context|Analyze this real-time CCTV video telemetry/);
  }
  assert.equal(f.requests.length,0);
+});
+
+// These tests exercise the actual async controller functions, not copies of
+// their rendering logic. fetch is an in-memory stub and no UI startup runs.
+const hostile='<img src=x onerror="fixture()"> & "untrusted"';
+function escapeExpected(value){return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function aiFixture(reply,{exception,withMarked=true}={}){
+ const f=fixture();
+ f.element('cctvAiResponseBox');f.element('btnRunAiAudit');f.element('cctvAiCustomPrompt');
+ f.element('aiReasoningChatStream');f.element('aiWelcomeBox');f.element('aiReasoningTypingBar');f.element('aiReasoningTypingLabel');
+ f.ctx.provider=hostile;f.ctx.model=hostile;
+ f.run('appState.ai.provider=provider;appState.ai.model=model');
+ f.ctx.fetch=async(...args)=>{f.requests.push(args);if(exception)throw Error(exception);return {json:async()=>reply};};
+ f.markedCalls=0;
+ if(withMarked)f.ctx.marked={parse(value){f.markedCalls++;return '<marquee onmouseover="fixture()">'+value+'</marquee>';}};
+ return f;
+}
+function assertPlainMarkup(markup,value=hostile){
+ assert.ok(markup.includes(escapeExpected(value)),'untrusted text is visible as escaped text');
+ assert.ok(!markup.includes(value),'untrusted text is never inserted as HTML');
+ assert.doesNotMatch(markup,/<(?:img|script|marquee)\b/i);
+}
+function assertOneQuery(f){
+ assert.equal(f.requests.length,1,'one explicit invocation makes one model request');
+ assert.equal(f.requests[0][0],'/api/ai/query');
+ assert.equal(f.requests[0][1].method,'POST');
+ assert.equal(f.requests[0][1].headers['Content-Type'],'application/json');
+ return JSON.parse(f.requests[0][1].body).prompt;
+}
+
+test('audit helper escapes provider progress and model/latency labels while using safe markdown',async()=>{
+ const f=aiFixture({response:'**Report**\n`'+hostile+'`\n'+hostile,model:hostile,latency_ms:hostile});
+ const pending=f.run('runCctvAiAudit()');
+ assertPlainMarkup(f.nodes.get('cctvAiResponseBox').innerHTML,hostile.toUpperCase());
+ assert.match(f.nodes.get('cctvAiResponseBox').innerHTML,/SIMULATED/);
+ await pending;
+ const markup=f.nodes.get('cctvAiResponseBox').innerHTML;
+ assertPlainMarkup(markup);
+ assert.ok(markup.includes(escapeExpected(hostile)+'ms'),'latency text cannot introduce markup');
+ assert.match(markup,/<strong>Report<\/strong><br>/);
+ assert.ok(markup.includes('<code class="inline-code">'+escapeExpected(hostile)+'</code>'));
+ assert.match(markup,/SIMULATED Demo Briefing/);
+ assert.equal(f.markedCalls,0,'global raw-HTML markdown parser must not run');
+ const prompt=assertOneQuery(f);
+ assert.match(prompt,/SIMULATED demo annotations only/);
+ assert.match(prompt,/not measurements, verified detections or facts/);
+});
+
+test('audit helper escapes notices and thrown errors with no external markdown parser',async()=>{
+ for(const options of [{reply:{error:hostile},label:'AI Notice'},{exception:hostile,label:'AI Error'}]){
+  const f=aiFixture(options.reply||{}, {...options,withMarked:false});
+  await f.run('runCctvAiAudit("footfall")');
+  assertPlainMarkup(f.nodes.get('cctvAiResponseBox').innerHTML);
+  assert.ok(f.nodes.get('cctvAiResponseBox').innerHTML.includes(options.label));
+  assert.match(assertOneQuery(f),/SIMULATED.*visitor-footfall/);
+ }
+});
+
+test('custom helper keeps question and response inert, preserves formatting and simulation disclosure',async()=>{
+ const f=aiFixture({response:'**Answer**\n`'+hostile+'`\n'+hostile});
+ const input=f.nodes.get('cctvAiCustomPrompt');input.value='  '+hostile+'  ';
+ const pending=f.run('runCctvAiCustomQuery()');
+ assertPlainMarkup(f.nodes.get('cctvAiResponseBox').innerHTML,hostile.toUpperCase());
+ await pending;
+ const markup=f.nodes.get('cctvAiResponseBox').innerHTML;
+ assertPlainMarkup(markup);
+ assert.match(markup,/<strong>Answer<\/strong><br>/);
+ assert.ok(markup.includes('<code class="inline-code">'+escapeExpected(hostile)+'</code>'));
+ assert.equal(f.markedCalls,0);
+ assert.equal(input.value,'','successful custom prompt still clears the input');
+ const prompt=assertOneQuery(f);
+ assert.match(prompt,/SIMULATED example only/);
+ assert.match(prompt,/not measurements, verified detections or facts/);
+ assert.ok(prompt.includes('User Question: "'+hostile+'"'),'provider receives the original question as data');
+});
+
+test('custom helper handles provider errors and exceptions without rendering their HTML',async()=>{
+ for(const options of [{reply:{error:'**Notice**\n'+hostile}},{exception:hostile}]){
+  const f=aiFixture(options.reply||{}, {...options,withMarked:false});
+  f.nodes.get('cctvAiCustomPrompt').value='What does this simulated example show?';
+  await f.run('runCctvAiCustomQuery()');
+  const markup=f.nodes.get('cctvAiResponseBox').innerHTML;
+  assertPlainMarkup(markup);
+  if(!options.exception)assert.match(markup,/<strong>Notice<\/strong><br>/);
+  else assert.match(markup,/AI Error/);
+  assertOneQuery(f);
+ }
+ const empty=aiFixture({response:'unused'});empty.nodes.get('cctvAiCustomPrompt').value='  ';
+ await empty.run('runCctvAiCustomQuery()');
+ assert.equal(empty.requests.length,0,'empty question still does not submit a request');
+ assert.match(empty.ctx.window.lastToast,/enter a question/i);
+});
+
+test('active reasoning escapes configured provider/model headers and preserves response formatting',async()=>{
+ const f=aiFixture({response:'**Answer**\n`'+hostile+'`\n'+hostile});
+ f.ctx.prompt=hostile;
+ await f.run('sendReasoningQuery(prompt)');
+ const markup=f.nodes.get('aiReasoningChatStream').innerHTML;
+ assertPlainMarkup(markup);
+ assert.ok(markup.includes(escapeExpected(hostile.toUpperCase())),'configured provider label is escaped');
+ assert.ok(markup.includes('('+escapeExpected(hostile)+')'),'configured model label is escaped');
+ assert.match(markup,/<strong>Answer<\/strong><br>/);
+ assert.ok(markup.includes('<code class="inline-code">'+escapeExpected(hostile)+'</code>'));
+ assert.equal(f.markedCalls,0);
+ assert.equal(assertOneQuery(f),hostile,'reasoning request still submits the unchanged prompt');
+ assert.equal(f.nodes.get('aiReasoningTypingBar').style.display,'none');
+ assert.equal(f.nodes.get('aiReasoningTypingLabel').innerText,hostile.toUpperCase()+' ('+hostile+') is reasoning...');
+});
+
+test('dormant diagnostic console escapes its configured provider before the request completes',async()=>{
+ const f=aiFixture({response:'**Answer**\n'+hostile});
+ const consoleBody=f.element('aiConsoleBody');
+ const pending=f.run('executeAIQuery("fixture diagnostic question")');
+ assertPlainMarkup(consoleBody.innerHTML,hostile.toUpperCase());
+ await pending;
+ assertPlainMarkup(consoleBody.innerHTML);
+ assert.match(consoleBody.innerHTML,/<strong>Answer<\/strong><br>/);
+ assert.equal(assertOneQuery(f),'fixture diagnostic question');
+ assert.equal(f.markedCalls,0);
 });

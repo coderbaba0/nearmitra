@@ -15,32 +15,24 @@ import (
 	"nearmitra-windows-app/internal/resource"
 )
 
-func TestHeadlessResourceHostConstructsOnlyResourceOwners(t *testing.T) {
+func TestHeadlessResourceHostFacadeDoesNotConstructOrReplaceUI(t *testing.T) {
 	t.Setenv("APPDATA", t.TempDir())
 	previous := globalHTTPServer
 	t.Cleanup(func() { globalHTTPServer = previous })
 	if host, err := NewResourceHost(&extensions.LocalAdapterCatalog{}); err == nil || host != nil || globalHTTPServer != previous {
-		t.Fatal("invalid catalog replaced the process server or created a resource owner")
+		t.Fatal("invalid catalog replaced a desktop owner")
 	}
 	host, err := NewResourceHost(nil)
-	if err != nil || host == nil {
-		t.Fatal("cannot construct isolated resource host", err)
+	if err != nil || host == nil || globalHTTPServer != previous {
+		t.Fatal("resource-only constructor used or replaced the desktop owner", err)
 	}
-	hs := host.launcher.httpServer
-	if !hs.resourceMode || hs.extensionManager == nil || hs.workspace == nil || hs.serveRun != nil || hs.localAccess != nil ||
-		hs.cfgMgr != nil || hs.discovery != nil || hs.server != nil || hs.chatMgr != nil || hs.aiService != nil || hs.cctv != nil || hs.signaling != nil || hs.iotMgr != nil || hs.iotAuto != nil ||
-		hs.audioWorkflow != nil || hs.resourceScaleState != nil || hs.extensionDiscovery != nil || hs.agents != nil || hs.mediaAuthorization != nil {
-		t.Fatal("resource-only construction initialized a desktop, provider or listener owner")
+	if err := host.Run(nil); err == nil {
+		t.Fatal("facade admitted a missing root")
 	}
-	for i := 0; i < 3; i++ {
-		view := hs.resourceWorkspace().Snapshot()
-		if !view.Available || view.Pending || view.SelectedPeer != nil || view.Battery.LatestAttempt.Status != "not_requested" ||
-			view.Scale.Readiness != "unknown" || view.Scale.LatestAttempt.Status != "unavailable" || view.Audio.Available || view.Audio.Active || view.Audio.Session != nil || view.Ollama.Status != "unknown" || len(view.ExtensionCapabilities) != 0 {
-			t.Fatal("headless saved state claimed a probe, capture, check or grant")
-		}
-	}
-	if hs.audioWorkflow != nil || hs.resourceScaleState != nil || hs.serveRun != nil {
-		t.Fatal("saved headless queries created an active provider")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := host.Run(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatal("facade admitted a cancelled root", err)
 	}
 }
 
@@ -101,34 +93,7 @@ func TestHeadlessRoutesDenyLegacyUnboundAndDesktopOperations(t *testing.T) {
 	}
 }
 
-func TestHeadlessResourceRunRejectsNilAndCancelledRootsBeforeListeners(t *testing.T) {
-	hs, _, _, _ := runtimeCommandFixture(t)
-	host := &ResourceHost{launcher: &AppLauncher{httpServer: hs}}
-	if err := host.Run(nil); err == nil || hs.localHTTPRun() != nil {
-		t.Fatal("nil headless root acquired an HTTP owner")
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := host.Run(ctx); !errors.Is(err, context.Canceled) || hs.localHTTPRun() != nil {
-		t.Fatal("cancelled headless root acquired listeners", err)
-	}
-}
-
-func TestHeadlessResourceRunCannotAdoptOrStopExistingHTTPRun(t *testing.T) {
-	hs, run, _ := localHTTPFixture(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
-	hs.resourceMode = true
-	host := &ResourceHost{launcher: &AppLauncher{httpServer: hs}}
-	if err := host.Run(context.Background()); !errors.Is(err, errLocalServiceStart) {
-		t.Fatal("duplicate headless root did not report existing HTTP ownership", err)
-	}
-	if hs.localHTTPRun() != run || run.ctx.Err() != nil {
-		t.Fatal("duplicate headless startup replaced or cancelled the existing owner")
-	}
-	select {
-	case <-run.stopped:
-		t.Fatal("failed headless startup shut down another run")
-	default:
-	}
-}
+// Pure constructor/root/busy lifecycle assertions live beside the real host in
+// internal/resourcehost; legacy HTTPServer fixtures above retain route parity.
 
 var _ resource.SnapshotQuery = (*extensions.Manager)(nil)

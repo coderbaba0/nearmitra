@@ -151,6 +151,21 @@ type nativeLoopback struct {
 	cleanupOutcome          loopbackCleanupOutcome
 }
 
+// GetMixFormat owns at least WAVEFORMATEX's packed 18-byte prefix and cbSize
+// following bytes. The caller keeps that native allocation alive through this
+// copy and IAudioClient.Initialize, then frees it with CoTaskMemFree.
+func parseNativeLoopbackFormat(mix *byte) (loopbackFormat, error) {
+	if mix == nil {
+		return loopbackFormat{}, fmt.Errorf("Missing Windows audio format")
+	}
+	prefix := unsafe.Slice(mix, 18)
+	size := 18 + int(binary.LittleEndian.Uint16(prefix[16:18]))
+	if size > 256 {
+		return loopbackFormat{}, fmt.Errorf("Invalid Windows audio format size")
+	}
+	return parseLoopbackFormat(unsafe.Slice(mix, size))
+}
+
 func openNativeLoopback(id string) (*nativeLoopback, error) {
 	n := &nativeLoopback{}
 	success := false
@@ -184,22 +199,17 @@ func openNativeLoopback(id string) (*nativeLoopback, error) {
 	if err = audioCheck(n.device.Call(3, uintptr(unsafe.Pointer(&audioClientIID)), 23, 0, uintptr(unsafe.Pointer(&n.client))), "Activate system audio capture"); err != nil {
 		return nil, err
 	}
-	var mix uintptr
+	var mix *byte
 	if err = audioCheck(n.client.Call(8, uintptr(unsafe.Pointer(&mix))), "Read playback sample rate"); err != nil {
 		return nil, err
 	}
-	defer windowsaudio.Free(mix)
-	prefix := unsafe.Slice((*byte)(unsafe.Pointer(mix)), 18)
-	size := 18 + int(binary.LittleEndian.Uint16(prefix[16:18]))
-	if size > 256 {
-		return nil, fmt.Errorf("Invalid Windows audio format size")
-	}
-	n.format, err = parseLoopbackFormat(unsafe.Slice((*byte)(unsafe.Pointer(mix)), size))
+	defer windowsaudio.Free(uintptr(unsafe.Pointer(mix)))
+	n.format, err = parseNativeLoopbackFormat(mix)
 	if err != nil {
 		return nil, err
 	}
 	// Shared mode + AUDCLNT_STREAMFLAGS_LOOPBACK. No guessed sample rate.
-	if err = audioCheck(n.client.Call(3, 0, 0x20000, 1000000, 0, mix, 0), "Start playback loopback"); err != nil {
+	if err = audioCheck(n.client.Call(3, 0, 0x20000, 1000000, 0, uintptr(unsafe.Pointer(mix)), 0), "Start playback loopback"); err != nil {
 		return nil, err
 	}
 	if err = audioCheck(n.client.Call(14, uintptr(unsafe.Pointer(&audioCaptureIID)), uintptr(unsafe.Pointer(&n.capture))), "Open loopback packets"); err != nil {
@@ -219,7 +229,7 @@ func (n *nativeLoopback) endpoint() renderDevice {
 	return renderDevice{ID: n.endpointID, Name: n.name}
 }
 func (n *nativeLoopback) mixFormat() loopbackFormat { return n.format }
-func (n *nativeLoopback) packet() ([]byte, error) {
+func (n *nativeLoopback) packet() (packet []byte, packetErr error) {
 	var next uint32
 	if err := audioCheck(n.capture.Call(5, uintptr(unsafe.Pointer(&next))), "Read loopback packet size"); err != nil {
 		return nil, err
@@ -227,22 +237,36 @@ func (n *nativeLoopback) packet() ([]byte, error) {
 	if next == 0 {
 		return nil, nil
 	}
-	var data uintptr
+	var data *byte
 	var frames, flags uint32
 	if err := audioCheck(n.capture.Call(3, uintptr(unsafe.Pointer(&data)), uintptr(unsafe.Pointer(&frames)), uintptr(unsafe.Pointer(&flags)), 0, 0), "Read loopback audio"); err != nil {
 		return nil, err
 	}
-	defer n.capture.Call(4, uintptr(frames))
+	// AUDCLNT_S_BUFFER_EMPTY leaves ppData unchanged. Zero frames establishes no
+	// measured signal or silence, and ReleaseBuffer(0) is optional in this case.
+	if frames == 0 {
+		return nil, nil
+	}
+	defer func() {
+		read := frames
+		if packetErr != nil {
+			read = 0
+		} // Rejected metadata was never consumed.
+		if err := audioCheck(n.capture.Call(4, uintptr(read)), "Release loopback audio"); err != nil {
+			packet = nil
+			packetErr = errors.Join(packetErr, err)
+		}
+	}()
 	if frames > 1<<20 {
 		return nil, fmt.Errorf("Invalid loopback packet size")
 	}
 	silent := flags&2 != 0
 	var bytes []byte
 	if !silent {
-		if data == 0 {
+		if data == nil {
 			return nil, fmt.Errorf("Missing loopback sample buffer")
 		}
-		bytes = unsafe.Slice((*byte)(unsafe.Pointer(data)), int(frames)*int(n.format.align))
+		bytes = unsafe.Slice(data, int(frames)*int(n.format.align))
 	}
 	return n.format.encode(bytes, frames, silent)
 }

@@ -1,6 +1,6 @@
 # P6 - Headless runtime and CLI
 
-Updated 11 December 2026. **IN_PROGRESS. Local host, tray, snapshot drain, headless/CLI, discovery, incoming-transfer, diagnostic-refresh, shared-AI-context, IoT-worker, WAN-worker and explicit-WAN slices PASS.**
+Updated 12 December 2026. **P6 SOURCE/SYNTHETIC EXIT PASS. Eighteen scoped slices; P7 core readiness is not passed.**
 P5 source/same-PC gate remains complete. Windows-only; Flutter excluded by maintainer.
 No dependencies, new UI, Nearby/MCP/durable-grant changes, real settings, commit or push.
 The fourth slice adds a separately versioned internal local command contract.
@@ -947,3 +947,341 @@ Do not convert cancellation or uncertain delivery into Queued/502 and automatic
 WAN resend. Then retain audio workflow, incoming-media lease/notification and
 local NFC native work; classify rescan/scanner handoffs. No new protocol, auth,
 permissions, dependencies, UI, SDK, Android changes, commit or push.
+
+
+## Outgoing data cancellation and honest delivery - fourteenth slice PASS (12 December)
+
+The same transferRun/outgoing lease now owns text/file/folder sends, source reads,
+ZIP preparation/finalization, socket/file cleanup, ACK handling and progress
+callbacks. Active UI paths pass request contexts, including forward/export. No
+new transport, registry, listener, permission or wire schema was introduced.
+
+- Preserve decimal 10GB preflight/budgets, 64KiB file chunks, selected recipient,
+  metadata, file/folder wire names and progress names. Config identity is captured
+  once. A long folder archive rechecks the selected route before connecting.
+  ConfirmTransferPeerContext uses the existing discovery admission/generation and
+  joined root/caller cancellation; hello claims remain unauthenticated metadata.
+- Keep optional ACK and its 60s deadline, exact ID correlation and finite redacted
+  audit. ACK decoding now uses the existing 1MiB transfer-frame bound. Writes use
+  the existing 15s transfer idle-write bound; file size is not a total-time cap.
+  An ordinary pre-write dial timeout remains ordinary. Local non-admission and
+  actual cancellation cannot trigger automatic route changes.
+- After a header Write attempt, failure is delivery-uncertain and blocks automatic
+  resend/WAN fallback. A matching required receiver ACK is retained separately
+  from later cleanup failure: saved history stays Sent with an operation error.
+  This prevents automatic duplicates; it is not an exactly-once protocol.
+- Source/socket Close, native reads, ZIP Close-before-output Close, cancellation
+  hooks, callbacks and result classification stay leased until actual return.
+  Owned temporary deletion failures are returned, not silently treated as Complete.
+  Unknown handle-close failures fault admission; mere temp deletion failure returns
+  an error without inventing a handle leak. Panic faults before blocking cleanup.
+- UI keeps store-before-send and final-save ownership. Typed cancellation/uncertain
+  results use the existing500 retry barrier; ordinary pre-write failures preserve
+  Queued/502 for text and Failed/502 for attachments. A rejected/lost LAN HTTP
+  response now also becomes Delivery uncertain; subsequent outbox flushes and WAN
+  fallback make no new request. Manual operator retry remains an explicit action.
+
+PASS43newGo groups/three integrated repeats12.715s, plus2actual-app JavaScript
+outbox groups; fullWindowsGo28 PASS128.810s and JavaScript603 PASS3.368s harness.
+Affected network/transfer/chat vet, gofmt, independent native/transport/UI review
+and diff PASS. Tests use temporary files, sparse oversize preflight, mock native
+read/write/Close, net.Pipe and actual app.js VM execution. Review fixed derived
+admission-deadline classification, retention during supplied-context result reads,
+owned-temp failure reporting and archive panic cleanup ordering. Existing tests
+were unchanged. Fullvet not rerun: preceding six unchanged native warnings remain
+FAIL; race BLOCKEDCGO0/no compiler, minimumGo NOT RUN. Prior H: native directory
+Rename issue remains unresolved; normal C: temporary-file test PASS is separate.
+
+Current fixed desktop/MCP build + same-PC headless/two-CLI/four-MCP compatibility
+PASS:12commands+6savedreads add0adapterrequests;2explicitSIMULATED22.5degC reads,
+restart/freshselection/no restoredlive, revoke/oldselection denial, gracefulexit0,
+closed-host unavailable/EOF. Allownedchildrenclosed.30s idle16,003,072-16,027,648
+bytes working set/210-211handles/8-9threads/unchanged sampledCPU0.046875s;
+6commandpairs33.26-40.25ms, not a SLA/long-soak claim. Desktop4FA4E783...D54DB91D,
+MCP857066C7...7201F7B; same2fixedoutputs/0newEXEpaths. Final executable contains
+the tested new outbox barrier. Physical phone/file transfer, normal desktop/media,
+two-machineLAN/DirectP2P/deployed checks NOT RUN; Flutter excluded.
+
+Changed sources: transfer/client.go, outgoing_controls.go; network/presence.go;
+ui/server.go, chat_forward.go, web/app.js. New transfer/outgoing_data.go,
+archive_context.go +3transfer tests; network/transfer_peer_context_test.go;
+ui/outgoing_data_test.go and web/outgoing-data.test.cjs. This report and3development
+records updated. Root build/p6-outgoing-data-baseline contains10beforecopies +8new
+paths/18owned,1038unrelated starting files preserved, sourcefreeze/tests/reviews/
+binaries/live evidence and slice.patch. Rollback only hash-matched beforecopies
+and unchanged new paths; selected hunks after later work. Never reset maintainer
+inputs or prior slices. Rebuild samefixedoutputs after rollback; reverting restores
+contextless sends and automatic retries on lost responses. No data migration,
+SDK/dependency/Android edit, real settings, commit or push.
+
+P6 remains IN_PROGRESS. Next: pure root binding/retained audioReadinessWorkflow as
+an exact child of localHTTPRun (not a sixth listener), without enabling or probing.
+Then incoming-media lease/notification and native NFC ownership; classify scanner
+and rescan handoffs. Existing WASAPI capture is already synchronous/request-owned;
+retain detector thresholds/approval and never start capture for this work. P7
+native/race/toolchain/hardware gates remain; no dynamic UI/public SDK gate waiver.
+
+
+## Root-owned audio workflow - fifteenth slice PASS (12 December)
+
+The existing audioReadinessWorkflow is now an exact child of localHTTPRun, bound
+after exclusive HTTP reservation and before listening. Partial startup/rollback
+retains that child. Resource-only/headless mode skips it; the five-listener host
+is unchanged. Binding reads no configuration, probes no model, enables nothing
+and starts no capture. Existing WASAPI/request/COM ownership and thresholds stay.
+
+- Separate lifecycle cancellation/admission from the state mutex.64bounded leases
+  retain config/probe, one worker/one pending event and synchronous overflow emits
+  through actual completion. Transfer the accepted submit lease to its worker;
+  no capacity hole or unbounded queue. Root Shutdown waits only within its caller
+  budget even when a callback holds state; no decision/reset/mediaStop on cleanup.
+- Keep3s probe budget, opt-in state, typed events, sequence/epoch dedup and the
+  existing strong disable/endSession publication fence. Production emit remains
+  the bounded in-memory Activity Log append, not native/model work under the
+  state mutex. Root/session checks prevent late config from starting a probe.
+- A new root cannot adopt old/unmanaged capture sessions. Captured owner and
+  epoch fence delayed stop/disable calls across rebind, including same session ID.
+  At full64capacity, immutable current-session cancellation still invalidates the
+  probe. A rejected desired-state change returns503 instead of claiming success;
+  its previous enabled choice stays visible. Ordinary response JSON is unchanged.
+- A deterministic capacity RED proved the earlier end/disable hole, followed by
+  GREEN for correct/wrong-session cases. Cached cancellation is signal-only and
+  outside locks; actual workers/callbacks remain retained. Expected-owner admission
+  prevents the subsequent invalidation/rebind race. No new grant/permission model.
+
+PASS25newGo groups +6existingworkflow/slowstream groups, three integrated repeats
+2.717s;1,000mock idle cycles; fullWindowsGo28 PASS113.081s and JS603 PASS3.290s
+harness. Independent review, gofmt/diff PASS. Fullvet FAILsame6nativewarnings,
+verified against unchanged source; race BLOCKEDCGO0/no compiler; minimumGo,
+physicalaudio/Ollama/normaldesktop/two-machine/deployed checks NOT RUN. Flutter
+excluded. Previous H: native directory Rename concern remains open.
+
+Current fixed desktop/MCP build and same-PC headless/CLI/four-MCP compatibility
+PASS:12commands+6savedreads add0adapterrequests;2explicitSIMULATED readings,
+restart/freshselection/revoke/oldselection denial, gracefulexit0/closed/EOF. All
+owned children closed.30s idle16,412,672-16,457,728bytes working set/215-216handles/
+9-11threads/unchanged sampledCPU0.109375s;6commandpairs36.49-82.34ms, no SLA/soak
+claim. DesktopD610AF48...A7FE2B01; MCP unchanged857066C7...7201F7B; same2outputs,
+0newEXEpaths. Workflow headless-skip is also exercised through actual HTTP startup
+in composition tests; active workflow/capture paths use mocks, no hardware.
+
+Changed source audio_workflow.go/local_http_runtime.go; new audio_workflow_runtime.go
+and3newtests (lifecycle, independent review, HTTP child). This report and3development
+records updated. Root build/p6-audio-workflow-baseline:7before-snapshot paths
+(including unchanged server.go reserved before response wiring) +4new/11owned,
+1049unrelated files preserved, hashes/sourcefreeze/RED/GREEN/reviews/tests/binary/
+live evidence and slice.patch. Rollback only hash-matched beforecopies/unchanged
+new paths, selected hunks after later edits; never reset earlier P6/maintainer work.
+Rebuild samefixedoutputs if reverting. No data migration; reverting restores the
+unowned worker and capacity-sensitive invalidation. No SDK/dependency/Android/
+realsettings/commit/push changes.
+
+P6 remains IN_PROGRESS. Next retain incoming-media lease/notification and local
+native NFC jobs under the existing localHTTPRun; no sixth listener or new global
+registry. Keep root shutdown silent, existing R02 approval/peer/session checks,
+normal explicit denial/Stop notifications,8s NFC HTTP timeout/native-busy/gateway
+routing and no forced PC/SC stop claim. Disposition rescan wrappers and explicit
+scanner launch as an operator-owned OS handoff. Then close final P6 integration
+and bounded-soak evidence; P7/native/race/physical gates remain separate.
+
+
+## Local media timers and native jobs - sixteenth slice PASS (12 December)
+
+Reuse localHTTPRun for one bounded background child, bound before ingress and
+skipped in resource-only mode. No sixth listener, registry or transport.64slots,
+no queue, and one local NFC native job. Startup sentinel retains partial binding;
+root cancellation closes admission immediately and one drain joins real completion.
+Shutdown callers never enter the authorization mutex or wait beyond their budget.
+
+- Media request and separate notice contexts derive the captured owner. Preserve
+  R02 peer/resource/scope/request/replay/expiry checks and existing response/wire
+  formats. Normal denial/expiry/Stop can send a live exact-request notice after
+  request cancellation; replacement/root cancellation invalidates that notice.
+  Root cleanup silently invalidates approval/UI state, with no new stop packets.
+- Timer factory/channel/Stop/callback/notice remain retained outside the state
+  mutex. Stop(false) is not completion. Exact task/request/owner checks fence old
+  timers. Capacity failure closes authorization before releasing a token or SDP.
+  Failed binding cannot adopt legacy state; its real legacy timer workers also
+  remain joined. Pure binding starts no capture, probe or configuration read.
+- Local NFC keeps the unchanged PC/SC provider/TryLock and8s HTTP timeout. Timeout
+  or cancellation discards that attempt's result but retains the native job until
+  the provider and cleanup return. A subsequent local request stays busy. No UID
+  cache, gateway fallback or forced native-stop claim. Configured gateway retains
+  precedence and its existing GET/validation/request context and JSON behavior.
+  A missing/stopped HTTP owner refuses local native activation.
+- Profile rescan synchronously hands off to the already retained/coalesced
+  discovery callback. Fixed wiaacmgr.exe is an explicit operator-owned OS UI
+  handoff: Start + process-handle Release, no detached Wait or Kill. opened means
+  launch accepted, not successful scanning or independently verified handle close.
+
+PASS20newGo groups/three repeats,1,000idle owner cycles, existing R02/HTTP/audio
+regressions, fullWindowsGo28, JavaScript603, gofmt and diff. Exact timings and
+current fixed-binary evidence are recorded below. Fullvet FAILsame6verified
+unchanged native warnings; race BLOCKEDCGO0/no compiler; minimumGo/real media,
+NFC/scanner/phone/normal desktop/deployed checks NOT RUN. Flutter excluded.
+Self-review PASS after retaining legacy timer cleanup on failed bind; final diff
+independent review NOT RUN because delegated reviewers could not continue.
+Earlier independent read-only design findings were applied. H: Rename stays open.
+
+Changed: ui/incoming_media.go, incoming_media_handlers.go, local_http_runtime.go,
+server.go; new local_background_runtime.go, local_device_reads.go,
+incoming_media_runtime.go and their3testfiles. This report and3development records.
+Evidence root build/p6-local-background-baseline includes8beforecopies +6newpaths,
+source hashes, test results, self-review, native-vet disposition and slice.patch.
+Rollback only hash-matched beforecopies/unchanged new files, using selected hunks
+after subsequent edits; preserve prior P5/P6 and maintainer plan. Rebuild the same
+fixed outputs if reverting. No data migration. Reverting restores unowned timers,
+native reads and scanner Wait. No dependencies/Android/SDK/real settings/commit/push.
+
+P6 remains IN_PROGRESS for the final combined lifecycle/no-activation gate and
+bounded headless restart/idle soak. P7 native/race/toolchain/hardware gates stay
+separate. No new UI/public SDK or physical/native-stop certification.
+
+Automated evidence: focused harness 6.457s; full Go 129.297s; JavaScript harness 3.324s. Commands: existing offline run-tests.ps1 focused/go/js; go vet ./...; git diff --check.
+
+Current fixed desktopA210FF34...DCB5889/MCP unchanged857066C7...7201F7B PASS;
+0newEXEpaths. Actual same-PC headless/CLI/four-MCP/restart/revoke/exit0/closed/EOF
+PASS;12commands+6savedreads add0adapterrequests;2explicitSIMULATED reads. Allowned
+children closed.30s idle16,134,144-16,162,816working-set bytes/178-179handles/
+9-10threads/unchanged CPU0.03125s;6commandpairs42.47-81.83ms.
+This is a short compatibility observation, not a long soak or latency SLA.
+
+
+## Final root integration - seventeenth slice PASS (12 December)
+
+Found and reproduced a root rollback-order defect: cancelRoot's original defer
+ran after child joins. Startup failure could leave sibling providers accepting
+work while a local child drain waited. The actual failed AppLauncher startup with
+a blocked fake timer was RED, then GREEN after root notification moved before the
+join. No native/window/physical provider was activated by that regression test.
+
+The private stopRootOwner helper now signals root before each of8existing deferred
+owners (control, diagnostics, discovery, calling, transfer, IoT, WAN, automation).
+Existing reverse order and per-owner2s caller budgets remain. Optional control
+Close errors now produce nonzero exit/static diagnostic instead of being ignored.
+RunContext calls only its configured signal-only root hook before local/tray joins;
+standalone cleanup never takes the legacy os.Exit fallback. No new owner registry,
+transport, settings, grant, media operation or public contract.
+
+PASS7newgroups/three repeats9.653s harness, including combined real loopback HTTP
+with fake workflow/media/NFC,1000actual HTTP lifecycle cycles and1000saved snapshot
+reads. Cancellation reaches all siblings before waiting for uncooperative native
+work; late UID/decision/notice cannot become a success. Shutdown retains honest
+pending state until real return. Tests are not a native/hardware-stop guarantee.
+Final self-review strengthened the late-UID assertion; production behavior did not
+change. FullGo28 PASS203.074s; JavaScript603 PASS3.846s harness. Gofmt/diff PASS.
+Fullvet FAILsame6native warnings verified unchanged; race BLOCKED(no CGO/compiler);
+minimumGo1.23 NOT RUN(installed1.27, +path refuses download). No dependencies added.
+Final diff independent review NOT RUN; root self-review completed.
+
+Current fixed desktop28F1FF80...83B88CC/MCP unchanged857066C7...7201F7B built PASS;
+0newEXEpaths.300s current-source headless soak, five extra restarts and final
+CLI/MCP exit evidence PASS after the harness correction below. No default desktop, real LAN, camera/mic/NFC/scale,
+Ollama or Flutter test. Physical recognition/scale accuracy remain NOT RUN. Prior
+H: native Rename concern remains open; C: temporary-file passes do not close it.
+
+Changed main.go, ui/launcher.go/launcher_shutdown.go; new root_cleanup.go,
+root_cleanup_test.go, ui/p6_integration_test.go and4continuity records. Evidence
+root build/p6-final-integration-baseline:7beforecopies+3new/10ownedpaths; root
+inventory16boundaries, RED/GREEN/final freeze/tests/native warnings/builds/live.
+Rollback only hash-matched beforecopies and unchanged new paths, selected hunks
+after later work; never reset prior slices or maintainer documents. Rebuild same
+fixedoutputs after rollback. Reverting restores delayed root cancellation and
+ignored optional-control cleanup faults. No data migration, install, commit/push.
+
+### P6 exit checklist (source/synthetic scope)
+
+| Required criterion | Current evidence |
+| --- | --- |
+| Same authority, no model/GUI; attach/detach/two clients | PASS current-build CLI/IPC/MCP and repeated saved reads |
+| Read/deny/revoke/selection identity | PASS pinned local simulator/selection restart and approval-required paths |
+| Startup/readiness/rollback and provider cleanup | All16previous slices + seven combined root tests PASS; hardware limits explicit |
+| No implicit activation, bounded state/events/scans | Headless constructors/routes/cache tests PASS;1000HTTPcycles start0providers; no extra listeners |
+| Idle/soak and graceful shutdown | PASS304.440s measured window plus five extra restarts on corrected short rerun |
+| Compatibility | FullGo28/JS603/four-tool schema golden PASS; native/default-desktop/physical evidence NOT RUN here |
+
+P6 source gate remains incomplete until the two request-tail gaps below are closed. P7 remains
+a separate core readiness gate: R01-R21 disposition, six native warnings, race,
+minimum toolchain, dependency/security/license review, load/native/physical evidence.
+Do not infer P7 readiness or authorize dynamic UI/public SDK from P6 passing.
+
+Final inventory addendum: P6 remains IN_PROGRESS after this slice even if the soak
+passes. Two request-owned tails need one final small correction: Workspace.Check
+must drain its bounded completion stream after an encoder/write failure; explicit
+extension Find must join its context.AfterFunc UDP-close callback when stop returns
+false. No new root framework is needed. Cover with a failing writer/blocked fake
+provider and an injected blocked close callback; no real phone/model/LAN socket.
+
+First live harness FAIL retained:304.440s/31samples completed,30extra saved MCP
+reads and final adapter counters showed exactly2explicitreads/1pair/1revoke. Tail
+then mishandled an omitted empty extension_capabilities list. Test-only fallback
+for the optional empty list fixed; no production contract changed. Corrected34.014s
+short run +5extra graceful restarts PASS,12two-clientcommands+6savedreads plus3soak
+reads add0source requests; restart/revoke/exit0/closed/EOF PASS. Allownedchildren
+closed. First304s working set16,138,240-16,564,224bytes, handles172-176, threads7-9,
+CPU0.0625->0.125s; one loopbackTCP/0UDP/0window throughout. Small retained heap
+variation is measured, not a leak/SLA claim. Raw failure and passing rerun separate.
+
+
+## Request-tail completion and P6 exit - eighteenth slice PASS (12 December)
+
+Closed both final inventory gaps through existing request ownership, without
+adding a global runtime/registry. Workspace Check now receives a child request
+context. A response encoder failure cancels it and drains the bounded completion
+stream until its local/phone workers actually return. The admitted HTTP owner
+therefore retains real cleanup even after a lost browser response. Busy remains
+until completion; saved views make no new request and cancelled late battery data
+is not accepted. Existing NDJSON, status, approval and selection contracts remain.
+
+Explicit extension Find rejects nil/already-cancelled contexts before interface
+work, rechecks after validation, and joins its AfterFunc native Close callback.
+Stop(false) is not completion. Normal cancellation, repeated/concurrent joins and
+one1000cycle test pass; no state lock spans native Close/wait. The existing8s
+window, candidate identity/dedup/expiry and authenticated pairing stay unchanged.
+No multicast/LAN socket was opened by these tests; all native close ports are fake.
+
+Actual HTTP RED retained: Shutdown previously returnednil while a fake phone still
+ran after encoder failure. GREEN after the drain change. PASS5newgroups/3repeats
+plus4existing Workspace/discovery groups, fullWindowsGo28/192.625s, JS603/3.975s,
+self-review/gofmt/diff. Fullvet FAIL6verifiedunchanged native warnings; race BLOCKED
+CGO0/no compiler; minimumGo1.23 NOT RUN. Flutter excluded by maintainer. Independent
+final diff review NOT RUN because delegated workers were unavailable; self-review
+completed. Earlier H: native Rename concern remains open, not hidden by C: tests.
+
+Final current fixed desktopAD634DF6...B1107483/MCP unchanged857066C7...7201F7B PASS,
+0newEXEpaths. Actual final-binary headless/twoCLI/fourMCP/restart/revoke/exit0/closed/
+EOF PASS;12commands+6savedreads add0source requests,2explicitSIMULATED readings,
+allownedchildrenclosed.30s working set16,510,976-16,527,360bytes/178-179handles/
+10threads/unchanged sampledCPU0.09375s; commandpairs34.29-110.21ms, no SLA claim.
+The preceding17build's304.440s window/31samples and corrected five extra graceful
+restarts stay separately scoped. Those paths are unchanged: neither final modified
+operation is registered in headless mode. Do not relabel the earlier build hash as
+the final build or erase its first harness failure. No physical/deployed proof.
+
+Changed ui/resource_workspace_handlers.go and network/extension_discovery.go;
+new ui/workspace_request_tail_test.go and network/extension_discovery_cancellation_test.go;
+this phase report and3development records. Root build/p6-request-tail-baseline has
+6beforecopies+2new/8ownedpaths, exact hashes/RED/GREEN/freeze/review/full tests/native
+warnings/fixed builds/live evidence and slice.patch. Rollback only hash-matched
+beforecopies/unchanged new files, selected hunks after later work; preserve all
+prior slices/maintainer documents. Rebuild samefixedoutputs if reverting. Reverting
+restores early HTTP retirement and unjoined callback cleanup. No data migration,
+SDK, dependencies, Android, real settings, commit or push.
+
+### Final P6 gate disposition
+
+P6 scoped Windows source/automated execution gate PASS: same per-user authority,
+opt-in GUI-free/model-free runtime, bounded command/state/event paths, attach/
+detach/two clients, explicitread/deny/revoke/fresh selection, retained rollback/
+provider cleanup and no implicit capture/phone/gateway/model activity. Original
+four MCP schemas and full Go/JS compatibility preserved.1000HTTP cycles and the
+measured idle/restart observations above meet this phase's synthetic scope.
+Default desktop physical media, native Ctrl+C/tray integration in the packaged
+app, LAN/DirectP2P and deployed builds remain NOT RUN here; prior scoped evidence
+is historical, not renewed hardware verification. Headless still links internal/ui
+composition/assets; this is operational independence, not completed package extraction.
+
+P7 is the next separate readiness gate. Six native-vet warnings, race/compiler,
+minimumGo, allR01-R21 disposition, dependency/security/license review and measured
+load/native/hardware checks remain. P2 Android is held; no security waiver, Windows
+service/session0 claim, new dynamic UI or public SDK follows automatically from P6.

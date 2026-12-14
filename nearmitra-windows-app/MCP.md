@@ -1,21 +1,43 @@
 # Windows local capability MCP v1
 
-This opt-in console process exposes three read-only tools, all with arguments `{}`:
-`list_windows_capabilities`, `get_windows_audio_activity`, and
-`get_windows_resource_workspace`. It uses the official Go MCP SDK
-v1.0.0, pinned for the project's Go 1.23.0 minimum. No Ollama installation or
+This opt-in console process exposes four read-only tools, all with arguments `{}`:
+`list_windows_capabilities`, `get_windows_audio_activity`,
+`get_windows_resource_workspace`, and `get_windows_replay_result`.
+It uses the pinned Go MCP SDK v1.9.1 with the approved local admission patch
+and x/sys v0.44.0; the module minimum
+is Go 1.25.0. Validation uses the approved, patched Go 1.27.5 toolchain.
+Dependency license texts and versions are in [Third-party notices](THIRD_PARTY_NOTICES.md).
+No Ollama installation or
 model download is required to build or run it.
 
 From `nearmitra-windows-app/` in PowerShell:
 
 ```powershell
-go build -o build/mcp/NearMitra-MCP.exe ./cmd/nearmitra-mcp
-.\build\mcp\NearMitra-MCP.exe
+go build -o build/current/NearMitra-MCP.exe ./cmd/nearmitra-mcp
+.\build\current\NearMitra-MCP.exe
 ```
 
 The second command waits for an MCP client on stdin; it is not an interactive
 shell. Do not build it with `-H windowsgui`: clients need console stdio.
 Stdout carries only MCP JSON-RPC; application logs go to stderr.
+
+The server retains protocol versions `2025-06-18`, `2025-03-26`, and `2024-11-05`.
+The four v1 schemas and complete tool descriptions remain the pre-upgrade contract;
+the dependency's newer schema inference does not redefine them. Agent Connections
+keeps its `2025-06-18` initialization handshake. SDK parsing, validation and
+cancellation remain authoritative; there is no custom transport or HTTP MCP listener.
+Both stdio and the Agent Connections child transport retain the SDK's 16 MiB
+per-frame limit and admit at most16 pending messages/32MiB retained input per
+connection. Overload closes the connection and logs one static reason to stderr.
+Shared legacy batches stay charged until their last worker and actual response
+write finish; EOF/overflow cancels calls and notifications. Cancellation alone
+does not release an uncooperative worker's ownership. A standalone cancel is
+processed synchronously, with a static cause/log instead of retained peer text.
+The frame-bounded decoder/control scratch, output and caller-retained decoded
+results are separate;32MiB is not a process RAM/CPU cap or a latency guarantee.
+The older maximum-size fragmented-parser stress remains unresolved. An advertised
+name does not authenticate the client. No additional tool is enabled. Patch scope,
+license, maintenance and rollback: [pinned SDK patch](third_party/mcp-go-sdk/NEARMITRA_PATCH.md).
 
 For clients using the `mcpServers` configuration format:
 
@@ -23,7 +45,7 @@ For clients using the `mcpServers` configuration format:
 {
   "mcpServers": {
     "nearmitra-windows": {
-      "command": "H:\\flutter_work\\farmitra_nearby_flutter\\nearmitra-windows-app\\build\\mcp\\NearMitra-MCP.exe",
+      "command": "H:\\flutter_work\\farmitra_nearby_flutter\\nearmitra-windows-app\\build\\current\\NearMitra-MCP.exe",
       "args": []
     }
   }
@@ -37,7 +59,7 @@ unreadable configuration produces an unknown AI observation. Credentials,
 system prompts and peer allow/revoke lists are not returned.
 
 The shared Go view is `capabilities.Discover`, with existing providers
-`ui.DiscoverWindowsAudio` and `ai.DiscoverLocalOllama`. Each call returns:
+`windowsaudio.Observe` and `ai.DiscoverLocalOllama`. Each call returns:
 
 - `audio`: active WASAPI endpoint observations, including stable Windows IDs,
   names, mutable default flags, timestamps, presence and unknown capture readiness.
@@ -99,7 +121,7 @@ process in a finally block):
 
 ```powershell
 go build -ldflags="-H windowsgui -s -w" -o build/audio-activity/NearMitra.exe .
-go build -o build/mcp/NearMitra-MCP.exe ./cmd/nearmitra-mcp
+go build -o build/current/NearMitra-MCP.exe ./cmd/nearmitra-mcp
 .\tool\check_audio_activity_live.ps1
 ```
 
@@ -207,7 +229,7 @@ Validation without a connected phone uses the opt-in loopback protocol fixture:
 
 ```powershell
 go build -ldflags="-H windowsgui -s -w" -o build/audio-activity/NearMitra.exe .
-go build -o build/mcp/NearMitra-MCP.exe ./cmd/nearmitra-mcp
+go build -o build/current/NearMitra-MCP.exe ./cmd/nearmitra-mcp
 go build -o build/workspace/test-peer.exe ./tool/resource_workspace_peer.go
 node --test internal/ui/web/resource-workspace.test.cjs
 .\tool\check_audio_activity_live.ps1 -CheckWorkspace

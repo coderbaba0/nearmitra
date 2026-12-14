@@ -1,8 +1,1378 @@
 # Development status
 
+## Current checkpoint - 14 December 2026, GitHub WIP backup authorized
+
+Maintainer explicitly requested committing and pushing today's accumulated work.
+This authorizes the scoped checkpoint on develop/origin/develop and supersedes
+the earlier no-commit/push restriction for this operation only. Source work is
+paused for this checkpoint; no production fix or additional test run is implied.
+
+P7 remains IN_PROGRESS under its ORIGINAL FULL SCOPE. The limited-source closure
+proposal and risk/failed-test deferrals were REJECTED. No exceptions are accepted;
+P8, public SDK development and release preparation remain held.
+
+Checkpoint scope: 384 changed/new paths, all under nearmitra-windows-app,
+including completed P6/P7 source/tests, approved local SDK patch and notices,
+continuity reports and the existing maintainer plan whitespace edit unchanged.
+Build tools/EXEs/raw evidence/test profiles/private configuration remain ignored.
+
+Known new WIP: TestAIQueryRequestContext reproduced six failing leaves and two
+passing leaves (RED exit1, 4.744s). The production GenerateResponseContext wiring
+has NOT been applied. Earlier full Go35/race/minimum1.25/vet0/JS632 results remain
+valid historical evidence; the newly added RED test prevents a current full-PASS
+claim. R23 maximum fragmented race performance FAIL also remains unresolved.
+
+Checks for this backup: change inventory and apparent-secret/artifact review.
+Owned app paths pass diff whitespace checks; complete staged diff retains 50
+whitespace findings in byte-preserved upstream SDK/license text. No upstream
+notice/source normalization is performed; exact disposition is in the manifest. No test suite rerun or application build for the checkpoint.
+Evidence/manifest: build/github-checkpoint-2026-12-14 (ignored local records).
+Commit/push are being prepared; confirm completion only from the recorded receipt
+and exact remote develop hash. No force push or global Git/toolchain change.
+
+Resume after backup: finish the consolidated full-scope pending-work plan, apply
+the bounded My AI request-context fix, and run GREEN/affected acceptance checks.
+Keep identity/Android/WAN/ZIP-policy/device/SDK-review approval gates explicit.
+
+
+## Current slice - P7 ORIGINAL FULL SCOPE retained; pending plan and safe implementation IN_PROGRESS
+
+13 December / maintainer decision. Limited-source closure and all proposed risk/
+failed-test deferrals are REJECTED. P7 stays open under original full scope; R23
+FAIL/security risks are not accepted exceptions. P8/public SDK/release preparation
+remain held. Preserve completed checkpoints and final regular passing results.
+
+Consolidate R23 performance; legacy identity/grant migration; Android identity/
+interop; Nearby/WAN trust; desktop ZIP aggregate policy; hardware/browser/two-
+machine/deployed validation; full dependency/SDK security review. Separate safe
+implementation/testing from explicit approval/device gates; no new migration,
+dependency/tool install, real provider/device/cloud action inferred.
+
+Safe independent slice: actual local My AI HTTP handler currently calls a
+Background generation API and drops request cancellation. Switch only that call
+to existing GenerateResponseContext(r.Context(),prompt). Test pre-cancel/expired
+deadline provider0 and preserved saved state; cooperative cancellation and blocked
+late provider/body cleanup retaining ownership/busy until actual completion; no
+accepted late answer/count. Preserve JSON/static error/credential advice and
+successful/manual Ollama client-timeout Offline behavior when parent remainslive.
+Fresh5beforecopies/allstarting hashes+1absenttest:build/p7-full-scope-resume.
+
+Acceptance:actual isolated handler RED/GREEN, whole affected UI+AI normal/race,
+exactminimum focused compatibility and independent review/diff/preservation;
+update only existing desktop development output after source acceptance if needed.
+No hardware/provider/model/user settings, Android/Flutter/dependencies, credential/
+grant migration, backend configuration, commit/push/stage/reset/stash or release.
+Next exact action:author meaningful RED context fixtures, then one-line propagation;
+finish consolidated full-scope plan and specific reviewable approval proposals.
+
+## Previous checkpoint - P7 FINAL REVIEW COMPLETE; original exit BLOCKED on scope decision
+
+13 December / DEV-152. Ordinary implementation is frozen. All runnable regular
+final checks completed on the current source; no more automatic minor slices are
+queued. This does not mark original full-scope P7 complete or start P8.
+
+| Final check on frozen current source | Actual result |
+| --- | --- |
+| Full Go1.27.5 normal | PASS35test packages+6no-test, 158.881s |
+| Full Go1.27.5 Windows race | PASS35test packages+6no-test, 360.780s;0race warnings |
+| Actual MCP child with inherited race | PASSinitialize/list/call/admission/unread-stdout/EOF, 13.103s |
+| ExactminimumGo1.25.0 full suite | PASS35test packages+6no-test, 173.202s; compatibility only |
+| Full vet / JavaScript54files | PASS0warnings 23.735s /632PASS0skip 4.085s |
+| Selected module graph / cached module verification | PASS17modules / PASSoffline; no downloads or dependency edits |
+| Source/currentdesktop/currentMCP advisory scans | 0finding IDs in recorded scope; local SDK version unidentified |
+| Approved SDK/notices | Exact3changed base files of229;23license texts retained; no legal/release clearance |
+| Domain/resourcehost/MCP dependency graph | Domain89stdlib deps; resourcehost226deps excludes UI/AI/network/transfer/native media/WAN; MCPexcludesUI |
+| Current binary consumer/soak evidence, unchanged hashes | Prior PASS4MCP/oldSDK/cached0source/2explicitSIMULATEDreads;357.799s idle31samples/6restarts/exit0/EOF |
+| Lifecycle evidence included in current full suites | 1000served independentHost cycles with4fakeIPC stages; not realIPC/device capacity |
+| Maximum16MiB/4KiB fragmented race stress | Retained FAILat30s, also stdlib-only; no fix/waiver or new PASS |
+| Real hardware/two-machine/browser/deployed/Android | NOT RUN here; prior source/Flutter evidence preserved, no activation |
+
+Actual pending decisions are finite: R23 special stress failure; legacy trust/
+issuer and desktop archive policy scope; physical/deployed validation acceptance.
+R12/R13/R16/R18/R21/R22 and license/scan limits are dispositioned with evidence,
+not treated as an endless list of cosmetic/code prerequisites. Full matrix and
+the exact limited-source acceptance proposal are in MILESTONE_27_P7_CORE_READINESS.md
+under Final P7 closeout and scope decision. No approval inferred from urgency.
+
+Next exact action: maintainer selects the named limited Windows-source scope with
+explicit exceptions, or keeps original scope/holds. On acceptance, first verify
+the frozen hashes, then record the decision and limited gate state; no rerun or
+new feature is needed unless source changes. Until then P7 EXIT BLOCKED/P8 gated.
+
+Evidence:build/p7-final-closeout. Four document beforecopies/all1379starting hashes;
+all1375other paths/production/tests/fixedoutputs preserved, HEADa77553c5develop,
+index empty. No application build/new EXE path/dependency/tool install/data or
+identity migration/Android/Flutter/hardware/settings/commit/push/stage/reset/stash/
+deploy/release. Both fixed output hashes unchanged. Rollback only4hash-matched
+document hunks; never reset cumulative source or user data. Current regular tests
+use approvedGo1.27.5/pinnedCC and isolated synthetic profiles, readonly/offline app
+dependencies; advisory metadata is public. Go1.25.0 is compatibility-only.
+
+## Previous checkpoint - P7 independent host served lifecycle evidence PASS
+
+13 December / R10/R08/R14 / DEV-151. Added only
+internal/resourcehost/served_lifecycle_windows_test.go. Each of1000sequential
+fresh Host.Run instances serves one real ephemeral-loopback fallbackGET503, then
+requires successful accepted-socketClose, rootcancel/context.Canceled Run return,
+HTTP ServeDone/Done already closed and successful listenerClose already observed.
+Four fakeIPC stages close once in reverse order, stopped snapshots unavailable,
+injected preference/access store reads remain1each/writes0. Generated t.TempDir
+exists: this is not zero filesystem activity, actual SID pipes or device/model I/O.
+
+Entire resourcehost package 10groups PASS with final fixture:
+normalGo1.27.5 2.825s; fullpackage race
+5.844s; exactminimumGo1.25.0 fullpackage
+3.215s.1000served cycles/4000fakeIPCclosers in EACH
+execution; independent executions are not3000concurrenthosts. Same-port rebind
+diagnostics: normal-verified:rebind1000/0,listenerCloseCalls1000; race-verified:rebind1000/0,listenerCloseCalls1000; minimum-verified:rebind1000/0,listenerCloseCalls1000. No retries/reuseflags or inferred OS root cause. Actual
+objectClose/owner return gates are independent of TCP TIME_WAIT/port reuse.
+Initial passing runs retained; independent review strengthened Close-error and
+before-Run-return assertions, then allthree final suites reran PASS. No new
+production code, registry/authority/grant, dependency, route, feature or contract.
+
+All1374other starting paths and fixed desktop/MCP hashes preserved; HEAD/index
+unchanged. Prior DEV150 fullGo35/JS632/vet0/UI+AIrace/filteredminimum and current
+357.799s post-revocation idle31samples+6restart CLI/MCP/oldclient/EOF evidence
+remain scoped; no full-repo/race/JS/build/scan/soak rerun for this test-only change.
+Current resourcehost package normal/race/minimum is additional evidence, not one
+new consolidated full35race run. No peak/leak/active-session/physical/deployed
+capacity claim. Camera/audio/model/Android/Flutter not activated.
+
+Evidence build/p7-host-lifecycle-soak:4beforecopies/all1378starting hashes,
+originaldraft/pre-executionpolicy, newtest, initial and final rawJSON/results,
+final review/metrics/ownership/slice.patch. Rollback only4matching document hunks
+and this one owned newtest, never productionfiles/userdata or wholeworktree.
+No build/EXE path/settings/data migration/commit/push/stage/reset/stash/release.
+
+Next exact action: consolidate remaining automated risk dispositions from the
+current source/evidence (R12/R13/R15/R16/R20/R21/R22 and R24 scan identity), then
+prepare the final current-graph regression/race/actual MCP-child exit review after
+source stabilization. Keep active-load/failure soak distinct from completed idle
+soak. R23maximum fragmented race FAIL still needs verified supported mitigation;
+do not alter verified tools/parser/experiments/quotas merely to pass. Held
+identity/Android/WAN and physical/deployed validation require their existing
+explicit decisions; no deferral or P7exit/P8/publicSDK/release approval inferred.
+
+## Previous checkpoint - P7 local My AI error projection PASS
+
+13 December / R21 / DEV-150. handleAIQuery now projects arbitrary generation
+errors to the existing bounded generic Error: response; exact ErrUnavailable
+identity maps to its trusted constant advice, never raw err.Error(). Only the
+final projection and credentials import in ui/server.go changed. Internal AI
+errors/types/Is/As, query/state/count/closure and manual Offline success paths
+are unchanged. HTTP200/applicationJSON/single response field preserved. Actual
+current error envelopes are90/121ASCII bytes incl newline, not an endpoint-wide
+success/memory quota. Manual Offline/body-as-success/malformed200 remain residual.
+Handler still uses GenerateResponse Background; no request-disconnect cancel claim.
+
+RED5disclosuresFAIL/6compatibilityPASS; new11leaf cases GREEN x3=33PASS, focused
+6.886s. Full current Go35+6no-test 123.105s; full affected UI+AIrace2
+119.720s; exact minimum1.25.0 FILTERED UI+AI handler/credential/provider groups
+23.895s (not full affected minimum suites); fullvet0 20.378s; JS632
+4.432s. Independent review/gofmt/exact2hunk diff/ownership PASS.
+Actual handler and AI singleton run in3hidden child modes with generated profiles,
+memoryHTTP and one temporary protected credential record; no real provider/model/
+user settings/hardware. Tests prove actual local state/count and typed errors.
+
+Only existing fixed desktop rebuilt with approvedGo1.27.5/CGO0/offline readonly:
+SHA256 456553e111a81521e1613224e5aaad278966f2697824007df32bec5f1eb265da.
+MCP unchanged 9c11e36c3105ce77de4572f1c3d2eb1c62c088045ae0c580a416f57394d5244b;
+compiled MCP graph excludes UI. Zero new EXE paths. Current same-PC CLI/fourMCP/
+oldSDK cached reads/restart/revoke/closed/EOF PASS:12commands/7saved reads add0
+source requests,2explicit SIMULATED22.5degC reads, no restored live observations
+or autoreads, exit0/all owned children closed. Post-revocation idle soak spans
+357.799actualseconds/31samples (300nominal sleep seconds),
+0extra source requests and5extra graceful restarts beyond the original one
+(6total restarts/7runtime instances). Initial12cached CLI commands are separate
+from additional restart CLI calls. No peaks/leak/active-session/native/physical
+capacity or deployed proof.
+Current source/desktop scans0finding IDs; unchanged MCP prior scan retained.
+Local SDK remains version-unidentified; official-base scan/reviewed patch are
+separate, not full patched callgraph/security/legal/deployed clearance.
+
+Evidence build/p7-local-ai-error-privacy:5beforecopies/all1377starting hashes,
+newtest/RED/GREEN/fullGo/race/minimum/vet/JS/graph/scans/build/live/review/analysis/
+ownership/slice.patch. All1372other paths/HEAD/empty index and prior P6/P7/maintainer
+inputs/schema goldens preserved. Changed source server.go + new
+internal/ui/ai_query_error_privacy_test.go; four continuity/report docs updated.
+Rollback only5hash-matched beforecopies+1newtest or selected later hunks. Rebuild
+only existing fixed path if explicitly rolling back. No dependency/data/identity
+migration, Android/Flutter, hardware, commit/push/stage/reset/stash/deploy/release.
+
+Next exact action: baseline a separate composition evidence slice. Preserve
+the current1000 UI HTTP bind/stop and1000cached snapshots PASS; they do not serve
+requests or cycle independent resourcehost.Run. Review the prepared ignored
+candidate before adoption: Windows TCP TIME_WAIT after served Connection:close
+is separate from listener/Run retirement; do not equate a failed same-port rebind
+with an owner leak. Fresh baseline before adding any module test. Then1000fresh
+hosts/one loopback503 each/actual Run+HTTP retirement and reverse once-only fakeIPC
+cleanup; port reuse outcome recorded separately, no retries/reuse flags. Current
+fixed-binary300nominalsecond/31sample soak and5extra restart cycles now PASS;
+no need repeat them absent new source changes or unresolved concerns.
+No new production listener/permission/provider/EXE path. R23 fragmented race FAIL,
+held identity/Android/WAN, aggregate archive/clock/broader residual/physical/
+deployed/exit decisions remain. P7 IN_PROGRESS; no P8/public SDK/release waiver.
+
+## Previous checkpoint - P7 terminal cloud-provider error containment PASS
+
+13 December / R21 / DEV-149. Gemini/OpenAI/Groq terminal non-200 responses now
+return empty answer + bounded static error. Only three return statements changed
+in internal/ai/service.go. Provider bodies no longer become successful shared
+answers or accepted-answer counts; real errors reach DEV-148's final peer envelope.
+No answer prefix filtering: intentional successful 'Error:' / 'PRIVATE' text stays
+exact. Same Gemini fallback/deadline/closure and grant/cancel/Stop/response fields.
+Local cloud failures follow existing response/error projection, retain prior
+lastResponse/count; lastQuery remains attempted question and busy still clears.
+Public local state is source-reviewed/existing-suite evidence, not a new direct
+local HTTP test. Manual Offline, malformed200/body-read/transport-error residuals
+remain; no global privacy clearance.
+
+RED16failed/6passed leaves retained. New22leaf cases GREEN x3=66PASS; focused
+AI+transfer 6.481s; fullGo35+6no-test 119.893s; fullaffected race2
+31.101s; exactminimum1.25.0 affected2 27.671s; fullvet0 14.733s;
+JS632/54files 3.645s. Independent review, exact3-statement diff,
+gofmt/diff/ownership PASS. Tests use memory-only HTTP clients/config snapshots;
+response bodies Close exactly once, failure emits0 and preserves seeded counter.
+No cloud/model/physical provider operation or real user settings were accessed.
+
+Both existing fixed outputs rebuilt with approvedGo1.27.5/CGO0/offline readonly
+because AI is in both compiled closures. Desktop SHA256 7aaa0246bf0c20f460589a58bcd97e8dddf4ce04bb4a469fcca80e86bb4881b4;
+MCP 9c11e36c3105ce77de4572f1c3d2eb1c62c088045ae0c580a416f57394d5244b. NewEXEpaths0.
+Current same-PC PASS:12two-client CLI commands,6new+1oldSDK saved reads add0adapter
+requests,2explicit SIMULATED22.5degC reads, restart fresh selection/no restored live
+observations or autoread, revoke/stale-selection denial, exit0/ports closed/desktop
+unavailable/MCP EOF/all owned children closed. Four30s idle samples retained as
+bounded observations, not peak/leak/native or physical capacity evidence.
+
+Source/desktop/MCP scans each0finding IDs in recorded database/configuration;
+local SDK version remains (devel)/unidentified, so separate official-base scan
+and reviewed pinned patch remain necessary. This is not complete patched-SDK
+callgraph, legal, deployed or general security clearance. Historical R23 FAILs
+and earlier advisory findings remain intact. No full35race rerun in this slice;
+prior full35race and current affected2 are separate executions.
+
+Evidence root build/p7-cloud-error-privacy:5beforecopies/all1376starting hashes,
+newtest/RED/GREEN/Go/race/minimum/vet/JS/compiledgraph/scans/build/live/review,
+analysis/ownership/slice.patch. All1371 other starting paths/HEAD/empty index and
+prior peer error fix/maintainer inputs/schema goldens preserved. Changed source:
+service.go + new cloud_error_privacy_test.go; four continuity/report docs updated.
+Rollback only5hash-matched beforecopies+1new test, or selected hunks after later
+edits; rebuild only existing fixed paths if explicitly rolling back. No durable
+format/dependency/credential/identity migration, Android/Flutter/hardware,
+commit/push/stage/reset/stash/deploy or release.
+
+Next exact action: inspect remaining legacy unprotected provider transport errors
+at the client.Do error branches and generateConfiguredContext; compare local UI,
+shared peer and Agent projections before selecting a narrow redaction slice.
+Preserve errors.Is/As, caller cancellation, actual cleanup and manual Ollama Offline;
+do not add response/archive quotas or change fallback/200 semantics implicitly.
+R15 aggregate archive policy, remote-clock/soak/held identity/Android/WAN and
+physical/deployed exit dispositions remain open. R23 large fragmented race FAIL
+still needs a verified supported fix or reviewed compatible mitigation. No P7
+waiver; P8/public SDKs/release remain gated.
+
+## Previous checkpoint - P7 remote AI error privacy source tests PASS; current-binary smoke PASS
+
+13 December / R21 / DEV-148. Final default Nearby AI error envelope now emits
+"Host AI request did not complete." (33 ASCII bytes) instead of raw provider or
+request errors. Exact production diff: one statement in internal/transfer/server.go.
+New internal/transfer/ai_error_privacy_test.go reproduces six disclosure failures
+before the fix; all nine cases pass afterward, including successful/partial text,
+denied-peer no dispatch, custom callback ownership and default malformed URL with
+zero HTTP requests. Existing grant/revoke/cancel/Stop/child/send fields unchanged.
+The 512-byte assertion covers generated fixture envelopes, not variable metadata.
+
+PASS: focused x3 5.242s; full Go 35 test packages (+6 no-test) 135.722s; full affected
+transfer+AI race 24.284s; exact minimum Go1.25.0 affected2 29.823s; full vet0 17.771s;
+JS632/54files 3.286s; independent review/root exact-diff/gofmt/ownership/diff checks.
+Initial JS631/1 and failed profile retries retained. Complete synthetic Windows
+AppData/Local + Roaming paths restored .NET workflow persistence resolution;
+unchanged tests then passed with no skips or real profile/job-store fallback.
+Source/current-desktop scans have0 finding IDs (200/200 raw metadata records).
+Local SDK version remains unidentified by scanner; prior official-base scan and
+reviewed patch are separate evidence, not global/security/legal/deployed clearance.
+
+Only existing fixed desktop overwritten: SHA256
+10f78d2cf3b630eadd95380749770c7763fdd6b020bd6cb2e645265df30c82aa.
+MCP remains892e8218e0565d57aae87dcb5b6b5668d26a44abe427fc6e6af6ac8f5958f2d6;
+compiled MCP graph excludes transfer, so no redundant MCP rebuild. New EXE paths0.
+Current-binary same-PC CLI/MCP/restart/revoke/closed smoke: PASS.
+Initial fixture stopped at preflight; no owned child or installed app was stopped.
+Current fixed-build parity now PASS after maintainer Exit:12two-client commands,
+6new+1oldSDK saved reads add0requests;2explicit SIMULATED22.5degC reads, fresh
+restart/no restored live state/autoread, revoke/old-selection denial, exit0, closed
+runtime unavailable and clean MCP EOF. All owned children closed. Four30s idle
+samples are bounded observations, not peak/leak/native/hardware proof.
+
+Evidence root build/p7-ai-error-privacy:5beforecopies/all1375starting hashes,
+RED/GREEN/full/race/minimum/vet/JS/scans/build/analysis/review and ownership.
+All1370 other starting paths, maintainer files/old schema goldens, HEAD and empty
+index preserved. Rollback only five hash-matched beforecopies plus this one new
+test; after later edits reverse selected slice.patch hunks. Rebuild at the same
+fixed path if explicitly rolling back. No user-data/dependency/identity migration,
+physical provider, Android/Flutter, commit/push/stage/reset/stash or release.
+
+Next exact action: fresh baseline for Gemini/OpenAI/Groq terminal error-as-success
+branches; empty-answer+static-error RED tests, preserving intentional text/manual
+Ollama Offline/fallback behavior. R21 remains PARTIAL beyond the final envelope.
+Initial blocked smoke retained as live-headless-blocked-evidence.json; current
+successful result and all child cleanup captured in live-headless-evidence.json.
+R23 fragmented race FAIL, held identity/Android/WAN, archive/clock/soak/physical/
+deployed/exit dispositions remain open. P7 IN_PROGRESS; P8/public SDKs gated.
+
+## Previous checkpoint - P7 stdlib-only reproduction complete; R23 performance FAIL/open
+
+13 December / R23 / DEV-147. Same maximum16MiB/4096fragment timeout reproduced
+using only encoding/json.Decoder.Decode(RawMessage), with noMCP/SDK/application
+code in fixture. Dependencygraph135packages=132stdlib+3generatedtestpackages.
+Normal5PASS; race natural16MiB1.094s and1/2/4MiBfragmented0.200/1.148/3.641s
+PASS;16MiBfragmented30.000s/callerdeadlineFAIL. NoDATA RACEwarning recorded.
+This demonstrates SDKadmission/queues are not required for this failing fixture;
+it is not a complete attribution of CPUcost or global production-safety claim.
+
+Finitecontrolledinput<=16MiB, initialReadgate0bytes,30sawait unchanged. Decode
+has no context API: callerdeadline was followed by ownedReaderClose, actual
+Decode return/error and workerlabel1->0. All10workersretired/activeReads0/Close1,
+both ownedprocess/temp cleanupsPASS, no watchdog. Failedcase read12,771,328bytes
+at immediatepostawait sample and12,775,424afterClose; counters are not atomically
+sampled as a group/exactdeadline instant. Profiles only16MiB; smaller cases are
+single unprofiled samples, not percentiles/scalinglaw/capacity/peakRAM evidence.
+
+Officialsource/release review found no verified matching issue/fix/released
+replacement in boundedsearch; GitHubissue/APIsearch unavailable. Current listed
+stable1.27.5 and observed master/release retain relevantcopybranch. No newtool,
+parser/JSONexperiment/raceflag/cap/dependency change, upstream posting or waiver.
+Root build/p7-stdlib-fragment-repro has4beforecopies/all1375startinghashes,
+frozenstdlibprobe/runner,5normalPASS+4racePASS/1FAILJSON,4CPUprofiles/pproftops,
+graph/sourcehashes/upstreamreview/independentreview/summary/ownership. All1371
+otherpaths/fixedEXEs/4verifiedstdlibsources/HEAD/index preserved. No appsource,
+SDK/testsource/hardware/Flutter/Android/realsettings/applicationbuild change.
+
+Next exact independent slice: contain rawprovider/configuredURL/body error text
+at existing remoteAI error-envelope boundary (R21), preserve streaming/grant/
+cancel/Stop ownership and fields. Fresh baseline; synthetic secret-bearing
+callback and malformedURL before anyHTTP operation must failRED then static
+bounded peerreason GREEN. Keep successfulmodelcontent/internalerrors unchanged.
+R23 remainsOPEN for externaldecoder performance/upstreammitigation; continue
+only authorizedwork while trust/heldAndroid/WAN/archive/clock/physical/deployed/
+soak/exit gates remain. P7 IN_PROGRESS; P8/publicSDK/release staygated.
+
+## Previous checkpoint - P7 fragment diagnosis complete; R23 race performance FAIL/open
+
+13 December / R23 / DEV-146. Bounded memory-only diagnostics reproduced both
+maximum16MiB/4KiB race deadlines at30s on approvedGo1.27.5. Normal4casesPASS;
+race naturalexact0.842s/ping and naturaloversize0.138s/frame_limit; fragmented
+exact30.000s andoversize30.000s/contextdeadline FAIL. HistoricalFAIL retained.
+No DATA RACE warning recorded; a timeout is still a failing performance gate.
+
+All8cases started with0bytes behind an initial read gate; identical30s context
+starts immediately before release/read. Configured16pending/32MiB/16MiBframe
+limits unchanged. Normal+race naturaloversize reject at exactly16MiB. Failed
+fragmentedoversize did not reach that boundary, so its bytecap verdict is not
+established by this timeout. No aggregate rejection occurred in these cases.
+CPU profiles/deadline stacks locate actualJSONv2/jsontext refill/copy path;
+92% CPU samples are unsymbolized ExternalCode, not fully attributed rootcause.
+Earlier v1stream.go source inventory is superseded for selected1.27.5 code.
+
+Complete runtime/case-labelled profiles show eachdecoder1->0 afterClose,0active
+underlyingReads/onceClose; both ownedtestprocesses exited, both exactempty temp
+roots cleaned nonrecursively. No watchdog or provider/listener/realIPC/hardware.
+Read/memory counters are post-close samples, not exacttimeout checkpoints; this
+instrumented run is not capacity/peakRAM/native-stop or harmless-production proof.
+
+Root build/p7-mcp-fragment-diagnostic holds4beforecopies/all1375startinghashes,
+probe/runnerfreeze,normalPASS/raceFAILJSON,8CPUprofiles+offlinepproftops/stacks,
+selectedGoenv/source inventory/review/summary/ownership. All1371other starting
+paths and both fixedEXEs preserved; no app/SDK/testsource/dependency/flags/cap
+change or new persistent applicationEXE. Only4continuity/report docs changed.
+Prior exactminimum1.25full35/vet and H:/C:100each remainPASS, oldH:causeUNKNOWN.
+
+Next exact action: isolate the selected stdlib decoder with a minimal bounded
+memory fixture, then review an upstream-supported fix or compatible mitigation.
+Retain30s budget and all old contracts; do not suppress race/flip JSONexperiments,
+patch the verified compiler, replace parsers or alterlimits just to getPASS.
+Any new tool/dependency/compatibility decision keeps its existing approval gate.
+Optionalunbudgetedhistoricalcontrol NOTRUN: currentfailures precede completed
+outerframe/admission; no quota-effect comparison claimed. Remaining trust/
+heldAndroid/WAN/archive/clock/soak/physical/deployed/exit decisions stayopen.
+P7 IN_PROGRESS/P8/publicSDKgated. No commit/push/release or realsettings change.
+
+## Previous checkpoint - P7 exact-minimum compiler and ZIP publication checks scoped PASS
+
+13 December / R24,R15,R08 / DEV-144,145. Explicit approval superseded the compiler
+installation hold. Official Go1.25.0 ZIP verified before extraction:67,418,204bytes,
+pinned SHA256,14,496 safe entries and tagged LICENSE match. Actual expanded files
+208,848,167bytes; archive+tools276,266,371bytes/263.47MiB, below576.3MiB approved
+logical budget. Filesystem overhead/shared-cache growth separate and recorded.
+Absolute isolated executable reports go1.25.0 windows/amd64. Global default/PATH,
+production dependencies/minimum and both fixed application binaries unchanged.
+
+Exact-minimum compatibility PASS: full35Windows test packages (CGO0), retained
+SDK MCP+JSONRPC2 suites, focused domain/host/API/MCP/Agent including actual IPC
+child, old schemas/legacy stdio/admission/finite Agent fixtures,12native-memory
+groups with strictcheckptr=2, fullvet0. FullGo wall161.110s;
+SDK81.352s; focused14.815s.
+Tests are offline/readonly with synthetic profiles/temp and hardware opt-outs.
+Old compiler is compatibility-only, not security/race/deployed approval. Approved
+Go1.27.5 remains app build toolchain; previous full35race/632JS evidence retained.
+
+Initial full1.25 run FAIL178.652s:34test packages passed, UI test compilation hit
+an internal SSA disjointTypes panic in native mix-format fixture. One existing
+test file now separates typed native allocation/once cleanup from unchanged
+copy/parse/explicitfree/assertions. No production change, flags/suppression/skip
+or weaker assertions. Optimized12groupsx3 and strict12groups then PASS on1.25;
+same12groupsx3 PASS on approved1.27.5race; final full1.25 PASS. InitialFAIL kept.
+
+Initial focused preflight BLOCKED before tests: installed user app owned43880/89.
+No process stopped/contacted; maintainer closed it, ports verified free, resumed
+focused+full gates PASS. Initial telemetry env probe reportedlocal; official
+go telemetry off was then applied ONLY in synthetic APPDATA, actualoff verified
+before all tests. No global telemetry/default/profile change. Initial evidence kept.
+
+Independent next disposition PASS: actual ZIP/StoreReceivedFile published and
+verified exact contents100/100 times on H: and100/100 on matched C: (Go1.27.5).
+Existing H: cancellation/quota/archive guards x3PASS. All three exact owned temp
+roots removed nonrecursively after Go test cleanup. No production retry/quota/ACL/
+AV change. Historical H:AccessDenied cause remains OPEN/UNKNOWN; passing repeats
+are current scoped evidence, not a fix, storage reliability or root-cause proof.
+
+Evidence: build/p7-minimum-go-validation (4document+1test beforecopies/all1375starting
+hashes/tool manifest/verification/tests/review/cache snapshots/ownership) and
+build/p7-zip-publication-disposition (unchanged source copies/logs/review/summary).
+All1370other starting paths and fixed EXEs preserved; HEADa77553c/develop/indexempty.
+No source/store migration, extra persistent app EXE, hardware/Android/Flutter,
+commit/push/deploy. No JS/fullrace/scanner rerun for this production-preserving slice.
+
+Next exact action: inspect retained maximum16MiB/4KiB fragmented-parser stress
+and private read/parse ownership with bounded fixtures; preserve its historical
+30s race FAIL until new evidence resolves it. Remaining gates: legacy identity/
+heldAndroid/WAN trust, archive aggregate budgets/remoteclock, broader residual/
+soak and H:failure disposition, physical/deployed and explicit P7 exit decisions.
+Do not infer approval for new quotas/identity migration/waivers. P7 IN_PROGRESS;
+P8/publicSDK remain gated. Stop process-local1.25 selection for tool rollback;
+owned cleanup only after tool-manifest/path checks, never shared/global tools.
+
+## Previous checkpoint - P7 minimum-Go installation HELD by maintainer
+
+12 December / R24. Maintainer requested read-only discovery instead of assuming
+a runner path. Actual absolute-path `go version` probes found only:
+- C:/Program Files/Go/bin/go.exe: go1.27.0 windows/amd64.
+- root build/p7-tools/go1.27.5/go/bin/go.exe: go1.27.5 windows/amd64.
+
+Search PASS in stated scope; exact Go1.25.0 NOT FOUND and minimum-version
+compatibility NOT RUN/BLOCKED.39unique PATH directories,process/user/machine
+GOROOT/GOPATH/GOMODCACHE/GOENV metadata,Go env tool-location keys,standard software/
+drive-level/WinGet/Scoop/Chocolatey roots,Go/uninstall registry,default+isolated
+toolchain caches,userSDK/wrappers/projecttools and available local runner metadata
+inspected. No access errors. No registered/configured accessible dev runner or
+WSL distro identified; running wslservice alone is not a compiler/runner. No
+unconfigured remote-runner or whole-disk absence claim. No VM/service/job started.
+
+Version probes forced process-local GOTOOLCHAIN=local/GOENV=off/GOTELEMETRY=off/
+GOPROXY=off/GOSUMDB=off. No auto-toolchain fetch, download, installation, tests,
+app build or production source/dependency/minimum/default Go/global PATH change.
+Two fixed EXEs/source/goldens/master inputs byte-preserved;HEADa77553c/indexempty.
+Earlier35Go/35race/632JS/SDK/MCP evidence retained, not rerun for discovery.
+
+Latest maintainer decision12December: "अभी installation रोकें; minimum-Go gate
+खुला रखें" (DEV-143). Installation/download HELD, not authorized. Exact-minimum
+compatibility remains NOT RUN / OPEN; this is not accepted deferral, PASS or P7
+exit waiver. No archive was downloaded and no setup is running to cancel.
+
+Next exact action: retain the installation hold. Do not download/setup a compiler
+or infer permission from a later generic continue. Resume this gate only after
+explicit changed authorization, or a newly supplied/verified existing runner under
+the recorded offline test plan. Fixed app builds remain approved1.27.5. Existing
+official archive/size/hash/footprint proposal is historical and HELD, not an action
+to execute. Other independently authorized P7 slices may continue; this decision
+does not pause the whole plan or authorize P8/publicSDK/release.
+
+Evidence root build/p7-minimum-go-search:4docbeforecopies/all1375starting paths,
+read-only search scripts/local+cache+runner/backend+registry inventories/version
+outputs/hashes/summary/ownership.1371other starting files and fixed binaries
+preserved. Rollback matching4document hunks only; discovery changed no installation
+or cache to undo. Other previously recorded P7 risks remain open.
+
+## Previous checkpoint - P7 device display text containment scoped PASS
+
+12 December / R22,R05. Five text escapes in renderAvatarCircle/renderMasterList:
+unvalidated remote avatar now text, not HTML/forged control markers; initials
+(already ASCII-sanitized), address and numeric-port display also escaped. Normal
+IP is transport/scan-sourced and ports Go integers, so those are hardening. Same
+emoji/initials/router SVG/classes, captured selection/pin/WAN targets/defaults,
+sort/filter/disabled/confirm/propagation, all actions/providers/grants unchanged.
+All source outside these two functions is byte-identical. No new UI or probe.
+
+Six new VM cases RED1PASS/5FAIL ->GREEN6; all14device cases/fullJS632/54files
+PASS/3.803s; relevant UI/resourcehost/Agent/MCP/root Go5 PASS/25.373s;
+fullvet0/20.304s. Independent production review PASS (reviewer authored tests;
+root reviewed tests). VM/static marker structure is not live-browser exploitation,
+keyboard/global-XSS/authenticated-device/deployed proof. Current Go source/SDK
+unchanged, so preceding full35Go/full35race/19SDKgroups x3race/instrumented child
+remain applicable; no new full/race command claimed in this renderer slice.
+
+Only existing desktop35395773...B94C1423 rebuilt; exact362390app.js bytes embedded.
+MCP unchanged892E8218...5958F2D6. Current same-PC fourMCP+oldSDK1/CLI/IPC PASS:
+12two-client commands/7saved reads add0requests,2explicitSIMULATED reads,restart/
+fresh selection/revoke/stop/closed/EOF/all owned children closed. Desktop scan0
+finding IDs in recorded scope; localSDKversion unidentifiable, official1.9.1 base
+version scan0 + reviewed patch retained, not complete patched SDK reachability.
+
+Root build/p7-device-text-baseline:6beforecopies/no new app paths/2sourcefreeze,
+RED/GREEN/review/provenance/tests/exactasset/build/live/scans/ownership/patch;
+1369other starting paths preserved including all R23SDK source/notices/goldens.
+Rollback only matching6beforecopies or selected later hunks; preserve cumulative
+work/master docs/user stores. No Flutter/Android/hardware/realsettings/dependency/
+extraEXE/commit/push/P8/publicSDK. H:/C:50/50synthetic renames PASS with exact
+cleanup; actual ZIP/StoreReceivedFile failure cause remains OPEN/UNKNOWN.
+
+Next exact prerequisite: maintainer selected an EXISTING Go1.25.0 runner and
+will provide its path. Absolute Windows go.exe path or accessible runner identifier
+is PENDING; exact minimum compiler tests remain NOT RUN. No additional compiler
+download/setup is authorized or performed. Archive proposal below is not selected.
+When path arrives: inspect/verify version+runner, use process-local GOROOT and
+GOTOOLCHAIN=local/CGO0/offline readonly dependencies/isolated synthetic profile;
+focused compatibility first, normal full module if PASS. Keep approved1.27.5
+fixed-output builds. Do not infer location/access or download a substitute tool.
+
+P7 remaining gates: maximum-fragment parser performance; actual min-Go compiler;
+legacy identity/heldAndroid/WAN trust; archive/remote-clock/remaining failure/soak
+disposition and actual H: publication cause; physical/two-machine/deployed checks
+and explicit exit/defer decisions. No waiver inferred; P7 IN_PROGRESS/P8 gated.
+
+## Previous checkpoint - P7 bounded MCP admission scoped PASS
+
+12 December / R23. Approved16 pending messages/32MiB retained input now active on
+stdio server and Agent CommandTransport; existing16MiB frame cap remains. Uses
+pinned official SDK1.9.1 local patch nearmitra-admission-1 at the SAME IO/JSONRPC
+owners, no replacement parser/transport/listener/tool/grant. Only3upstream
+production files changed;226base files including wire types/tests stay identical.
+Full cached upstream229files/2,759,288bytes/license retained,4newGo files+patch note.
+Pending responses also occupy slots; full encoded capacity/unknown fields/params/
+results/ID/error backing charged. Shared batches stay owned through last worker
+AND actual final write. EOF/overflow cancels calls AND notifications and closes
+carrier; uncooperative work remains pending. Standalone cancel is synchronous,
+static cause/log, no bypass queue or retained uncharged peer reason.
+
+PASS19new SDK groups x3race/20.542s (including100 sequential real legacy MCP
+requests), full retained MCP+JSONRPC suites/41.556s on same production source
+before last test-only addition; actual stdio17-message batch/unread-stdout exits1
+with one static log. Current app fullGo35/138.450s,fullrace35/387.592s,
+actual race-instrumented MCP handshake+overload child/13.232s; JS626/54files;
+fullvet0/14.300s. Independent source/lifetime review+root review PASS. All
+earlier setup/fixture/public-message-shape failures retained and corrected.
+
+Same fixed desktop D7BB57E1...71FA890C and MCP892E8218...5958F2D6 rebuilt; no new
+persistent EXE path. Current same-PC CLI/IPC/fourMCP/originalSDK1client PASS:
+12two-client commands/7savedreads add0requests,2explicitSIMULATED reads,restart/
+freshselection/revoke/stop/closed/EOF/all owned children closed. Source/current
+binary scans0finding IDs, but local SDK version is unidentified by scanner;
+separate official1.9.1 base VERSION scan0findings + reviewed exact patch retained.
+This is not full patched-SDK advisory reachability, global/legal/deployed clearance.
+
+Evidence root build/p7-mcp-admission-baseline:10beforecopies/236newowned paths,
+13sourcefreeze/SDKmanifest+patch/tests/review/build/live/scans/ownership. Only3
+base production edits among234localSDKfiles; preserve1129other starting paths.
+Rollback matching owned beforecopies/new paths together or selected later hunks;
+never remove parent third_party/existing licenses or reset cumulative work.
+No realsettings/credentials/hardware/Flutter/Android/commit/push/P8/publicSDK.
+
+R23 aggregate admission source gate scoped PASS; maximum16MiB/4KiB fragmented
+parser race stress remains historical FAIL/CPU-latency OPEN, not hidden by full
+suite PASS.32MiB is admitted input backing, not hard process RAM/CPU: parser/control
+scratch/output/caller-owned decoded results separate. Actual minimumGo1.25,
+heldidentity/Android/WAN,archive budgets/remoteclock/H:failure cause,physical/
+deployed/final-soak gates remain. Parallel H:/C: rename disposition has its own
+root build/p7-rename-disposition evidence; do not infer a production fix.
+
+Parallel rename probe PASS H:50/50,C:50/50,100verified publications/0retries and
+exact nonrecursive cleanup, Go1.27.5. This raw-directory fixture excluded ZIP and
+StoreReceivedFile; historical AccessDenied cause remains OPEN. Zero-time samples
+19H/2C prevent a timing/comparative performance claim. No filesystem policy changed.
+
+Next bounded source slice: confirmed R22 remote avatar text can still inject
+HTML/forged markers despite scoped inline-handler containment. Escape avatar
+text; initials are already ASCII-sanitized, and normal IP/ports are socket/scan
+values and Go integers, so escaping those is defense in depth. Preserve SVG/native
+controls/targets/valid display; poison metadata RED->GREEN plus JS/relevant Go/
+current desktop parity. Broader HTML safety remains unclaimed.
+P7 IN_PROGRESS; P8 and public SDKs remain gated.
+
+## Previous checkpoint - P7 device controls renderer containment scoped PASS
+
+12 December / R22,R05. Nearby/LAN selection and pin, trusted revoke and WAN
+connect/select/unpair now use fixed markers and captured primitive callbacks.
+Same targets/defaults/sort/filter/disabled native buttons/confirmation and real
+event propagation; existing action functions/settings POST/backend grants and
+all code outside the three renderers preserved. No new UI/probe/identity/grant.
+
+PASS actual-controller VM8groups RED0pass8fail ->GREEN8; fullJS626/54files/3.101s;
+relevant UI/resourcehost/Agent/MCP/root Go5/18.869s; fullvet0/13.533s. Root scoped
+source/test review PASS; delegated final review NOT RUN (workspace-credit error).
+Prior fullGo35/current fullrace35 and instrumented MCPchild apply to unchanged
+Go source; no new full/race command in this renderer slice. VM is not live-browser,
+keyboard, global XSS-free or authenticated peer identity evidence.
+
+Existing desktop only overwritten25DB2FCC...1E62476D, exact changed app.js bytes
+present; MCP unchanged76FF2549...E71730EB. Current same-PC headless/CLI/IPC/fourMCP
+and old SDK1 client PASS:12two-client commands/7saved reads add0requests,2explicit
+SIMULATED reads,restart/freshselection/revoke/stop/closed/EOF/all children closed.
+Binary scan0finding IDs in recorded scope, not deployed/global security clearance.
+No extraEXE/dependency/Flutter/hardware/realsettings/commit/push/P8/publicSDK.
+
+Evidence root build/p7-device-controls-baseline:8before/one newtest/5sourcefreeze,
+RED/GREEN/unchanged surrounding source/reviews/tests/build/exactasset/live/scans/
+ownership/patch. Preserve1130other starting paths. Rollback only matching owned
+beforecopies/newtest or selected later hunks; never restore cumulative files.
+
+Maintainer explicitly approved R23 policy AND narrow pinned SDK1.9.1 local patch
+if an upstream hook is insufficient:16ordinary pending messages/32MiB retained
+input per connection, close on overflow. Next exact action: capture fresh baseline,
+inspect official admission/cancellation/batch/write ownership, implement at the
+existing connection owner with bounded control handling and old-client contracts.
+No quota/SDK code changed yet. Approval does not waive tests/physical/held identity/
+Android/WAN/minGo/H:FS/archive/remote-clock/final-soak gates. P7 IN_PROGRESS.
+
+## Previous checkpoint - P7 truthful analytics / current full race scoped PASS
+
+12December/R13,R21. Existing legacy analytics now reports metadata only: no
+invented Direct3D12/physicalcore/installed-or-loaded/inference claims; failedRAM
+is unknown, validzero retained. Same WMI/CLI/memory probes/route/JSONfieldtypes/
+permissions/config/counters, no new probe or readiness provider. Browseruses
+server labels as text/neutral metadata instead of green readiness. OnlyGPUheading
+renamed; no newUI/GPU integration/P8. Old CLIerror/empty metadata remain
+indistinguishable; legacyollama_installed bool is candidate lookup, not readiness.
+
+PASS3pureGo groupsx3/28.893s;4actual-controllerJS RED4fail ->
+GREEN4; fullJS618/53files. FullGo35/123.885s (same production source, before test-only ordering fix;
+30targeted normal repeats after) and current FULLrace35/
+298.063s,zero racewarnings; separate actualMCPchild instrumentation
+PASS/8.071s; fullvet0/17.116s. Source/currentdesktop scans
+0finding IDs in recorded scope. Cross-review of production/otheragentGo fixtures
+PASS; JSfixture author reviewed production, not independent JS test authorship.
+
+Current SAME-path desktop54DC9A95...1CE540FC; MCPunchanged76FF2549...E71730EB. Exact
+app.js/index bytes embedded. Current headless/CLI/IPC/fourMCP+SDK1client PASS12
+two-client commands/7savedreads add0requests;2explicitSIMULATED reads,restart/
+freshselection/revoke/stop/closed/EOF/all owned children closed. No extraEXE,
+Flutter/hardware/realsettings/deps/commit/push/publicSDK. Earlier reviewcredit
+BLOCKED and fixtureFAILs remain resolved history; maxfragment16MiB/4KiB race
+stress FAIL remains OPEN R23, not hidden by this fullsuite PASS.
+
+Evidence root build/p7-analytics-label-baseline:8before/3new/7sourcefreeze,
+unchangedprobes/JSON/permission tail/outsideanalytics/browser/HTMLlabel proof,
+tests/scans/reviews/currentasset/live/ownership/patch. Preserve all1135starting
+paths except8owned. Rollback only verified8before/3new or selected later hunks;
+never restore whole cumulative files or user stores.
+
+Next exact independent source slice: contain the remaining confirmed R22 inline
+contexts in renderMasterList (Nearby/LANselect+pin),renderTrustedDevices(revoke),
+renderWANView(connect/select/unpair). Fresh baseline, primitive captures/fixed
+markers/closures, preserve existing targets/confirm/bubbling/grant checks; actual
+controller poison fixtures beforepatch. No newUI or genericdispatcher.
+Resolve pending R23 decision before editing SDK/dependencies
+or adding queue limits; proposed16messages/32MiB retained input/close-overflow plus
+maintained pinnedSDKpatch if official hook insufficient, separate explicit
+approval per ExecutionPlan4. No answer inferred from elapsedtime/continue.
+Independent R15 decoder measurement now recorded:100/1000/10000emptyentries
+use34880/286992/2808720median allocated bytes before payload quota; no extraction,
+transfer capacity or hardbudget claim. Existing10GB decimal policy unchanged.
+Remaining review: aggregate budget policy,
+remote clock-boundary disposition and final security/soak evidence. Do not choose
+new limits or change clock/grant semantics without compatibility authorization.
+MinimumGo1.25 compilerNOTRUN; Androidheld/R03-R04legacyidentity/R17WAN/H:FS/
+physical/deployed/longerscale gates remain. P7 IN_PROGRESS/no P8; supported
+headless package independent but combineddesktop/legacyproviders stillUI-linked.
+
+## Previous checkpoint - P7 peer-ID renderer containment scoped PASS
+
+12 December / R22,R05. Actual renderAIPeersTable no longer interpolates claimed
+peerID into executable onclick. Same native button/labels/classes; fixed marker
+and property closures capture String(existingIDorIP)/action at render. Existing
+toggle/settings POST/backend grant checks and all other app.js bytes unchanged.
+No rendering-triggered read/action, identity upgrade, new UI, listener or provider.
+
+PASS5actual-controllerVM cases RED1pass4fail ->GREEN5; fullJS614/52files; relevant
+UI/resourcehost/Agent/MCP/root Go5 PASS18.379s; fullvet0/12.366s; independent scoped
+review. FullGo35/current affectedrace5 from preceding same-source Go slice retained;
+not rerun because this slice changes only renderer/test, not Go production.
+Existing current desktop C7D9B86F...57F2EC21 overwritten only, exact361039app.js
+bytes present; MCPunchanged76FF2549...E71730EB. Current headless/CLI/IPC/4MCP+SDK1
+PASS12two-client commands/7savedreads add0requests;restart/revoke/closed/EOF/all
+owned children closed. Binary scan0finding IDs in scope. No extraEXE/userdata/
+Flutter/hardware/dependency/commit/push/P8/SDK. VM is not live browser/keyboard
+exploit proof; claimedID/IP grants remain unverified. Initial runner relative-path
+error corrected; fullJS then PASS, no source test failure hidden.
+
+Root build/p7-peer-render-baseline:5before/one newtest/2sourcefreeze/RED/GREEN/
+outside-function equivalence/scoped review/results/current asset/live/ownership/
+patch. Preserve all1134starting paths except5owned; before ResourceHost checks
+remain historical and source preserved. Rollback only hash-matched5before/one new
+test or selected later hunks; never fullreset. Rebuild existing output only.
+
+Next safe independent R13 slice: legacy AI analytics invents Direct3D12 fallback
+and loaded/installed claims from WMI name/executable/list metadata. Preserve
+existing route/fields/types, providers/permissions and exact probe calls; use
+truthful unknown/metadata wording in Go and actual browser consumer with mocked
+tests, no additional system/model probes. R23quota/fork pending; heldAndroid/
+identity/WAN/minGo/H:FS/aggregatebudget/physical/deployed/final readiness remain.
+P7 IN_PROGRESS; no new product UI/publicSDK or gate waiver.
+
+## Previous checkpoint - P7 independent resource-only host scoped PASS
+
+12 December. develop/HEADa77553c/index empty unchanged. Actual --headless now
+constructs internal/resourcehost directly: no HTTPServer/AppLauncher/globalUI
+owner. Desktop shares localapi handlers/extensionhost protected stores and keeps
+its existing owners. Same Manager/Workspace/Authority/Fence/localserver/runtimehost,
+9routes/global guard/5SID-scoped IPC listeners, selected grants and4MCP contracts.
+No second daemon/registry/grant/transport/dependency/settings format or new UI.
+
+PASS9host+6APIgroups x3normal/race; oldUIfocused x3/5.186s;
+fullGo35/124.135s,affectedrace5/116.263s,JS609,fullvet0.
+Compiled graph227packages/18local/6external; no UI/assets/AI/discovery/transfer/
+nativecapture/IoT/WAN. Independent source/test review PASS (no independent rerun).
+Actual previous/current fixed binaries21HTTPcases/session shape identical;
+new headless/CLI/IPC/4MCP+oldSDKclient PASS12two-client commands/7savedreads add0
+adapter requests;2explicitSIMULATED22.5C reads,restart/newselection/revoke/exit0/
+closed/EOF/all owned children closed. Source/desktop scans0finding IDs in scope.
+Current desktop4182D129...87F4C910 overwritten at SAME path; MCPunchanged76FF2549...
+E71730EB; no extraEXE. Combined desktop entry still importsUI; Windows-only
+composition is not service/session0, binary-size, native/hardware or release proof.
+
+Earlier automatic-review credit BLOCKED and agent fixtureFAILs remain historical:
+capacity restored through normal review; corrected absoluteURL/plain401 tests
+now PASS, no production guard weakened. No Flutter/hardware/realsettings/credentials/
+dependencyinstall/commit/push/P8/publicSDK. Root build/p7-resource-host-baseline:
+11before/7new/14sourcefreeze/independent21casegolden/ownership/patch/results.
+
+Next independent authorized slice: R22 peer-table renderer interpolates claimed
+peer ID into inline onclick (app.js renderAIPeersTable). Fresh baseline, actual
+controller RED fixture, replace only executable interpolation with fixed marker/
+closure, preserve exact selected ID/action/POST and grant checks; no new UI or
+authentication semantics. R13 metadata labels follow separately if evidence
+supports. R23 quota/localSDKpatch pending; Android/identity/WAN/minGo/H:filesystem/
+aggregate budgets/physical/deployed and finalR01-R21 readiness disposition remain.
+P7 IN_PROGRESS; no P8 gate waiver. R10 supported headless package independent,
+legacy desktop/provider composition remainsUI-linked and is recorded as residual.
+
+Rollback only this slice: hash-check ownership.json, restore7source+4doc before
+copies/remove7matching new files, or reverse selected patch hunks after later work.
+Never reset earlier P6/P7/maintainer files or real stores. Current EXE can be
+rebuilt only at existing path from selected source; no rollback binary copy.
+
+## Previous checkpoint - P7 HTTP listener lifecycle PASS (12 December)
+
+HEAD develop/a77553c and empty index unchanged. Root build/p7-local-server-baseline
+captures12beforecopies/all1125starting hashes,10source freeze,review/results and
+isolated rollback patch. Stdlib internal/localserver now owns the actual listener,
+request context,10attempt retry, startup/Serve/drain barriers and one stop worker.
+UI retains sole serveMu admission and concrete workflow/background callbacks;
+no copied authority/resource/session/registry, route/grant/store/dependency change.
+
+PASS10newgroups x3normal/race,9oldHTTP+6workflow groups retained, actual compatibility
+x3; fullGo33/165.697s, affectedrace5/138.386s,
+JS609,fullvet0. Independent scoped source/test review PASS; reviewer inspected raw
+results, did not rerun tests. Graph7direct stdlib imports/191dependencies/no UI.
+Failed/partial/panicking startup and pending timeout retain true ownership;
+late listeners close;20concurrentStarts ->1start; HTTP drain precedes child cleanup.
+Pre-Start cancellation now skips child construction, preserving retained cleanup.
+
+Current desktop97B68BE5...2E0C6970 overwritten at SAME existing path; MCP unchanged
+76FF2549...E71730EB; source/desktop scan0findingIDs in recorded scope. Actual
+headless/CLI/IPC/fourMCP+SDK1client checks PASS12two-client commands/7saved reads
+add0requests;2explicit simulated reads,restart/fresh selection/revoke/exit0/closed/
+EOF/all owned children closed. No new EXE path/Flutter/physical/real settings/
+dependency install/commit/push. Initial sandbox JS-script/listener-inspection
+checks BLOCKED by execution/CIM permissions; approved normal-test escalation
+resolved them. No source-test failure hidden. R10PARTIAL/P7IN_PROGRESS/no P8/SDK.
+
+| Remaining P7 gate group | Actual status / next action |
+| --- | --- |
+| Independent host composition (R10) | PARTIAL: listener/authority/ingress/commands/lifecycle extracted; ResourceHost/main still construct HTTPServer/UI/assets/provider bindings. Next move the resource-only composition behind existing consumers, with one owner and output goldens. No claim that this slice makes the full host independent. |
+| MCP aggregate admission (R23) | OPEN: approved SDK frame bound exists; queue/count/retained-byte limits and overload/fork policy require the previously requested explicit decision.16MiB/4KiB maximum-fragment race stress FAIL retained; middleware is too late. No new quota/fork implemented. |
+| Identity and deployment trust (R03/R04/R17) | OPEN/HELD: Android secure profile/dependency held; legacy claimedID/IP grants unverified; production WAN trust/re-import not certified. No migration/downgrade/expanded grant. Required containment or explicit deferral needed before exit. |
+| Remaining automated disposition | PARTIAL: actual minimum Go1.25 compiler NOT RUN (tests use1.27.5); H:Rename AccessDenied unresolved; broader R12/R13/R15/R16/R20/R21/R22 residual inventory and final current-graph regression/soak/exit review remain. Prior full28-package race plus current affected5 are separate executions, not one full33-package race. Existing measured workloads retained, not installed capacity claims. |
+| Physical/deployed evidence and exit decision | NOT RUN: two-machine LAN/DirectP2P/native media/scale/serial/BLE/USB/NFC/sync/deployed builds. A supported source-ready scope needs explicit acceptance of any deferred validation; it is not a PASS or release-ready certification. P8 stays gated. |
+
+Next exact independent action: baseline the existing resource-only composition
+(headless_runtime.go, extensions.go, resource_workspace.go/handlers and local
+services) and define the minimal shared backend binding. Reuse existing manager,
+Workspace, authority, guards and lifecycle; preserve selected-generation/approval/
+same-user IPC/4MCP goldens. Do not add another daemon/registry or move legacy media
+and all providers at once. This next slice is NOT IMPLEMENTED. R23 decision still
+pending; no repeated permission inferred from generic continue.
+
+## Previous checkpoint - P7 local HTTP ingress extraction PASS (12 December)
+
+develop/HEADa77553c and empty index unchanged. Root build/p7-local-ingress-baseline:
+six beforecopies/all1120starting hashes/seven-source freeze and independent116route
+before-policy capture. Stdlib-only internal/localingress now owns real method/
+transport/origin/proxy/auth/body guard and rejection deadlines. UI retains unchanged
+HTTP server constructor/routes and same authority/principal callback. No second
+authority/resource registry/listener/grant/dependency/UI/persistent format.
+
+Production order preserved: transport/route -> auth -> principal binding -> body
+check -> provider. Binder precedes body guard; it only attaches existing authority.
+Same116routes/method strings, headers/status/reasons,1MiB/1024/4096limits, bulk
+exemptions, read/close/reset deadlines and unwrapped streaming writer. Before/new
+transport/body code equivalent after name/constant substitution; constructor
+suffix and route golden identical. Missing authority in new Wrap fails401 for
+protected API. Explicit TransportOnly preserves old pure-test behavior; unused
+anonymous UI production helper removed. No production nil-authority caller found.
+
+PASS12guard groupsx3normal/race,6oldpure groups moved;3old UIintegration groups
+(ASTroutes/server+assets/real incomplete-chunk close) retained plus3newadapter
+groups; existing auth/command/audio/headless testsx3/7.139s. FullGo32/137.916s,
+JS609,fullvet0/14.426s; ingress/UI/IPC/root race4/114.489s. Import graph:
+8direct stdlib imports/191stdlib dependencies, no project/external/UI/authority
+imports. Final root self-review/equivalence checks PASS; delegated final review
+NOT RUN after agent capacity failure, not counted as independent approval.
+
+Current desktop11A8C148...3963CA4A overwritten at existing path; MCP unchanged
+76FF2549...E71730EB. Current source/desktop scans0finding IDs in scope. Actual
+same-PC headless/CLI/IPC/four-MCP+oldSDK1 client PASS12two-client commands/7saved
+MCP reads add0requests;2explicit SIMULATED reads, restart/fresh selection/no
+restored observations/autoreads, revoke/oldselection denial, exit0/closed/EOF/all
+owned children closed. No new EXE path/Flutter/hardware/real settings/dependency
+install/commit/push. R10 PARTIAL/P7 IN_PROGRESS/no P8/public SDK.
+
+Next exact independent R10 resume: inventory lower-level local_http_runtime.go
+listener/request/drain owner against already extracted runtimehost. It still owns
+concrete audio workflow/background children and HTTPServer.serveMu admission;
+propose ports for existing child lifetimes rather than copying a server/owner.
+Preserve partial-start barrier,10bind attempts/cancel-aware retry, cancel-first
+ingress, actual Serve/Shutdown and retained pending cleanup. Do not move full
+ResourceHost or introduce another daemon/registry in one step. This next slice is
+NOT IMPLEMENTED. R23 quota/local SDK patch remains pending, maximum-fragment
+stress FAIL/held identity/Android/minGo/physical/deployed gates retained. Exact
+rollback/ownership/results: root build/p7-local-ingress-baseline.
+
+## Previous checkpoint - P7 local authority owner extraction PASS (12 December)
+
+develop/HEADa77553c and empty index unchanged. Root build/p7-local-authority-
+baseline retains seven beforecopies/all1116starting hashes and seven-source freeze.
+Maps/mutex/digests/entropy/expiry/purpose/header+command scope now live in stdlib-
+only internal/localauthority. UI holds only its one core pointer behind existing
+HTTPServer.sync.Once and maps neutral ticket/session values to unchanged v1 DTOs.
+No second authority, resource grant, peer identity, protocol, persistence, listener,
+dependency or UI. Shared opaque-token helpers preserve audio/signaling behavior.
+
+PASS12pure groupsx3normal/race; retained7UI groups+3newadapter groups and command/
+ingress/headless fixturesx3/10.154s; fullGo31/136.006s; authority/UI/IPC/root
+race4packages/129.878s; JS609/fullvet0/17.899s. Owner graph:8direct stdlib
+imports/191stdlib dependencies; no UI/IPC/resource/project/external dependency.
+Eight core/helper bodies match after renames; HTTP/JSON/launcher suffix identical.
+Private map tests/unsupported-purpose case moved into owner; no debug map API.
+Initial cache setup BLOCKED, retries PASS with approved sharedcache escalation;
+104583027bytes of verified owned disposable cache/compiler files removed, no
+duplicate cache retained. Source/tests/historical raw evidence preserved.
+
+Current fixed desktop FB680B87...8871533D rebuilt only at existing output; MCP
+unchanged76FF2549...E71730EB. Current source+desktop scans0finding IDs in scope.
+Actual same-PC headless/CLI/IPC/four-MCP/oldSDK1client PASS12two-client commands,
+7saved MCP reads add0adapter requests;2explicit simulated reads, fresh restart
+selection/no restored observations/autoreads, revoke/oldselection denial, exit0,
+closed unavailable/EOF/all owned children closed. No hardware/Flutter/real settings/
+credentials/dependency install/extra application EXE/commit/push.
+
+Fixed existing policy: ticket/command30s, browser8h,64tickets+64sessions,3entropy
+attempts, nonrenewal; wrong origin/unsupported purpose leave ticket, eligible
+exchange consumes before capacity/entropy failure; browser command access and
+caller-only command detach unchanged. Core is not an HTTP firewall: Origin,
+RemoteAddr/proxy checks and same-user IPC owner verification remain existing
+adapters. Valid token shape/digest is not authorization or remote-peer identity.
+Main/ResourceHost still imports UI; R10 PARTIAL/P7 IN_PROGRESS/no P8/publicSDK.
+
+Next exact independent R10 resume: fresh baseline for local_ingress.go guard/
+method inventory extraction into stdlib-only internal/localingress. Keep concrete
+localHTTPServer/routes and existing authority/principal bindings in UI. Preserve
+transport/route -> auth -> principal injection -> body check -> dispatch ordering;
+binding currently occurs BEFORE body validation. Keep bulk exemptions/limits,
+rejection deadlines and explicit transport-only test helper behavior; production
+must supply real authority. Move pure tests, retain route coverage/actual server/
+authority/audio tests. Next extraction NOT IMPLEMENTED; do not move full HTTP
+composition/native lifetimes in one step. R23 quota/local SDK patch still pending;
+new generic next-part instruction grants neither. Held identity/Android/minGo/
+physical/deployed and maximum-fragment stress gates remain. Exact ownership/
+selective rollback/results: root build/p7-local-authority-baseline.
+
+## Previous checkpoint - P7 runtime-command backend extraction PASS (12 December)
+
+develop/HEADa77553c and empty index unchanged. Fresh root build/p7-runtime-control-
+baseline captures six beforecopies/all1111starting hashes and seven-source freeze.
+Runtime command parsing/dispatch and SAME64-entry/1-minute duplicate fence moved
+from UI to internal/runtimecontrol. UI supplies lazy callbacks to the existing
+localAuthority, Workspace, ExternalManager and root shutdown; type alias/once
+keeps one lazy fence perHTTPServer. No new authority/registry/route/provider/store/
+dependency/quota/SDK change or eager initialization. R23 approval still pending.
+
+PASS16backend groupsx3normal+race; old UI command/response and new4composition
+groupsx3/18.381s; fullGo30/151.139s; entire backend/UI/root race/124.857s;
+JS609/fullvet0/27.185s; independent source review and import graph. Invalid,
+expired/wrong-purpose tokens0dispatch/bodyreads; cancelled0owners;16concurrent
+same-ID requests ->1action/15duplicates. Browser and command purposes unchanged.
+Four old MCP tools/goldens remain; actual current-source headless/CLI/IPC/SDK1.0
+fixture PASS12two-client commands/7saved MCP reads add0source requests;2explicit
+simulated reads, restart/fresh selection/no restored observations/autoreads,
+revoke/oldselection denial, exit0/closed/EOF/all owned children closed.
+
+Only existing current desktop EXE overwritten (74282332...898C0DF9); MCP unchanged
+76FF2549...E71730EB; no new application EXE path. Current source/desktop scans
+0finding IDs in recorded scope. Backend has no UI/AI/audio/discovery import;
+existing extensions/resource/runtimeapi contracts still bring DPAPI/x/sys. It is
+application control, not a newly pure domain or fully independent host.
+Combined main/ResourceHost still imports UI; R10 PARTIAL/P7 IN_PROGRESS/no P8.
+No Flutter/hardware/user settings/credential migration/commit/push.
+
+R23 policy/local SDK patch question remains pending; generic continue was not
+treated as approval. Preserve current16MiB frame cap/SDK1.9.1 and retained maximum
+fragment stress FAIL. No new aggregate limits/fork before the explicit decision.
+Independent next R10 resume: fresh baseline, extract the existing per-process
+localAuthority map/mutex/entropy/expiry/purpose owner into stdlib-only internal/
+localauthority. Keep exact HTTP request checks inside that owner, not adapter-
+supplied authorization booleans. Neutral ticket/session returns must be mapped
+to existing IPC/HTTP DTOs in the current adapters; do not import audioipc or
+instantiate a second authority. Keep shared randomLocalToken/localTokenKey
+format behavior for audio admission/signaling. Split mixed pure/adaptation tests
+carefully and preserve browser8h/command30s/ticket30s/64+64capacity/three entropy
+attempts/nonrenewal/exchange consumption/caller-only detach. This next extraction
+is NOT IMPLEMENTED and R10 does not become complete merely by moving it.
+Scoped ownership/rollback/results: root build/p7-runtime-control-baseline.
+
+## Previous checkpoint - P7 local-service lifecycle extraction PASS (12 December)
+
+develop/HEADa77553c and empty index unchanged. Fresh root build/p7-runtime-host-
+baseline retains seven beforecopies, all1109starting-file hashes and five-source
+freeze. New internal/runtimehost owns the SAME existing five-stage startup/
+rollback/shutdown lifetime; UI supplies unchanged concrete HTTP/IPC bindings and
+static optional-error logging. Desktop and ResourceHost use that same owner.
+No second registry, listener, permission, dependency, store or product UI.
+
+PASS9pure owner groups/three repeats normal+race; existing UI launcher/headless/
+busy/bootstrap tests/three repeats; full Go29packages/104.233s; affected entire
+owner+UI+root race/105.120s (UI82.928s); JS609; fullvet0/12.310s. Import graph:
+four direct stdlib imports/context/errors/io/sync,48stdlib dependencies, no other
+project/external package. Before/after binding suffix and ownership reviewed
+independently. Actual current-source headless/CLI/four-MCP/oldSDK1 client PASS:
+12two-client commands and7saved MCP reads add0source requests;2explicit simulator
+reads, restart/fresh selection/no restored live state, revoke, exit0, closed/
+EOF and all owned children closed. Only existing desktop output overwritten;
+MCP remains76FF2549...E71730EB. Source+new desktop scans0finding IDs in scope.
+
+R10 remainsPARTIAL: combined main/ResourceHost composition STILL imports internal/ui
+and links existing assets/native APIs. This slice extracts the lifecycle owner,
+not the whole backend. R23 aggregate admission/max-fragment performance and held
+identity/Android/minimum-compiler/physical/deployed gates remain; P7 IN_PROGRESS,
+no P8/publicSDK. No Flutter/hardware/user settings/dependencies/commit/push.
+
+Maintainer input pending: R23 question explicitly covers both quotas/overflow and
+maintenance of a pinned local SDK patch; no answer or approval inferred.
+Next exact action: obtain the R23 admission-policy/dependency decision documented
+under the single P7 report's "Next R23 decision - bounded SDK admission"; no SDK
+fork, wrapper, quota or compatibility change before that answer. Independent next
+R10 inventory is complete for the next seam: runtime_commands.go handler and its
+bounded duplicate fence can move together into internal/runtimecontrol. Inject
+the same localAuthority.authorized/detach, Workspace.Snapshot, lazy extension
+ExternalManager, mode and shutdown callback; do not clone HTTPServer/state owners
+or initialize providers early. Preserve current ingress, exact envelopes/limits,
+64-entry/1-minute fence, selected-generation checks and shutdown ordering. This is
+NOT IMPLEMENTED; start a fresh owned baseline before that independent slice.
+Exact scoped ownership/selective rollback: root build/p7-runtime-host-baseline.
+
+## Previous checkpoint - P7 approved MCP dependency compatibility slice PASS (12 December)
+
+HEAD develop/a77553c unchanged; index empty. Explicitly approved SDK1.9.1,
+x/sys0.44.0, required indirect modules/notices and minimum Go1.25 implemented.
+Root build/p7-mcp-upgrade-baseline retains12possible-path beforecopies, all1077
+starting-file hashes, source freezes and selective patch/ownership evidence.
+Earlier P6/P7 source, original schema golden and maintainer plan edit preserved.
+
+Four unchanged tools use captured explicit v1 schemas and a server-local typed
+tools/list projection; normal SDK parsing/validation/cancel/stdio remain. Full
+initialize+tools/list JSON equal at all3oldversions; actual SDK1.0 client PASS.
+Server and Agent select16MiB inbound frames; Agent explicitly keeps2025-06-18.
+No new listener, provider operation, authority, grant or global tool setting.
+
+PASS full Go28packages/182.449s, full race28/271.544s/zero race warnings,
+separately instrumented actual MCP child/7.853s, final affected normal MCP+
+Agent/4.637s, JS609 and full vet0/40.053s. Final test-only small
+fragmented-overcap cases also receive focused MCP race evidence. Initial schema
+RED, TLS fixture failure and forced4KiB/16MiB race deadlines are retained.
+Natural-fill16MiB boundary/oversize and small1/7/4096 fragmentation/cap PASS;
+maximum fragmented-frame CPU/latency is NOT established. No production limit or
+TLS rule/deadline relaxed. Original TLS verifier evidence fixed only in its test.
+
+Source and both fixed-binary govulncheck0findings for this database/configuration;
+selected graph17modules, used production closure10external modules/35packages,
+23byte-exact license/patent texts retained. Not legal/release/deployed clearance.
+Only existing desktop3F39B5CD...A9BE6699/MCP76FF2549...E71730EB paths overwritten.
+Actual same-PC:12two-client commands/six updated+one original SDK MCP saved reads
+add0adapter requests;2explicit reads, restart/fresh selection/no restored live
+state, revoke/old-selection denial, exit0, closed unavailable/EOF and all owned
+children closed. No hardware, user settings, Flutter, commit or push.
+
+P7 remains IN_PROGRESS: R23 aggregate admission/fragmented-input performance,
+R10 combined host/UI coupling, held Android/identity and minimum-toolchain/
+physical/deployed gates remain explicit. No P8/public SDK. Exact next authorized
+action: fresh baseline, extract only existing stdlib local-service lifecycle owner
+from internal/ui to internal/runtimehost behind the same composition facade;
+preserve five-listener policy and rollback/retained-close semantics. R23 has no
+SDK public admission option; middleware is too late. Prepare a concrete compatible
+policy/hook proposal before any new queue cap, transport wrapper or fork.
+
+## Previous checkpoint - P7 approved isolated security/race tools (12 December)
+
+Maintainer approved separate Go1.27.5, compatible MinGW-w64 and govulncheck1.11.0
+test tools. No app dependency/go.mod/global PATH/settings change is authorized.
+Fresh root build/p7-tool-validation-baseline captures four continuity/report
+beforecopies and all starting source hashes; preserve P6/native/allocation/
+renderer work and the maintainer plan edit. Disk before setup: H about5.2GB,
+C about23.9GB free. Keep one isolated tools folder; compiler/source/license/hash
+review precedes execution. No physical resources, Flutter, commit or push.
+
+Plan: pin/verify/extract tools; verify compiler synchronization runtime; run focused
+race then required full Windows Go/security/vet tests with isolated settings,
+temporary process-only environment and cached app dependencies. Run govulncheck
+source/current fixed binaries, distinguish findings from setup errors, fix only
+authorized bounded regressions, and overwrite existing app EXE paths only after
+checks justify it. Save exact results/tool footprints and selective rollback.
+Other P7/R23/R10/identity/hardware gates remain open; P8/UI/SDK do not start.
+
+Setup PASS: official Go archive SHA256 verified; portable compiler upstream digest
+verified and extracted with Windows tar (SFX never executed). GCC16.2.0/MinGW14,
+libsynchronization.a resolved; govulncheck1.11.0 built with Go1.27.5. Isolated
+tree1,206,626,023 logical bytes including two retained archives. Process-only
+PATH/CC/CGO; normal installed Go remains unchanged. PASS race preflight31.579s,
+domain/pollcache/runtimeapi25.126s, native mock17.356s. Full race28 packages PASS
+332.407s/zero warnings; UI86.504s completed normally, no process interrupted.
+Actual MCP child instrumentation/handshake PASS9.786s; fullvet0 PASS22.807s.
+Production-like CGO0 patched full Go28 PASS137.747s. Fixed desktop/MCP rebuilt
+with Go1.27.5 at the same two paths, no extra EXE paths; final live check PASS:
+12 two-client commands/six saved MCP reads add0requests; fresh restart selection,
+revoke/old-selection rejection, exit0/closed/EOF and all owned children closed.
+New binary scans confirm embedded1.27.5 and five dependency issues each, versus
+26IDs in each prior1.27.0 binary. Security gate still FINDINGS, not clean PASS.
+
+Source scanner completed19.557s onGo1.27.5: no stdlib findings, five dependency
+issues remain reported. Four unreviewed SDK records have no package/symbol list,
+so the scanner treats every SDK symbol as affected; generic function traces do
+not prove absent HTTP/SSE mechanisms. x/sys has module/package-level match only.
+Old fixed Go1.27.0 binaries scan with26 issues; retain before results, rebuild
+only existing outputs after regression. No advisory exploit was executed.
+
+Separate approval requested for a bounded official SDK1.9.1+x/sys0.44/minGo1.25
+evaluation. No production dependency change before that answer. The report's
+"Next dependency compatibility proposal" records exact scope, added dependencies/
+license change, old-tool/client/schema acceptance and rollback; R23 aggregate
+queue and R10/held identity/hardware gates remain independent.
+
+Tool slice complete: four document paths owned, all1073 other starting paths
+hash-preserved, empty index/HEADa77553c unchanged. Default Go still ProgramFiles;
+no app dependencies, production source, user settings or credentials changed.
+Source/binary scans completed with findings (security-readiness FAIL/open), not
+a clean result. Full module graph remains BLOCKED offline; minimumGo/physical/
+deployed checks NOT RUN. Exact resume: reconcile the pending dependency answer,
+create a fresh owned baseline before any authorized change, preserve current
+build/scan/race evidence. No install/upgrade implied by elapsed time or silence.
+
+## Previous checkpoint - P7 renderer containment and dependency gate review (12 December)
+
+State: IN_PROGRESS; source/test slices PASS, required readiness checks still open.
+Six text-rendering security regressions reproduced then passed using the existing
+escape-first formatter; 13 focused and full 609 JS tests PASS. Six affected Go
+packages PASS, final embedded-asset test PASS; prior full 28-package Go, checkptr
+and full vet (zero warnings) remain recorded. Native/allocation/P6 changes and
+maintainer files preserved. No Flutter, physical resource or real settings used.
+
+Current fixed desktop SHA256 9833AC69...0DB46AC embeds the exact final app.js;
+MCP unchanged at 19627479...8225186. No new EXE paths. Actual headless/four-MCP,
+two-client, saved-read, restart, revoke, exit0, closed-runtime/EOF checks PASS;
+all owned children closed. Twelve commands/six saved reads added zero requests.
+
+Offline cached-module verification PASS. Public version-matched metadata/manual
+source review found real open gates: Go1.27.0 matches reviewed runtime advisories
+(active JSON/multipart/Range APIs); this snapshot requires Go1.27.5 or newer fixes.
+SDK1.0.0 parser case-folding is also on the active path. HTTP-only SDK mechanisms
+are absent from our stdio integration; a broad NUL-key match has an absent later
+parser mechanism. These qualifications are not scanner clearance. No dependency
+or toolchain changed. SDK1.4.1 would raise minimum Go to1.25/add dependencies;
+do not silently upgrade the project's1.23 contract.
+
+R23: actual MCP accepted a bounded 2098359-byte initialization message, zero tool
+calls. Message/queued-request budgets remain an unimplemented compatibility
+decision. Race compiler unavailable; govulncheck absent; minimum-Go/full graph,
+license notices, R10 host extraction and physical/deployed checks remain open.
+Next exact action: obtain one consolidated test-tool prerequisite decision for
+isolated patched Go, compatible Windows race compiler and pinned govulncheck,
+then run security/race/regression evidence. Existing runner is an alternative.
+MILESTONE_27_P7_CORE_READINESS.md has the concrete scope/acceptance and R01-R21
+reconciliation. No P8/UI/SDK, installs, dependency changes, commit or push.
+Evidence/rollback: root build/p7-render-boundary-baseline, six owned beforecopies;
+reverse only owned hunks, retaining earlier app.js/P6 edits. HEADa77553c/indexempty.
+
+Maintainer decision requested: isolated developer test-tool setup. Await the
+reply; do not install tools or substitute a waived PASS. Full module-graph query
+was rechecked after cache verification and remains BLOCKED with GOPROXY=off.
+
+## Previous checkpoint - P7 cached-peer allocation correction (12 December)
+
+P6 source/synthetic exit remains complete. P7 is IN_PROGRESS. Native ABI fixes
+and the allocation correction pass their source/test gates. SelectPeer and
+refreshLocked now retain only the matching peer copy, preserving first-match,
+identity, route, selection epoch and cancellation behavior. No registry or limit
+changed. The real cached selection/snapshot test at 10/100/1000 peers dropped from
+43/313/3013 allocations to 16/16/16; provider calls stayed zero.
+
+PASS: 17 focused groups, three repeats; six affected Go packages (30.757s),
+603 JavaScript tests (2.685s), full go vet with zero warnings (30.450s).
+The preceding native slice passed all 28 Go packages and strict checkptr.
+Same QPC workload: 1000-peer p50 171.6 to 42.5 microseconds; traversal remains
+linear. These are local synthetic measurements, not an installed-device SLA.
+
+Both existing build/current outputs rebuilt successfully; zero new EXE paths.
+PASS current-source headless/CLI/four-MCP smoke: 12 concurrent-client commands,
+six saved MCP reads, zero extra adapter requests; fresh restart identity, revoke,
+exit 0, closed-runtime unavailable and clean MCP EOF. All owned children closed.
+Evidence and
+selective rollback: root build/p7-peer-allocation-baseline (five beforecopies,
+one new test); native slice and all unrelated files remain protected. HEAD
+a77553c, empty index; no dependencies, real settings, Flutter, hardware, commit
+or push. Next: finish live compatibility, finalize this slice, then complete the
+P7 risk/dependency gate review. Race compiler, minimum Go, full dependency and
+license/security review, physical checks and R10 host coupling remain open.
+No P8 UI or public SDK work until the core gate passes or deferral is explicit.
+
+## Previous checkpoint - P7 native/lifetime/load slice PASS; allocation fix next (12 December)
+
+All6nativevetwarnings correctedwithout suppression: typedouts/taggedunion pointer
+views, compiler uintptrescapes +KeepAlive, directtypedExplorer child pointer,
+boundedLPWSTR/fullBSTR; exact24byteABI andpacked18byteformat preserved.2nativepacket
+REDs retained thenGREEN:0frames !=silence/error; ReleaseHRESULT failure discardsPCM,
+unreadmetadata releases0. Noactualcapture/newExplorerwindow/hardware. PASS16default
+newgroups/3repeats7.411s, checkptr57.548s, fullGo28/177.705s, JS603/3.856s, fullvet
+0warnings35.826s, independentreview/gofmt/diff. Test-onlyQPC clock correction after
+fullGo followedtargeteddefault/focused+metrics; productionfrozen. No deps/install/
+Flutter/settings/SDK/UI/commit/push. CurrentfixedEXE stillP6hash untilconsolidated
+rebuild afterfollowing allocation slice. No extraEXEpaths. HEADa77553c/indexempty.
+
+12measured syntheticcases:QPC10MHz100nstick,64rounds/8warmups; provider/physical0.
+Cachedpeer10/100/1000; injectedDTO100/1000/10000 notinstalledregistry; admission
+requests10/50/100 at32cap =>accepted10/32/32, restbusy, not100active sessions.
+Initialtime.Now9of12zeromedians inconclusive retained; correctedQPC0zero256pairs,
+300nsmedianpairincludesoverhead. Metrics/artifacts inrootbuild/p7-native-baseline,
+rollback11ownedpaths(before7/new4), allunrelatedstartingfilespreserved. P7notpassed:
+race/compiler/minGo/fullgraph/security/license/physical/R10hostcoupling open.
+
+Exact next: fresh baseline before resource/workspace_runtime.go +newallocation
+test/4docs. Same1000peer pipeline allocates~3017objects/~289KB/round; compileescape
+proves retained&candidate inSelectPeer/refreshLocked causespervisitedallocation.
+Copy onlythematchedvalue insidebranch thenretainaddress; noindex/cache/newregistry,
+identity/route/order/epoch/selection/cancel behavior unchanged. Addreal AllocsPerRun
+RED->GREEN budget/oldsemantic regressions, sameQPC12cases before/after, relevantGo/
+JS/vet/diff andsamefixedEXE/MCP/headlesscompatibility once. Thencontinue independent
+P7risk/dependency/native gate work; noP8UI untilcoregate passed/explicitdeferral.
+
+## Previous checkpoint - P7 native ABI/lifetime and bounded workload slice (12 December)
+
+Fresh rootbuild/p7-native-baseline captures3native sources+4records/allrepo hashes.
+Preserve completedP6/maintainer plan. Root owns windowsaudio/native_windows.go and
+ui/loopback.go plusnew native-memory tests; Explorer agent owns explorer.go/new
+Explorer-native test; workload agent owns ONLY newresource/p7_workloads_windows_test.go.
+Use typed native out pointers/tag-gated same-size union slots, exactcleanup and
+compiler uintptrescapes on variadic COM wrappers (not vet suppression). Preserve
+VARIANT24byte ABI/scalars, audio18byte packedprefix, HRESULT/release/lifetime,
+formats/thresholds/captureguard/contracts. Tempnative-memory/fakeCOM tests only;
+no actualaudio, Explorerwindow, phone, camera, scan orsettings. No newdependency.
+Measure real domain cachedpeer/snapshot/copy and32slot admission at required
+cardinalities; oversizedinjected projection !=installedresource support,50/100
+requests !=active sessions. Report bounds/rejections/p50/p95/p99/allocs andown
+Windows process counters via opt-in boundedharness. No newregistry/SDK/UI. Review
+rawdiff/primaryGo+Microsoft ABI docs; run focused/security/fullWindowsGo+JS/vet/
+checkptr/diff, samefixedEXEpaths only if needed. P7race/minGo/physical/fullgraph
+metadata gates stay open; no install/commit/push. Exact rollback onlyowned hunks.
+
+## Previous checkpoint - P6 complete; P7 entry audit IN_PROGRESS (12 December)
+
+P6scopedsource/syntheticexit PASS/18slices, allchangespreserved. P7started read-only;
+no production edits/newbuild/deps/hardware/Flutter. Entrybaseline rootbuild/p7-entry-
+baseline captures3continuitybeforecopies/all1071startinghashes. Cached deps: main253
+includesUI; resource90 has0otherprojectpkg/UI; MCP234 excludesUI.6cachedproduction
+modules/licensehashes inventoried; completeallmodulegraph BLOCKEDoffline missing
+metadata, usedclosurePASS. License/security NOTREVIEWED/NOTSCANNED, no download.
+Report MILESTONE_27_P7_CORE_READINESS.md. P7notpassed/noP8UI orpublicSDK.
+
+Exact next: individuallyreview6nativevetwarnings ABI/bounds/lifetime usingexisting
+code/temp-native-memory fixtures (no realaudio), R01-R21 +R10hostcoupling/heldP2/
+H:Rename disposition, puremulticardinality load/session/perf plan. Race BLOCKEDCGO0/
+noCcompiler; actualGo1.23+pathNOTRUN, installed1.27. Prepareconsolidatedconcrete
+compiler/minGo/metadata/hardware proposals before anyinstall ormajorarchitecture
+change; continueindependentauthorizedaudit/tests. Source-ready !=hardware/release-
+ready. P6finalGo28/JS603 +currentfixedEXEs/live0extrasource/exit0/closed evidence
+alreadyrecorded; don'trepeatcompletedP6. HEADa77553c/indexempty, maintainerplanedit
+preserved; no commit/push. CompleteP7gate beforeanalysing/building newdynamicUI.
+
+## Previous checkpoint - P6 source/synthetic exit PASS (12 December)
+
+P6's18scoped source/automated slices complete. Last writerfailure/Workspace and
+explicitFind callback tails closed through existingHTTP ownership, no new registry.
+RED falsecompleted shutdown retained thenGREEN;5newgroups/3repeats/1000callbacks,
+fullWindowsGo28/192.625s, JS603/3.975s, review/gofmt/diff PASS. Three latest slices
+added32Go groups total. Final fixed desktopAD634DF6...B1107483/MCP857066C7... unchanged;
+0newEXEpaths; finalactual headless/2CLI/fourMCP/restart/revoke/exit0/closed/EOF PASS,
+12commands+6savedreads0extra source requests. Allownedchildrenclosed. Previous17
+build304.440s/31sample window +corrected5extra restart fixture scopedseparately;
+initial harnessFAIL optionalemptyarray retained, not relabelled. Final18short30s
+smoke usescurrenthash; changedoperationsarenothostedheadless. SingleP6report final
+exitmatrix and rootbuild/p6-request-tail-baseline rollback/hashes/evidence.
+
+NOT a full core/release/hardware readiness claim: sixunchanged nativevetwarnings
+FAIL; race BLOCKEDCGO0/no compiler; minGo1.23+pathNOTRUN(installed1.27), physical/
+normaldesktop/deployed/nativeconsole NOT RUN here. H: Rename concern remains open.
+Flutter excluded by maintainer. P2Androidheld. Same-user authority !=appattestation;
+legacyID/IP claims !=authentication; timeout !=nativeStop. Headless stilllinks
+internal/ui composition/assets (R10), not completed package extraction. No source
+reset, dependencies, SDK/newUI, realsettings, commit/push; HEADa77553c/indexempty,
+maintainer execution-plan edit preserved.
+
+Exact resume: begin P7 core-readiness read-only baseline/risk/dependency audit from
+actual18-slice state; don't redo P6. Review each of6native vet warnings against
+ABI/lifetime, gather supported compiler/race/minGo prerequisites without installs,
+map R01-R21 +heldP2/R10coupling/H:Rename torequired acceptance, plan measured
+10/100/1000device +100/1000/10000resource +10/50/100session scenarios. Continue
+independent authorized checks; consolidate genuine compiler/dependency/hardware/
+architecture intervention only with concrete reviewable proposals. No P7exit or
+P8dynamicUI/publicSDK until required gate passes or explicit maintainer deferral.
+
+## Previous checkpoint - P6 last request-tail ownership implementation (12 December)
+
+Slice17 finalized PASS(10owned/1059preserved), P6IN_PROGRESS with2confirmed tails.
+Fresh rootbuild/p6-request-tail-baseline captures workspace handler, extension
+Find and4records beforeedits/allrepo hashes. Workspace explicitcheck uses child
+requestctx; writererror cancels it then drains bounded update stream so actual
+providers stay on existingHTTP owner. Keep NDJSON/snapshots/busy/selection behavior.
+Find uses joined AfterFunc-close callback (Stopfalse !=completion), earlycancel
+beforeinterface/socketwork, existingwindow/candidate/permissioncontract unchanged.
+No new owner/globalregistry/network/protocol/hardwareactivation. RED actualHTTP
+writererror withblockedfakephone thenGREEN; purefakeclose callbacks/prestop/repeat/
+1000cycles; existingworkspace/discovery regressions/fullGo/JS/diff/fixedEXEproof.
+Retain17's304s measured window and corrected5extra restart evidence scopedseparately
+from finalbinary shortsmoke. NoFlutter/deps/realsettings/commit/push. FinishP6source
+checklist onlyafterthese pass; P7nativevet6/race/minGo/physical/load/security gates
+remain. Preserve allpriorP5/P6/maintainer plan; exactselectedhunkrollback only.
+
+## Previous checkpoint - P6 integration PASS; two request tails next (12 December)
+
+Slice17 source/synthetic/currentfixed-build gate PASS; P6 still IN_PROGRESS. Root
+rollback now signals all siblings before8individual joins, and launcher notifies
+configured root before local/tray cleanup. RED actual failed startup retained then
+GREEN.7newgroups/3repeats,1000HTTPcycles/1000snapshots, fullGo28/203.074s, JS603/
+3.846s, review/gofmt/diff PASS. Current desktop28F1FF80...83B88CC/MCP857066C7...,
+0newEXEpaths.304.440s/31sample soak recorded; first harness tail FAIL on omitted
+emptycapabilities; corrected34s+5extra restart/2CLI/4MCP/exit0/closed/EOF PASS,
+0extra source requests. Allchildrenclosed. Sixunchanged nativevetFAIL, raceBLOCKED
+CGO0/nocompiler; minGo1.23+pathNOTRUN; no install/Flutter/hardware/settings/commit.
+
+Exact next: capture fresh request-tail baseline. Two small gaps found in final
+18-boundary inventory: handleResourceCheck returns onEncode error while its two
+providers can stillrun; keep draining bounded updates throughactualcompletion so
+existingHTTP owner retainswork. Explicit ExtensionDiscovery.Find's AfterFunc Stop
+false doesn'tjoinUDPclose callback; use privatejoined callbackhelper and reject
+already-cancelledchecks beforeinterfacework; no new transport or scan policy.
+Test failing writer+blocked fakephone throughactualHTTP (RED thenGREEN), existing
+successNDJSON and busy/lateResult; fakeclosepending/prestop/repeat/cancel and1000
+cycles, no physicalLAN. Preserve all17slices/maintainer plan. Finalaffected/fullGo
+JS/diff/currentfixedbinary compatibility then P6sourceexitcheck.304s headless soak
+on17 stays scoped; P7native/race/minGo/physical/dependency/load gates remain, no new
+UI/publicSDK. SingleP6report, rootbuild/p6-final-integration-baseline rollback.
+
+## Previous checkpoint - P6 final integration and root rollback ordering (12 December)
+
+Slice16 finalized PASS with14ownedpaths/1052unrelatedfiles preserved. Fresh final
+integration baseline captures main.go, launcher.go/shutdown.go and4records before
+edits. Read-only root review found startup/error rollback can join a child before
+cancelling root siblings: cancelRoot's original defer runs last. Launcher cleanup
+also stopped only its host before returning to root. Small correction: shared
+cancel-first root cleanup helper for8existing owners; configured root-stop signal
+before launcher joins (no standalone exit fallback). Preserve order/budgets/exact
+owners/contracts. Test RED on actual failed launcher startup with a blocked fake
+legacy timer, then GREEN; combined HTTP/workflow/media/native root drain and1000
+no-activation cycles. No real media, scan, legacy settings, newlistener/dependency.
+Run relevant regression/Go/JS/diff, use same2fixedEXEs only for final headless
+restart/two-client/300s idle soak and fourMCP contract. Document measured source gate
+separately from P7 physical/vet/race/minGo/production limits. No Flutter/commit/push.
+
+## Previous checkpoint - P6 local media/native cleanup PASS; final integration next (12 December)
+
+Slices14(data),15(audio),16(media/native) finalized PASS. Existing localHTTPRun now
+owns64bounded timer/notice/native jobs (NFC1), startup/finalizers and true cleanup.
+R02 approval checks preserved; root shutdown silently invalidates authority. Timer
+factory/Stop/callback and notices joined off state lock; failed legacy bind never
+adopts old request and joins its real timer work. Ordinary notices use separate
+exact-request/root context. Capacity failure closes before approval token/SDP.
+NFC provider unchanged; gateway precedence/GET,8s503/localbusy/per-attempt result
+preserved. Native timeout is pending, no forcedstop/UID cache. Rescan coalesced
+handoff synchronous; scanner fixed Start+Release operator UI handoff/noWait/Kill.
+
+PASS20newGo groups/3repeats,1000idlecycles, fullWindowsGo28/129.297s, JS603/3.324s,
+self-review/gofmt/diff; six unchanged nativevet warnings FAIL, race BLOCKEDCGO0,
+minimumGo/physical/normaldesktop/deployed NOT RUN. Independent final diff review
+unavailable; root self-review completed. H: Rename remains open. Same2fixedoutputs
+only desktopA210FF34...DCB5889/MCP857066C7...7201F7B,0newEXEpaths; actual headless/
+2CLI/fourMCP/restart/revoke/exit0/closed/EOF PASS,12commands+6savedreads0extra source
+requests; allownedchildrenclosed. No Flutter/dependency/realsettings/commit/push.
+HEADa77553c/indexempty; maintainer execution-plan edit preserved. Exact rollback
+and hashes rootbuild/p6-local-background-baseline/singleP6report;14ownedpaths.
+
+Exact next: capture fresh final-integration baseline before edits. Inventory all
+active root-owned provider/startup/cleanup paths and remaining manual/request/OS
+handoffs. Add one combined injected-provider root startup/rollback/drain/no-implicit-
+activation fixture, verify closed capture and unchanged fourMCP schemas, bounded
+restart/two-client/idle soak using samefixedEXEs/synthetic profile/loopback only.
+Do not duplicate completed slices or add features. Decide P6 scoped source gate
+from actual execution-plan exit evidence; preserve P7 nativevet/race/minimumGo/
+physical/dependency review gates and no newUI/publicSDK. Android remains held.
+
+## Previous checkpoint - P6 local media/native background ownership implementation (12 December)
+
+Slices14(data) and15(audio) finalized PASS. Fresh rootbuild/p6-local-background-baseline captured8beforecopies/all repository hashes before edits. Root owns per-localHTTPRun bounded background lifetime + HTTPcomposition + nativeNFC/scanner/rescan handler wiring/tests/docs. Delegated agent owns incoming_media.go/handlers and new private media lifetime helpers/tests; independent reviewer tests root task/native paths. No sixth listener/globalregistry/transport/auth protocol.
+
+Pure bind before ingress, skip resourceMode. Retain real media expiry timers and notification callbacks; don't equate Timer.Stop(false) with completion. Request contexts derive root and state/owner/generation guards failclosed afterstop. Root cleanup silently cancels/closes approvals/no new notice packets; normal denial/expiry/Stop notice uses live captured owner context, not already-cancelled request context. State operations stay caller/HTTP/TCP-owned; reserved cleanup waits auth mutex off root shutdown caller, and notices/timers count in perHTTP background drain. Timer capacity failure mustfailclosed, not leave an unexpired approval. No waits/native factory/Stop underauth/life mutex; preserve allR02approval/peer/resource/scope/request checks and old fixture signatures.
+
+LocalNFC job reservedbeforegoroutine, limit1 +existing PCSC TryLock/providerunchanged. Keepgateway precedence/localno fallback/8s503/callercancel; discardlateattemptdata while nativeRead/cleanup remainsowned, no forcedSCardCancel/noUIDcache. Fixedwiaacmgr scan is explicit operator OS handoff: Start+Release, noWaitgoroutine/Kill/scan-success claim; injectedtests only. Remove detachedrescan wrapper because actualcallback onlyqueuesinretainedDiscovery. FullGoJS/security/review/diff/fixedbuild checks aftersourcefreeze. No Flutter, realsettings/hardware/model, newdependency/EXEcopies/commit/push. P6 finalcombinedintegration/soak follows; P7/native/race/toolchain/hardware gates remain.
+
+## Previous checkpoint - P6 audio workflow PASS; remaining media/native cleanup (12 December)
+
+Data slice14 and audio slice15 are finalized PASS. localHTTPRun binds an exact audioReadinessWorkflow child after exclusive HTTP reservation/before listen, retains partial rollback, and skips it in resourceMode. Pure binding does no config/probe/enable/capture.64leases retain worker/config/probe/overflow/log callbacks; shutdown is independent of state mutex. Sessionowner/epoch plus expected-owner admission fence old capture/rebind/late stop. Saturated end/disable still cancels captured current probe; rejected preference change503doesnotclaimsuccess. Opt-in/3smetadata/onepending/old strong publication fence and detector/capture behavior preserved.
+
+PASS25newGo+6oldworkflow groups/3repeats2.717s,1000mockidlecycles, fullWindowsGo28/113.081s, JS603/3.290s, independentreviews/gofmt/diff. CapacityRED retainedthenGREEN andABAguard. Fullvet FAILsixverifiedunchangednativewarnings; race BLOCKEDCGO0/nocompiler, minimumGo/physical/normaldesktop/deployed NOT RUN. Current fixed desktopD610AF48...A7FE2B01/MCP857066C7...7201F7B,0newEXEpaths; actual headless/twoCLI/fourMCP/restart/revoke/exit0/closed/EOF PASS,12commands+6savedreads0extraadapterrequests. Allownedchildrenclosed. Flutter excluded, original H: Rename concern remains; no commit/push; HEADa77553c and maintainer-plan typo unchanged.
+
+Exact next: capture NEW media/native baseline before edits. Reuse existing localHTTPRun for bounded background admission/drain (no sixth listener/globalregistry), bind pure owner state before ingress. incomingMedia request contexts must derive root, lease timers/nativeStop callbacks/notifications retained through truecompletion. Root stop silently invalidates/cancels approvals and suppresses new notices; normal deny/expiry/Stop still uses captured owner/notice ctx (not already-cancelled request ctx). Never join timer callback under auth/state mutex; failclosed on stopped/root-scope mismatch and timer-capacity failure; legacy fixture signatures preserved. Next native NFC: reserve single native job before goroutine; keep actualReadLocalNFCTag/TryLock, gateway precedence,8s503/caller cancel/discardlateUID and honestpending/noSCardCancel. MCP/cache makesnonewread. Rescan alreadyqueuesinto retaineddiscovery: remove untrackedgo wrapper. Scanner fixedwiaacmgr.exe is explicit external UI handoff: prefer Start+Process.Release; no Kill/wait-for-operator or scan-success claim; testsmockonly. Same-user authority is not app attestation, old peer claims notcrypto. Read read-only network plan in data baseline/messages. P6 finalcombinedstartup/shutdown/soak remains after these owners; P7 gates/no newUI/publicSDK unchanged.
+
+## Previous checkpoint - P6 audio workflow root ownership implementation (12 December)
+
+Data slice14 finalized PASS with43focusedGo/fullGo28/JS603/currentfixed headless+fourMCP evidence. Fresh rootbuild/p6-audio-workflow-baseline captures7beforecopies (server.go reserved before possible busy-response wiring; left unchanged)/all current hashes before edits. Bind existing audioReadinessWorkflow as exact localHTTPRun child after exclusive HTTP reservation/before listen; resourceMode skips it and five-listener cap remains. Pure binding reads no config, probes no Ollama, enables nothing and starts no capture. Root owns HTTP composition/tests/docs; delegated agent owns workflow.go plus new runtime helper, independent agent new tests after API ready.
+
+Separate root cancellation/admission from w.mu so Shutdown(ctx) stays bounded during blocked config/probe/emit, retaining one worker, one pending event and admitted overflow emitters. Keep existing session epoch, sequence dedup, opt-in/disable/endSession publication rules, thresholds and3s probe budget. Root stop silently cancels/discards future work and waits actualcleanup, no new log decision/state reset/mediaStop. Busy/failed start never adopts another owner; no native/provider call under life mutex, no Add/Wait race. Test pure/invalid/busy starts, blocked work/emits/queued events, panicfault/reentry, rollback/headlesszero work and1000cycles through fakecapture/HTTP only. No Flutter, hardware/model, newdependency, newEXEcopies, commit/push. Next incomingMedia/NFC/rescan/scanner lifecycle; P6/P7 incomplete.
+
+## Previous checkpoint - P6 outgoing data slice PASS; audio workflow next (12 December)
+
+The same transferRun now retains chat/file/folder/archive/ACK/progress/native cleanup, with caller-aware discovery confirmation and UI contexts. Local admission/cancellation and post-write uncertainty use500/no automatic WAN resend. A valid required receiverACK remains delivery evidence even if later cleanup fails; no exactly-once claim. Browser lost-response/AbortError is Delivery uncertain and not queued again. Decimal10GB/metadata/names/optionalACK60s preserved; ACK read bounded to1MiB and writes use existing15s idle cap. No new protocol, permissions, transport or registry.
+
+PASS43newGo groups/three repeats12.715s, fullWindowsGo28/128.810s, JS603/3.368s, affectedvet/gofmt/diff/independentreviews; existingtests unchanged. Current fixed desktop4FA4E783...D54DB91D/MCP857066C7...7201F7B,0newEXEpaths; actual headless/twoCLI/fourMCP/restart/revoke/exit0/closed/EOF PASS,12commands+6savedreads0extraadapterrequests,2explicitSIMULATED readings. Allownedchildrenclosed. Fullvet previous6nativewarnings FAIL, race BLOCKED/no compiler, minimumGo/hardware/normaldesktop/deployed NOT RUN; H: Rename remainsopen. Flutter excluded; no commit/push. Source/report/rollback evidence rootbuild/p6-outgoing-data-baseline:10beforecopies+8new/18owned,1038unrelated files preserved. Original maintainer-plan typo remains byte-preserved and unstaged; HEADa77553c.
+
+Exact next: capture NEW audio-workflow baseline before any edit. Reuse audioReadinessWorkflow as an exact child of existing localHTTPRun after exclusive HTTP reservation and before listening. Skip resourceMode; five-listener cap stays. Bind pure state/no config/probe/enable/capture. Separate cancel/admission lock from state mutex so Shutdown(ctx) remains bounded even when an admitted config/probe/emit holds state/native work. Retain one worker, one pending event, dedup/sessionepoch and actual overflow emitters; rootcancel silently fences/discards later work and joins true completion, no new decision/reset/mediaStop. Existing stronger disable/endSession publication behavior and thresholds preserved. Read ignored ui-next-audio-review.json for exactpaths/tests. Then incomingMedia timer/normalnotification vsroot-silent cleanup, localNFC8s timeout withretainednative worker/busy guard, remove detached rescan wrapper, explicit scanner Start/Release handoff/noKill. Audio capture itself is request/COM owned; no second capture. P6/P7 still incomplete; no dynamicUI/publicSDK.
+
+## Previous checkpoint - P6 outgoing data cancellation implementation (12 December)
+
+Resumed at HEAD a77553c on develop; only pre-existing dirty path was the maintainer execution-plan whitespace typo, preserved. Fresh root build/p6-outgoing-data-baseline captured ten before-copies/all repository hashes before production edits. Extend the same outgoing transport lease to text/file/folder/archive/ACK and caller-aware peer confirmation; no second owner or registry. Preserve decimal10GB, selected recipient, metadata, optional ACK/60s/correlation, folder namespace/finalization, progress, old facades and ordinary error semantics.
+
+Actual cancellation, non-admission and uncertain post-write delivery must not enter Queued/502 automatic WAN fallback. Preserve valid receiver ACK as delivery evidence separately from later cleanup failure. UI stores before send and retains final-save ownership; actual browser POST rejection/500 must block auto retry. Retain native read/write/ZIP/file/socket Close and progress callbacks through actual completion; timeout remains pending. Capture contexts/config consistently and keep native work off locks; no new permissions/protocol/dependencies or physical activation.
+
+Root owns transfer client/common lease/new data engine and tests; delegated network presence context, UI caller/history/browser handling, and new archive context helpers/tests are disjoint. Verify with temp files/fake readers/transports/ACKs and existing regressions, then affected/full Windows Go, JS, vet, diff and current fixed binary proof if justified. No Flutter, real settings, new EXE copies, commit or push. P6 remains IN_PROGRESS; audio workflow/media lease/native NFC and final phase closure follow this slice.
+
 **End-of-day checkpoint - 11 December 2026:** The maintainer requested a GitHub checkpoint on `develop` and continuation the next day. P6 remains IN_PROGRESS after slice13. Resume with outgoing chat/file/folder cancellation and honest delivery uncertainty, then the remaining audio/media/native cleanup described below. Existing completed tests and limitations remain recorded. The unrelated local whitespace edit in the maintainer execution plan is preserved outside this commit.
 
-## Current checkpoint - P6 outgoing controls PASS; phase IN_PROGRESS
+## Previous checkpoint - P6 outgoing controls PASS; phase IN_PROGRESS
 
 Calling slice12 and outgoing-control slice13 are complete at their scoped source/test gates. Existing transferRun now owns admitted WebRTC/CCTV/reaction/typing operations through actual config, dial, write, cancellation-hook and native Close completion. There are 64 outgoing slots separate from 64 incoming connections; async typing is reserved before goroutine launch and survives normal request completion under root lifetime. No new transport or registry. WebRTC 4s and control dial 3s preserved; reaction/typing writes now use the existing 15s transfer write bound. Pending cleanup remains pending; unknown Close fault blocks restart. Ordinary routes, payloads, approval/dispatch fences and four MCP contracts remain.
 

@@ -46,6 +46,9 @@ type incomingMediaRequest struct {
 	events        *incomingMediaEvents
 	ctx           context.Context
 	cancel        context.CancelFunc
+	noticeCtx     context.Context
+	noticeCancel  context.CancelFunc
+	owner         *localBackgroundRuntime
 }
 type incomingMediaAction struct {
 	Action        string               `json:"action"`
@@ -80,19 +83,26 @@ type incomingMediaDispatch struct {
 // A single incoming host session. Bounded replay tombstones; no durable grants,
 // capture handles, generic kernel, or background listener belongs here.
 type incomingMediaManager struct {
-	mu           sync.Mutex
-	now          func() time.Time
-	policy       func() models.StreamingSecurityConfig
-	peerCurrent  func(incomingMediaBinding) bool
-	notify       func(incomingMediaBinding, string, string)
-	uiID         string
-	uiUntil      time.Time
-	request      *incomingMediaRequest
-	seen         map[string]time.Time
-	timer        *time.Timer
-	notice       *incomingMediaRequest
-	revision     uint64
-	eventVersion int
+	mu            sync.Mutex
+	lifeMu        sync.Mutex
+	owner         *localBackgroundRuntime
+	managed       bool
+	legacyTimers  sync.WaitGroup
+	legacyActive  int
+	ownedTimer    *incomingMediaOwnedTimer
+	timerFactory  func(time.Duration) incomingMediaTimer
+	notifyContext func(context.Context, incomingMediaBinding, string, string)
+	now           func() time.Time
+	policy        func() models.StreamingSecurityConfig
+	peerCurrent   func(incomingMediaBinding) bool
+	notify        func(incomingMediaBinding, string, string)
+	uiID          string
+	uiUntil       time.Time
+	request       *incomingMediaRequest
+	seen          map[string]time.Time
+	notice        *incomingMediaRequest
+	revision      uint64
+	eventVersion  int
 }
 
 func newIncomingMediaManager() *incomingMediaManager {
@@ -108,14 +118,40 @@ func incomingMediaID() string {
 func (m *incomingMediaManager) unlock() {
 	n := m.notice
 	m.notice = nil
+	var lease *localBackgroundLease
+	if n != nil && m.managed {
+		if n.owner != m.owner || m.request == nil || n.ID != m.request.ID {
+			n = nil
+		} else {
+			var err error
+			lease, err = m.owner.acquire(localMediaNoticeTask)
+			if err != nil {
+				n = nil
+			}
+		}
+	}
 	m.mu.Unlock()
-	// Network callbacks must never run under the authorization mutex.
-	if n != nil && m.notify != nil {
+	if lease != nil {
+		defer lease.release()
+		defer func() {
+			if p := recover(); p != nil {
+				lease.fault()
+				panic(p)
+			}
+		}()
+	}
+	// Ordinary close already cancelled request.ctx. The separate notice context
+	// remains live for this exact request until replacement or root shutdown.
+	if n != nil && (n.noticeCtx == nil || n.noticeCtx.Err() == nil) {
 		kind := "stream_stopped"
 		if n.approval == "pending" {
 			kind = "stream_rejected"
 		}
-		m.notify(n.Binding, kind, n.Reason)
+		if m.notifyContext != nil && n.noticeCtx != nil {
+			m.notifyContext(n.noticeCtx, n.Binding, kind, n.Reason)
+		} else if m.notify != nil {
+			m.notify(n.Binding, kind, n.Reason)
+		}
 	}
 }
 func (m *incomingMediaManager) closeLocked(reason string, notify bool) {
@@ -131,10 +167,7 @@ func (m *incomingMediaManager) closeLocked(reason string, notify bool) {
 	r.earlyICE = nil
 	r.events = nil
 	r.header = models.WireHeader{}
-	if m.timer != nil {
-		m.timer.Stop()
-		m.timer = nil
-	}
+	m.retireOwnedTimerLocked()
 	if notify {
 		n := *r
 		if old == "pending" || old == "approved" {
@@ -151,6 +184,10 @@ func (m *incomingMediaManager) allowedLocked(b incomingMediaBinding) bool {
 	return (!b.Camera || p.AllowCamera) && (!b.Microphone || p.AllowAudio)
 }
 func (m *incomingMediaManager) checkLocked() {
+	if !m.aliveLocked() {
+		m.closeLocked("Local runtime stopped.", false)
+		return
+	}
 	r := m.request
 	if r == nil || r.State == "closed" {
 		return
@@ -165,9 +202,6 @@ func (m *incomingMediaManager) checkLocked() {
 	}
 }
 func (m *incomingMediaManager) armLocked() {
-	if m.timer != nil {
-		m.timer.Stop()
-	}
 	r := m.request
 	if r == nil || r.State == "closed" {
 		return
@@ -180,7 +214,7 @@ func (m *incomingMediaManager) armLocked() {
 	if delay < 0 {
 		delay = 0
 	}
-	m.timer = time.AfterFunc(delay, func() { m.mu.Lock(); defer m.unlock(); m.checkLocked() })
+	m.armOwnedTimerLocked(delay)
 }
 func (m *incomingMediaManager) replyLocked() incomingMediaReply {
 	m.revision++
@@ -274,7 +308,9 @@ func incomingSDPScope(sdp string, sending bool) (camera, microphone bool, err er
 }
 
 func (m *incomingMediaManager) offer(b incomingMediaBinding, h models.WireHeader) error {
-	m.mu.Lock()
+	if !m.lock() {
+		return errLocalBackgroundStopped
+	}
 	defer m.unlock()
 	m.checkLocked()
 	if len(b.ClaimedID) > 256 || len(b.InternetID) > 256 || len(h.SessionID) > 128 || len(h.Sender) > 512 || len(h.Name) > 512 {
@@ -324,9 +360,20 @@ func (m *incomingMediaManager) offer(b incomingMediaBinding, h models.WireHeader
 	if id == "" {
 		return errors.New("Cannot allocate media request")
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	if !m.aliveLocked() {
+		return errLocalBackgroundStopped
+	}
+	if m.request != nil && m.request.noticeCancel != nil {
+		m.request.noticeCancel()
+	}
+	parent := context.Background()
+	if m.managed {
+		parent = m.owner.ctx
+	}
+	noticeCtx, noticeCancel := context.WithCancel(parent)
+	ctx, cancel := context.WithCancel(noticeCtx)
 	storedOffer := models.WireHeader{Type: "stream_offer", SDP: h.SDP, SDPType: h.SDPType, StreamType: h.StreamType, SessionID: h.SessionID}
-	m.request = &incomingMediaRequest{ID: id, PeerName: h.Sender, IdentityTrust: "unverified_peer_claim", Binding: b, State: "pending", Reason: "Explicit owner approval required. Peer identity is not authenticated.", ExpiresAt: m.now().Add(time.Minute), header: storedOffer, ctx: ctx, cancel: cancel}
+	m.request = &incomingMediaRequest{ID: id, PeerName: h.Sender, IdentityTrust: "unverified_peer_claim", Binding: b, State: "pending", Reason: "Explicit owner approval required. Peer identity is not authenticated.", ExpiresAt: m.now().Add(time.Minute), header: storedOffer, ctx: ctx, cancel: cancel, noticeCtx: noticeCtx, noticeCancel: noticeCancel, owner: m.owner}
 	if m.eventVersion == 1 {
 		m.request.events = &incomingMediaEvents{}
 	}
@@ -338,11 +385,16 @@ func (m *incomingMediaManager) offer(b incomingMediaBinding, h models.WireHeader
 	}
 	m.seen[b.OfferHash] = m.now().Add(10 * time.Minute)
 	m.armLocked()
+	if m.request.State == "closed" {
+		return errLocalBackgroundStopped
+	}
 	return nil
 }
 
 func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply, error) {
-	m.mu.Lock()
+	if !m.lock() {
+		return incomingMediaReply{}, errLocalBackgroundStopped
+	}
 	defer m.unlock()
 	m.checkLocked()
 	fail := func(reason string) (incomingMediaReply, error) { return m.replyLocked(), errors.New(reason) }
@@ -409,6 +461,9 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 		out := m.replyLocked()
 		out.ApprovalToken = r.approval
 		m.armLocked()
+		if r.State == "closed" {
+			return fail("Media timer unavailable; approval cancelled")
+		}
 		return out, nil
 	case "consume":
 		if r.State != "approved" || a.ApprovalToken == "" || a.ApprovalToken != r.approval {
@@ -435,6 +490,9 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 			r.earlyICE = nil
 		}
 		m.armLocked()
+		if r.State == "closed" {
+			return fail("Media timer unavailable; approval cancelled")
+		}
 		return out, nil
 	case "events":
 		return m.readEventsLocked(a, r)
@@ -474,6 +532,9 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 		} else {
 			return fail("Unsupported incoming media signal")
 		}
+		if !m.aliveLocked() || r.ctx.Err() != nil {
+			return fail("Media runtime stopped")
+		}
 		// Only WebRTC answer/ICE fields; never forward arbitrary UI wire commands.
 		packet := map[string]any{"type": kind}
 		keys := []string{"candidate", "sdp_mid", "sdp_mline_index"}
@@ -495,7 +556,9 @@ func (m *incomingMediaManager) action(a incomingMediaAction) (incomingMediaReply
 }
 
 func (m *incomingMediaManager) remote(ip string, h models.WireHeader) (owned, forward bool) {
-	m.mu.Lock()
+	if !m.lock() {
+		return true, false
+	}
 	defer m.unlock()
 	m.checkLocked()
 	r := m.request
@@ -541,13 +604,17 @@ func (m *incomingMediaManager) remote(ip string, h models.WireHeader) (owned, fo
 }
 
 func (m *incomingMediaManager) revoke(reason string) {
-	m.mu.Lock()
+	if !m.lock() {
+		return
+	}
 	defer m.unlock()
 	m.closeLocked(reason, true)
 }
 
 func (m *incomingMediaManager) failRequest(id, reason string) {
-	m.mu.Lock()
+	if !m.lock() {
+		return
+	}
 	defer m.unlock()
 	if m.request != nil && m.request.ID == id {
 		m.closeLocked(reason, true)
@@ -561,7 +628,9 @@ func (m *incomingMediaManager) blocksLegacySignal(ip, kind string) bool {
 	if kind != "stream_ice" {
 		return false
 	}
-	m.mu.Lock()
+	if !m.lock() {
+		return true
+	}
 	defer m.unlock()
 	m.checkLocked()
 	return m.request != nil && m.request.State != "closed" && m.request.Binding.PeerIP == ip

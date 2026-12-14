@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
+	"os"
 	"strconv"
 	"sync"
 	"time"
@@ -20,19 +22,33 @@ var errOutgoingControlBusy = errors.New("outgoing control capacity is occupied")
 // Installed before use; production uses the existing configuration and TCP
 // protocol. A test supplies identity and dial without touching settings/peers.
 type outgoingControlPorts struct {
-	identity func() (string, string)
-	dial     func(context.Context, string, string) (net.Conn, error)
+	identity   func() (string, string)
+	dial       func(context.Context, string, string) (net.Conn, error)
+	confirm    func(context.Context, string, []models.ChatMessage) error
+	delivery   func(*models.WireHeader, string)
+	open       func(string) (outgoingSource, error)
+	archive    func(context.Context, string, string) error
+	removeTemp func(string) error
+}
+
+type outgoingSource interface {
+	io.Reader
+	io.Closer
+	Stat() (os.FileInfo, error)
 }
 
 type outgoingControl struct {
-	server     *TransferServer
-	run        *transferRun
-	ctx        context.Context
-	cancel     context.CancelFunc
-	ports      outgoingControlPorts
-	bridgeStop func() bool
-	bridgeDone chan struct{}
-	once       sync.Once
+	server            *TransferServer
+	run               *transferRun
+	ctx               context.Context
+	parent            context.Context
+	cancel            context.CancelFunc
+	ports             outgoingControlPorts
+	bridgeStop        func() bool
+	bridgeDone        chan struct{}
+	once              sync.Once
+	writeAttempted    bool // Accessed only by the synchronous sending stack.
+	deliveryConfirmed bool
 }
 
 func (ts *TransferServer) beginOutgoingControl(parent context.Context) (*outgoingControl, error) {
@@ -56,7 +72,7 @@ func (ts *TransferServer) beginOutgoingControl(parent context.Context) (*outgoin
 		ts.mu.Unlock()
 		return nil, errOutgoingControlBusy
 	}
-	op := &outgoingControl{server: ts, run: r}
+	op := &outgoingControl{server: ts, run: r, parent: parent}
 	if ts.controlPorts != nil {
 		op.ports = *ts.controlPorts
 	}
@@ -131,18 +147,34 @@ func (op *outgoingControl) fault() {
 }
 
 func (op *outgoingControl) done() {
+	op.release(nil)
+}
+
+func (op *outgoingControl) release(beforeRelease func()) {
 	op.once.Do(func() {
+		defer func() {
+			p := recover()
+			if p != nil {
+				op.fault()
+			}
+			op.server.mu.Lock()
+			op.server.outgoingControls--
+			op.server.mu.Unlock()
+			if op.run != nil {
+				op.run.wg.Done()
+			}
+			if p != nil {
+				panic(p)
+			}
+		}()
 		if op.cancel != nil {
 			op.cancel()
 		}
 		if op.bridgeStop != nil && !op.bridgeStop() {
 			<-op.bridgeDone
 		}
-		op.server.mu.Lock()
-		op.server.outgoingControls--
-		op.server.mu.Unlock()
-		if op.run != nil {
-			op.run.wg.Done()
+		if beforeRelease != nil {
+			beforeRelease()
 		}
 	})
 }
@@ -183,6 +215,34 @@ func (op *outgoingControl) closeConn(conn net.Conn) (fault bool) {
 }
 
 func (op *outgoingControl) writeJSON(ip string, value any, dialBudget time.Duration) (err error) {
+	return op.withConn(ip, dialBudget, func(conn net.Conn) error {
+		if payload, ok := value.(map[string]interface{}); ok {
+			if host, _, splitErr := net.SplitHostPort(conn.LocalAddr().String()); splitErr == nil {
+				payload["sender_ip"] = host
+			}
+		}
+		data, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		deadline := time.Now().Add(transferWriteTimeout)
+		if caller, limited := op.ctx.Deadline(); limited && caller.Before(deadline) {
+			deadline = caller
+		}
+		_ = conn.SetWriteDeadline(deadline)
+		if err := op.check(); err != nil {
+			return err
+		}
+		_, err = conn.Write(append(data, '\n'))
+		if cancelled := op.check(); cancelled != nil {
+			return cancelled
+		}
+		return err
+	})
+}
+
+// Controls and bulk data share this socket owner and the same admitted run.
+func (op *outgoingControl) withConn(ip string, dialBudget time.Duration, use func(net.Conn) error) (err error) {
 	if err := op.check(); err != nil {
 		return err
 	}
@@ -228,28 +288,7 @@ func (op *outgoingControl) writeJSON(ip string, value any, dialBudget time.Durat
 	if err := op.check(); err != nil {
 		return err
 	}
-	if payload, ok := value.(map[string]interface{}); ok {
-		if host, _, splitErr := net.SplitHostPort(conn.LocalAddr().String()); splitErr == nil {
-			payload["sender_ip"] = host
-		}
-	}
-	data, err := json.Marshal(value)
-	if err != nil {
-		return err
-	}
-	deadline := time.Now().Add(transferWriteTimeout)
-	if caller, limited := op.ctx.Deadline(); limited && caller.Before(deadline) {
-		deadline = caller
-	}
-	_ = conn.SetWriteDeadline(deadline)
-	if err := op.check(); err != nil {
-		return err
-	}
-	_, err = conn.Write(append(data, '\n'))
-	if cancelled := op.check(); cancelled != nil {
-		return cancelled
-	}
-	return err
+	return use(conn)
 }
 
 func (ts *TransferServer) sendControlHeader(ctx context.Context, ip string, header models.WireHeader) error {
@@ -293,7 +332,7 @@ func (op *outgoingControl) signal(ip string, payload map[string]interface{}) err
 		return err
 	}
 	payload["sender"], payload["sender_id"], payload["name"], payload["id"] = name, id, name, id
-	// sender_ip is populated from the actual socket by writeSignal below.
+	// The shared socket writer supplies sender_ip from the actual connection.
 	return op.writeJSON(ip, payload, 4*time.Second)
 }
 

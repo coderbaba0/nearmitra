@@ -1,7 +1,6 @@
 package transfer
 
 import (
-	"archive/zip"
 	"bufio"
 	"context"
 	"encoding/json"
@@ -20,22 +19,11 @@ import (
 )
 
 // SendTextMessage transmits chat text over TCP port 43889 to peer.
-func SendTextMessage(targetIP string, msgID string, text string, metadata ...models.ChatMessage) error {
-	if err := confirmMessageRecipient(targetIP, metadata); err != nil {
-		return err
-	}
-	cfg := config.Get().GetConfig()
-	header := models.WireHeader{
-		Type:        "chat",
-		Sender:      cfg.DeviceName,
-		SenderID:    cfg.DeviceID,
-		Message:     text,
-		Text:        text,
-		TargetMsgID: msgID,
-		MsgID:       msgID,
-	}
-	applyMessageMetadata(&header, metadata)
-	return sendJSONHeaderOnly(targetIP, header)
+func SendTextMessage(targetIP, msgID, text string, metadata ...models.ChatMessage) error {
+	return SendTextMessageContext(context.Background(), targetIP, msgID, text, metadata...)
+}
+func SendTextMessageContext(ctx context.Context, targetIP, msgID, text string, metadata ...models.ChatMessage) error {
+	return GetServer().sendText(ctx, targetIP, msgID, text, metadata...)
 }
 
 // SendReaction transmits emoji reaction (👍, ❤️, 👎, 🤔, 😂) to peer.
@@ -122,126 +110,37 @@ func SendCctvCommandContext(ctx context.Context, targetIP string, action string,
 }
 
 // SendFile streams a local file to remote peer with live progress updates.
-func SendFile(targetIP string, filePath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
-	if err := confirmMessageRecipient(targetIP, metadata); err != nil {
-		return err
-	}
-	file, err := os.Open(filePath)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	stat, err := file.Stat()
-	if err != nil {
-		return err
-	}
-	if err := ValidateFileSize(stat.Size()); err != nil {
-		return err
-	}
-
-	cfg := config.Get().GetConfig()
-	conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 4*time.Second)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-
-	header := models.WireHeader{
-		Type:     "file",
-		Sender:   cfg.DeviceName,
-		SenderID: cfg.DeviceID,
-		Name:     filepath.Base(filePath),
-		Size:     stat.Size(),
-	}
-
-	applyMessageMetadata(&header, metadata)
-	configureDelivery(&header, targetIP)
-	hData, err := json.Marshal(header)
-	if err != nil {
-		return err
-	}
-
-	// Write header line followed by newline
-	if _, err := conn.Write(append(hData, '\n')); err != nil {
-		return err
-	}
-
-	buf := make([]byte, 64*1024)
-	var sent int64
-	startTime := time.Now()
-	payload := io.LimitReader(file, stat.Size())
-
-	for {
-		n, rErr := payload.Read(buf)
-		if n > 0 {
-			if _, wErr := conn.Write(buf[:n]); wErr != nil {
-				return wErr
-			}
-			sent += int64(n)
-
-			if onProgress != nil {
-				elapsed := time.Since(startTime).Seconds()
-				var speed float64
-				if elapsed > 0.1 {
-					speed = (float64(sent) / (1024 * 1024)) / elapsed
-				}
-				onProgress(models.TransferProgress{
-					Active:     true,
-					Direction:  "upload",
-					FileName:   header.Name,
-					BytesTotal: stat.Size(),
-					BytesSent:  sent,
-					SpeedMBps:  speed,
-					StartTime:  startTime,
-				})
-			}
-		}
-		if rErr != nil {
-			if rErr == io.EOF {
-				break
-			}
-			return rErr
-		}
-	}
-
-	if sent != stat.Size() {
-		return io.ErrUnexpectedEOF
-	}
-	if err := awaitDelivery(conn, header); err != nil {
-		return err
-	}
-	if onProgress != nil {
-		onProgress(models.TransferProgress{
-			Active:     false,
-			Direction:  "upload",
-			FileName:   header.Name,
-			BytesTotal: stat.Size(),
-			BytesSent:  sent,
-			Complete:   true,
-		})
-	}
-	return nil
+func SendFile(targetIP, filePath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
+	return SendFileContext(context.Background(), targetIP, filePath, onProgress, metadata...)
+}
+func SendFileContext(ctx context.Context, targetIP, filePath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
+	return GetServer().sendFile(ctx, targetIP, filePath, onProgress, metadata...)
 }
 
-// SendFolder archives a folder to temporary zip and streams it.
-func SendFolder(targetIP string, folderPath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
-	if err := confirmMessageRecipient(targetIP, metadata); err != nil {
-		return err
-	}
-	return withFolderArchive(folderPath, zipFolder, func(tempZip string) error {
-		return sendFolderArchive(targetIP, folderPath, tempZip, onProgress, metadata...)
-	})
+// SendFolder archives a folder to an owned temporary ZIP and streams it.
+func SendFolder(targetIP, folderPath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
+	return SendFolderContext(context.Background(), targetIP, folderPath, onProgress, metadata...)
+}
+func SendFolderContext(ctx context.Context, targetIP, folderPath string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
+	return GetServer().sendFolder(ctx, targetIP, folderPath, onProgress, metadata...)
 }
 
 // Own the temporary namespace until the consumer returns. The wire filename
 // stays independent of this path, and no consumer sees an unfinished archive.
-func withFolderArchive(folderPath string, archive func(string, string) error, consume func(string) error) error {
+func withFolderArchive(folderPath string, archive func(string, string) error, consume func(string) error) (err error) {
+	return withFolderArchiveCleanup(folderPath, archive, consume, os.RemoveAll)
+}
+
+func withFolderArchiveCleanup(folderPath string, archive func(string, string) error, consume func(string) error, remove func(string) error) (err error) {
 	dir, err := os.MkdirTemp("", "nearmitra-folder-*")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(dir)
+	defer func() {
+		if cleanupErr := remove(dir); cleanupErr != nil {
+			err = errors.Join(err, &archiveCleanupError{cause: cleanupErr})
+		}
+	}()
 	tempZip := filepath.Join(dir, filepath.Base(folderPath)+".zip")
 	if err := archive(folderPath, tempZip); err != nil {
 		return err
@@ -250,179 +149,39 @@ func withFolderArchive(folderPath string, archive func(string, string) error, co
 }
 
 func sendFolderArchive(targetIP, folderPath, tempZip string, onProgress func(models.TransferProgress), metadata ...models.ChatMessage) error {
-	file, err := os.Open(tempZip)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	stat, err := file.Stat()
-	if err != nil {
-		return err
-	}
-	if err := ValidateFileSize(stat.Size()); err != nil {
-		return err
-	}
-
-	cfg := config.Get().GetConfig()
-	conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 4*time.Second)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-
-	header := models.WireHeader{
-		Type:     "file",
-		Sender:   cfg.DeviceName,
-		SenderID: cfg.DeviceID,
-		Name:     filepath.Base(folderPath) + ".zip",
-		Size:     stat.Size(),
-		Folder:   true,
-	}
-
-	applyMessageMetadata(&header, metadata)
-	configureDelivery(&header, targetIP)
-	hData, err := json.Marshal(header)
-	if err != nil {
-		return err
-	}
-
-	if _, err := conn.Write(append(hData, '\n')); err != nil {
-		return err
-	}
-
-	buf := make([]byte, 64*1024)
-	var sent int64
-	startTime := time.Now()
-	payload := io.LimitReader(file, stat.Size())
-
-	for {
-		n, rErr := payload.Read(buf)
-		if n > 0 {
-			if _, wErr := conn.Write(buf[:n]); wErr != nil {
-				return wErr
-			}
-			sent += int64(n)
-
-			if onProgress != nil {
-				elapsed := time.Since(startTime).Seconds()
-				var speed float64
-				if elapsed > 0.1 {
-					speed = (float64(sent) / (1024 * 1024)) / elapsed
-				}
-				onProgress(models.TransferProgress{
-					Active:     true,
-					Direction:  "upload",
-					FileName:   filepath.Base(folderPath),
-					BytesTotal: stat.Size(),
-					BytesSent:  sent,
-					SpeedMBps:  speed,
-					StartTime:  startTime,
-				})
-			}
-		}
-		if rErr != nil {
-			if rErr == io.EOF {
-				break
-			}
-			return rErr
-		}
-	}
-
-	if sent != stat.Size() {
-		return io.ErrUnexpectedEOF
-	}
-	if err := awaitDelivery(conn, header); err != nil {
-		return err
-	}
-	if onProgress != nil {
-		onProgress(models.TransferProgress{
-			Active:     false,
-			Direction:  "upload",
-			FileName:   filepath.Base(folderPath),
-			BytesTotal: stat.Size(),
-			BytesSent:  sent,
-			Complete:   true,
-		})
-	}
-	return nil
+	return GetServer().sendArchived(context.Background(), targetIP, folderPath, tempZip, onProgress, metadata...)
 }
 
-func sendJSONHeaderOnly(targetIP string, header models.WireHeader) error {
-	conn, err := net.DialTimeout("tcp", fmt.Sprintf("%s:%d", targetIP, models.TransferPort), 3*time.Second)
+func sendJSONHeaderOnly(targetIP string, header models.WireHeader) (err error) {
+	ts := GetServer()
+	op, err := ts.beginDataSend(context.Background())
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
-
-	configureDelivery(&header, targetIP)
-	data, err := json.Marshal(header)
-	if err != nil {
+	defer op.finishData(&err)
+	if err = op.check(); err != nil {
 		return err
 	}
-	_, err = conn.Write(append(data, '\n'))
-	if err != nil {
+	_, id := op.identity()
+	if err = op.prepareDelivery(&header, targetIP, id); err != nil {
 		return err
 	}
-	return awaitDelivery(conn, header)
+	return op.withConn(targetIP, 3*time.Second, func(conn net.Conn) error {
+		if err := op.sendHeader(conn, header); err != nil {
+			return err
+		}
+		return op.receiveDelivery(conn, header)
+	})
 }
 
 func zipFolder(src, destZip string) error {
-	outFile, err := os.Create(destZip)
-	if err != nil {
-		return err
-	}
-	return writeFolderArchive(src, outFile)
+	return zipFolderContext(context.Background(), src, destZip)
 }
-
-func writeFolderArchive(src string, output io.WriteCloser) (err error) {
-	return writeFolderArchiveLimit(src, output, MaxTransferBytes)
+func writeFolderArchive(src string, output io.WriteCloser) error {
+	return writeFolderArchiveLimitContext(context.Background(), src, output, MaxTransferBytes)
 }
-
-func writeFolderArchiveLimit(src string, output io.WriteCloser, limit int64) (err error) {
-	compressed, actual, declared := limit, limit, limit
-	w := zip.NewWriter(&transferBudgetWriter{output, &compressed})
-	// ZIP central-directory writes can fail only during Close. Finish the ZIP
-	// before the file, and report either failure before transfer can begin.
-	defer func() { err = errors.Join(err, w.Close(), output.Close()) }()
-
-	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		relPath, err := filepath.Rel(src, path)
-		if err != nil {
-			return err
-		}
-		if relPath == "." {
-			return nil
-		}
-		if info.IsDir() {
-			_, err = w.Create(filepath.ToSlash(relPath) + "/")
-			return err
-		}
-		if err := validateTransferSize(info.Size(), declared); err != nil {
-			return err
-		}
-		declared -= info.Size()
-		header, err := zip.FileInfoHeader(info)
-		if err != nil {
-			return err
-		}
-		header.Name = filepath.ToSlash(relPath)
-		header.Method = zip.Deflate
-
-		writer, err := w.CreateHeader(header)
-		if err != nil {
-			return err
-		}
-		file, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		_, err = io.Copy(&transferBudgetWriter{writer, &actual}, file)
-		return errors.Join(err, file.Close())
-	})
+func writeFolderArchiveLimit(src string, output io.WriteCloser, limit int64) error {
+	return writeFolderArchiveLimitContext(context.Background(), src, output, limit)
 }
 
 func configureDelivery(header *models.WireHeader, ip string) {
@@ -446,6 +205,13 @@ func confirmMessageRecipient(ip string, metadata []models.ChatMessage) error {
 	return network.GetDiscovery().ConfirmTransferPeer(metadata[0].PeerID, ip)
 }
 func awaitDelivery(conn net.Conn, header models.WireHeader) error {
+	return awaitDeliveryChecked(context.Background(), conn, header, func() error { return nil })
+}
+
+func awaitDeliveryChecked(ctx context.Context, conn net.Conn, header models.WireHeader, check func() error) error {
+	if err := check(); err != nil {
+		return err
+	}
 	// Keep payload identifiers on the protocol, outside the audit projection.
 	operation := "control"
 	if header.Type == "chat" || header.Type == "file" {
@@ -457,10 +223,23 @@ func awaitDelivery(conn net.Conn, header models.WireHeader) error {
 		}
 		return nil
 	}
-	_ = conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+	deadline := time.Now().Add(60 * time.Second)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+	_ = conn.SetReadDeadline(deadline)
+	if err := check(); err != nil {
+		return err
+	}
 	var reply models.WireHeader
-	if err := json.NewDecoder(bufio.NewReader(conn)).Decode(&reply); err != nil {
+	if err := json.NewDecoder(bufio.NewReader(io.LimitReader(conn, transferHeaderLimit))).Decode(&reply); err != nil {
+		if cancelled := check(); cancelled != nil {
+			return cancelled
+		}
 		return fmt.Errorf("receiver did not confirm delivery: %w", err)
+	}
+	if cancelled := check(); cancelled != nil {
+		return cancelled
 	}
 	if reply.Type != "delivery_ack" || reply.Status != "delivered" {
 		return fmt.Errorf("receiver could not save transfer: %s", reply.Error)
@@ -475,7 +254,12 @@ func awaitDelivery(conn net.Conn, header models.WireHeader) error {
 }
 
 // ArchiveFolder prepares a directory for a WAN transfer using the same LAN archive format.
-func ArchiveFolder(source, destination string) error { return zipFolder(source, destination) }
+func ArchiveFolder(source, destination string) error {
+	return ArchiveFolderContext(context.Background(), source, destination)
+}
+func ArchiveFolderContext(ctx context.Context, source, destination string) error {
+	return GetServer().archiveFolder(ctx, source, destination)
+}
 
 func applyMessageMetadata(header *models.WireHeader, metadata []models.ChatMessage) {
 	if len(metadata) == 0 {

@@ -336,7 +336,7 @@ func (s *AIService) queryGeminiContext(ctx context.Context, prompt, model, key, 
 		return s.queryGeminiContext(ctx, prompt, fallback, key, systemPrompt, temp)
 	}
 
-	return fmt.Sprintf("Gemini Error (%d): %s", resp.StatusCode, string(bodyBytes)), nil
+	return "", errors.New("Gemini provider request failed.")
 }
 
 func (s *AIService) queryOpenAI(prompt, model, key, systemPrompt string, temp float64) (string, error) {
@@ -406,7 +406,7 @@ func (s *AIService) queryOpenAIContext(ctx context.Context, prompt, model, key, 
 		}
 		return "No response from OpenAI.", nil
 	}
-	return fmt.Sprintf("OpenAI Error (%d): %s", resp.StatusCode, string(bodyBytes)), nil
+	return "", errors.New("OpenAI provider request failed.")
 }
 
 // queryGroq uses Groq's OpenAI-compatible API (fast LLaMA/Mixtral inference).
@@ -484,7 +484,7 @@ func (s *AIService) queryGroqContext(ctx context.Context, prompt, model, key, sy
 		}
 		return "No response from Groq.", nil
 	}
-	return fmt.Sprintf("Groq Error (%d): %s", resp.StatusCode, string(respBytes)), nil
+	return "", errors.New("Groq provider request failed.")
 }
 
 func (s *AIService) queryOllama(prompt, url, model, systemPrompt string) (string, error) {

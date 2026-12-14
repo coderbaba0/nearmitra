@@ -23,10 +23,14 @@ func localHostTestWait(t *testing.T, done <-chan struct{}) {
 }
 
 func localHTTPFixture(t *testing.T, handler http.Handler) (*HTTPServer, *localHTTPRun, string) {
+	return localHTTPServerFixture(t, &http.Server{Handler: handler})
+}
+
+func localHTTPServerFixture(t *testing.T, server *http.Server) (*HTTPServer, *localHTTPRun, string) {
 	t.Helper()
 	hs := &HTTPServer{}
 	var address string
-	run, err := hs.startLocalHTTP(context.Background(), &http.Server{Handler: handler}, func() (net.Listener, error) {
+	run, err := hs.startLocalHTTP(context.Background(), server, func() (net.Listener, error) {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
 		if err == nil {
 			address = listener.Addr().String()
@@ -65,7 +69,7 @@ func TestLocalHTTPPreCancelledAndRetryCancellation(t *testing.T) {
 	if !errors.Is(err, context.Canceled) || binds.Load() != 1 || run == nil {
 		t.Fatal("bind retry did not observe cancellation")
 	}
-	localHostTestWait(t, run.stopped)
+	localHostTestWait(t, run.Done())
 }
 
 func TestLocalHTTPBoundedRetriesAndFailedOwnerDrain(t *testing.T) {
@@ -78,7 +82,7 @@ func TestLocalHTTPBoundedRetriesAndFailedOwnerDrain(t *testing.T) {
 	if err == nil || binds != 10 || run == nil {
 		t.Fatal("retry bound changed", binds)
 	}
-	localHostTestWait(t, run.stopped)
+	localHostTestWait(t, run.Done())
 	if err := hs.Shutdown(context.Background()); err != nil {
 		t.Fatal("failed startup could not drain", err)
 	}
@@ -133,7 +137,7 @@ func TestLocalHTTPBusyOrCancelledAttemptCannotStopExistingRun(t *testing.T) {
 		t.Fatal("cancelled attempt acquired an old owner")
 	}
 	select {
-	case <-first.ctx.Done():
+	case <-first.Context().Done():
 		t.Fatal("unsuccessful startup cancelled the current owner")
 	default:
 	}
@@ -154,11 +158,12 @@ func TestLocalHTTPTimeoutRetainsActualHandlerAndRejectsNewIngress(t *testing.T) 
 	var releaseOnce sync.Once
 	releaseHandler := func() { releaseOnce.Do(func() { close(release) }) }
 	var calls atomic.Int32
-	hs, run, address := localHTTPFixture(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		close(entered)
 		<-release // deliberately uncooperative fixture, never a media provider
-	}))
+	})}
+	hs, run, address := localHTTPServerFixture(t, server)
 	defer releaseHandler()
 	client := &http.Client{Timeout: 5 * time.Second}
 	defer client.CloseIdleConnections()
@@ -178,12 +183,12 @@ func TestLocalHTTPTimeoutRetainsActualHandlerAndRejectsNewIngress(t *testing.T) 
 		}
 	}
 	select {
-	case <-run.stopped:
+	case <-run.Done():
 		t.Fatal("timed-out shutdown forgot its actual handler")
 	default:
 	}
 	recorder := httptest.NewRecorder()
-	run.server.Handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/", nil))
+	server.Handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/", nil))
 	if recorder.Code != 503 || calls.Load() != 1 || hs.localHTTPRun() != run {
 		t.Fatal("stopping ingress invoked a provider or retired the owner")
 	}
@@ -207,11 +212,11 @@ func TestLocalHTTPUnexpectedServeFailureIsObservable(t *testing.T) {
 		t.Fatal(err)
 	}
 	listener.Close()
-	localHostTestWait(t, run.serveDone)
-	if run.serveErr != errLocalHTTPStopped {
+	localHostTestWait(t, run.ServeDone())
+	if run.ServeError() != errLocalHTTPStopped {
 		t.Fatal("Serve failure was silently discarded")
 	}
-	localHostTestWait(t, run.stopped)
+	localHostTestWait(t, run.Done())
 }
 
 func TestLocalHTTPShutdownDuringBindDoesNotPublishLateListener(t *testing.T) {
@@ -239,7 +244,7 @@ func TestLocalHTTPShutdownDuringBindDoesNotPublishLateListener(t *testing.T) {
 	}
 	close(release)
 	localHostTestWait(t, finished)
-	localHostTestWait(t, hs.localHTTPRun().stopped)
+	localHostTestWait(t, hs.localHTTPRun().Done())
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		t.Fatal("late listener was leaked", err)
@@ -336,7 +341,7 @@ func TestLocalHTTPStoppingIngressDoesNotDrainWithheldBodyForever(t *testing.T) {
 		t.Fatal(err)
 	}
 	localHostTestWait(t, active)
-	run.cancel()
+	run.RequestStop()
 	releaseActive()
 	stopCtx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()

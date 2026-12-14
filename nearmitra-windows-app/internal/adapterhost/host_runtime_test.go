@@ -320,6 +320,14 @@ func TestHostedRuntimeWaitsForAnnouncementOrReportsDeadline(t *testing.T) {
 			want := error(nil)
 			if mode == "failure" {
 				want = errHostedAnnouncement
+				// Establish announcement-driven shutdown before requesting root
+				// cancellation. Entering the callback does not publish its error;
+				// cancelling there can legitimately win the runtime's select.
+				select {
+				case <-f.done:
+				case <-time.After(time.Second):
+					t.Fatal("announcement failure did not shut down its runtime")
+				}
 			}
 			if mode == "uncooperative" {
 				want = errHostedShutdownPending

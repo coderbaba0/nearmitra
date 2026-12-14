@@ -7,8 +7,9 @@ type launcherExitHook struct {
 	fn   func()
 }
 
-// Configure only at composition before RunContext starts. This is a local tray
-// request, not an IPC command, permission grant or arbitrary callback API.
+// Configure only at composition before RunContext starts. This signal-only root
+// stop request is used by tray and RunContext cleanup, never as an exit fallback,
+// IPC command, permission grant or arbitrary callback API.
 func (al *AppLauncher) SetShutdownRequest(fn func()) { al.shutdownRequest.fn = fn }
 
 func (al *AppLauncher) requestProcessExit(stopWAN func(), exit func(int)) {

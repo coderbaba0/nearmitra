@@ -75,7 +75,10 @@ func (w *Workspace) refreshLocked(peers PeerSnapshot) {
 	var current *WorkspacePeer
 	peers.Visit(func(candidate WorkspacePeer) bool {
 		if candidate.DiscoveryID == old.DiscoveryID || old.IdentityID != "" && candidate.IdentityID == old.IdentityID {
-			current = &candidate
+			// Retain only the match. Taking the parameter's address makes every
+			// visited candidate escape, even though it is otherwise discarded.
+			matched := candidate
+			current = &matched
 			return false
 		}
 		return true
@@ -116,7 +119,8 @@ func (w *Workspace) SelectPeer(id string) error {
 	var selected *WorkspacePeer
 	peers.Visit(func(candidate WorkspacePeer) bool {
 		if candidate.DiscoveryID == id || candidate.IdentityID != "" && candidate.IdentityID == id {
-			selected = &candidate
+			matched := candidate
+			selected = &matched
 			return false
 		}
 		return true

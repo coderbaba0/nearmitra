@@ -2,115 +2,46 @@ package ui
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log"
-	"sync"
 
 	"nearmitra-windows-app/internal/audioipc"
 	"nearmitra-windows-app/internal/resource"
+	"nearmitra-windows-app/internal/runtimehost"
 )
 
-var errLocalServiceStart = errors.New("required local service could not start")
-var errLocalServiceClose = errors.New("local service cleanup completed with an error")
+var errLocalServiceStart = runtimehost.ErrStart
 
-// These are the five compiled local listeners, not an extension registry or a
-// new command service. A partially started stage must return its owned closer.
+// The legacy composition facade retains the five concrete local listeners.
+// Runtimehost owns their lifecycle; this package supplies bindings and logging.
 type localServiceStage struct {
 	name     string
 	optional bool
 	start    func(context.Context) (io.Closer, error)
 }
 
-type localServiceHost struct {
-	ctx       context.Context
-	cancel    context.CancelFunc
-	startDone chan struct{}
-	stopped   chan struct{}
-	stopOnce  sync.Once
-	closers   []io.Closer // startup-owned until startDone closes
-	closeErr  error       // published before stopped closes
-}
-
+type localServiceHost = runtimehost.Host
 type localServiceCloser func() error
 
 func (f localServiceCloser) Close() error { return f() }
 
 func startLocalServiceHost(parent context.Context, stages []localServiceStage) (*localServiceHost, error) {
-	if parent == nil || len(stages) == 0 || len(stages) > 5 {
+	if parent == nil || len(stages) == 0 || len(stages) > runtimehost.MaxStages {
 		return nil, errLocalServiceStart
 	}
-	for _, stage := range stages {
-		if stage.start == nil {
-			return nil, errLocalServiceStart
-		}
-	}
-	if err := parent.Err(); err != nil {
-		return nil, err
-	}
-	h := &localServiceHost{startDone: make(chan struct{}), stopped: make(chan struct{})}
-	h.ctx, h.cancel = context.WithCancel(parent)
-	context.AfterFunc(h.ctx, h.beginStop)
-	complete := false
-	defer func() {
-		if !complete {
-			h.beginStop()
-		}
-		close(h.startDone)
-	}()
-	for _, stage := range stages {
-		if err := h.ctx.Err(); err != nil {
-			return h, err
-		}
-		closer, err := stage.start(h.ctx)
-		if closer != nil {
-			h.closers = append(h.closers, closer)
-		}
-		if cause := h.ctx.Err(); cause != nil {
-			return h, cause // root cancellation is not a provider/startup fault
-		}
-		if err != nil {
-			if !stage.optional {
-				return h, errLocalServiceStart
+	bound := make([]runtimehost.Stage, len(stages))
+	for i, stage := range stages {
+		bound[i] = runtimehost.Stage{Start: stage.start, Optional: stage.optional}
+		if stage.optional {
+			// Fixed composition labels only; provider errors and paths never
+			// enter this diagnostic. No UI callback participates in authority.
+			name := stage.name
+			bound[i].OnUnavailable = func() {
+				log.Printf("[Launcher] Optional %s IPC unavailable.", name)
 			}
-			// Names are fixed composition labels; provider errors and paths
-			// never enter this diagnostic.
-			log.Printf("[Launcher] Optional %s IPC unavailable.", stage.name)
 		}
 	}
-	if err := h.ctx.Err(); err != nil {
-		return h, err
-	}
-	complete = true
-	return h, nil
-}
-
-func (h *localServiceHost) beginStop() {
-	h.stopOnce.Do(func() {
-		h.cancel() // cancels HTTP requests before waiting on any pipe Close
-		go func() {
-			<-h.startDone
-			for i := len(h.closers) - 1; i >= 0; i-- {
-				if h.closers[i].Close() != nil {
-					h.closeErr = errLocalServiceClose
-				}
-			}
-			close(h.stopped)
-		}()
-	})
-}
-
-func (h *localServiceHost) Shutdown(ctx context.Context) error {
-	if ctx == nil {
-		return errLocalServiceClose
-	}
-	h.beginStop()
-	select {
-	case <-h.stopped:
-		return h.closeErr
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	return runtimehost.Start(parent, bound)
 }
 
 func (al *AppLauncher) startLocalServices(ctx context.Context) (*localServiceHost, error) {

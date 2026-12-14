@@ -12,7 +12,7 @@ function state(extra={}) {
 }
 function browser({initial=state(),refreshed=state(),health={},ok=true,withHeaders=true,confirm=true}={}) {
   const elements=new Map([
-    ['masterItemsList',{innerHTML:''}],['wanPinCodeInput',{value:'123456'}],
+    ['masterItemsList',{innerHTML:'',querySelectorAll:()=>[]}],['wanPinCodeInput',{value:'123456'}],
     ['wanPinCodeStatusMsg',{innerText:'',style:{}}],['btnSubmitWanPin',{disabled:false}],
     ['incomingPairRequestModal',{style:{display:'flex'}}],['wanPinCodeModal',{style:{display:'flex'}}]
   ]);

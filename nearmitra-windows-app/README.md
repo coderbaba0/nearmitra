@@ -147,7 +147,7 @@ See how to use NearMitra in this YouTube walkthrough. Click the preview or **▶
 
 ## Build from source
 
-Requirements: Windows 10/11 x64, Go 1.23 or newer, and a browser supported by the current app-window launcher. Node.js is needed for JavaScript tests. The Flutter/Android SDK is needed only when building/running the separate mobile project.
+Requirements: Windows 10/11 x64, Go 1.25 or newer, and a browser supported by the current app-window launcher. Use a supported, security-patched Go release; current validation uses Go 1.27.5. Node.js is needed for JavaScript tests. The Flutter/Android SDK is needed only when building/running the separate mobile project. See [Third-party notices](THIRD_PARTY_NOTICES.md) for the selected application dependencies and retained license texts.
 
 Run in this directory from a Windows terminal:
 

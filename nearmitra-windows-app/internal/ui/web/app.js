@@ -558,12 +558,12 @@ function renderAvatarCircle(name, avatarEmoji, isNearMitra, isRouter, deviceType
   if (deviceType === "camera") iconBg = "bg-emerald";
 
   if (emoji) {
-    return `<div class="card-avatar-circle ${iconBg} card-avatar-emoji">${emoji}</div>`;
+    return `<div class="card-avatar-circle ${iconBg} card-avatar-emoji">${escapeHTML(emoji)}</div>`;
   }
 
   if (isNearMitra || name) {
     const initials = getInitials(name);
-    return `<div class="card-avatar-circle ${iconBg}">${initials}</div>`;
+    return `<div class="card-avatar-circle ${iconBg}">${escapeHTML(initials)}</div>`;
   }
 
   return `
@@ -619,6 +619,7 @@ function renderMasterList() {
   const seg = appState.filterSegment || "focused";
 
   let html = "";
+  const nearbySelections = [], lanSelections = [], pinActions = [];
 
   if (mode === "wan") {
     renderWANView();
@@ -684,12 +685,14 @@ function renderMasterList() {
         const peerRoute = resolveChatRoute(p);
         const isOnline = peerRoute.mode !== 'offline';
         const avatarHTML = renderAvatarCircle(p.name, p.avatar_emoji, true, false, "phone");
-        const safeId = escapeHTML(p.id || p.ip);
-        const pinKey = escapeHTML(p.ip || p.id || p.name);
+        const selectTarget = String(p.id || p.ip || '');
+        const pinTarget = String(p.ip || p.id || p.name || '');
+        nearbySelections.push(() => selectPeerByIdOrIP(selectTarget));
+        pinActions.push(event => togglePinDevice(pinTarget, event));
         const isPinned = isDevicePinned(p.id) || isDevicePinned(p.ip) || isDevicePinned(p.name);
 
         html += `
-          <div class="master-item-card ${isActive ? 'active' : ''}" onclick="selectPeerByIdOrIP('${safeId}')">
+          <div class="master-item-card ${isActive ? 'active' : ''}" data-nearby-select>
             ${avatarHTML}
             <div class="card-content">
               <div class="card-top-row">
@@ -699,7 +702,7 @@ function renderMasterList() {
                 <div style="display:flex; align-items:center; gap:4px;">
                   ${incomingDeviceBadge(p)}
                   <span class="card-time">${isTyping ? '<span style="color:var(--primary-emerald); font-weight:600;">typing…</span>' : (isOnline ? 'Online' : 'Offline')}</span>
-                  <button class="btn-card-pin ${isPinned ? 'pinned' : ''}" onclick="togglePinDevice('${pinKey}', event)" title="${isPinned ? 'Unpin device' : 'Pin device to top'}">
+                  <button class="btn-card-pin ${isPinned ? 'pinned' : ''}" data-device-pin title="${isPinned ? 'Unpin device' : 'Pin device to top'}">
                     <svg viewBox="0 0 24 24" fill="${isPinned ? '#10B981' : 'none'}" stroke="currentColor" stroke-width="2" style="width:13px;height:13px; transform: rotate(45deg);">
                       <path d="M12 17v5"></path>
                       <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
@@ -708,7 +711,7 @@ function renderMasterList() {
                 </div>
               </div>
               <div class="card-sub-row">
-                <span class="card-snippet highlight">${isTyping ? '💬 Typing message...' : (isOnline ? (peerRoute.mode === 'nearby' ? p.ip + ' • Nearby ready' : 'Internet ready') : 'Offline • Messages queued')}</span>
+                <span class="card-snippet highlight">${isTyping ? '💬 Typing message...' : (isOnline ? (peerRoute.mode === 'nearby' ? escapeHTML(String(p.ip || '')) + ' • Nearby ready' : 'Internet ready') : 'Offline • Messages queued')}</span>
                 <span class="card-badge-pill bg-emerald-dim">${peerRoute.mode === 'nearby' ? NearMitraChat.presenceLabel(p) : peerRoute.mode === 'wan' ? 'Internet' : 'Offline'}</span>
               </div>
             </div>
@@ -798,12 +801,14 @@ function renderMasterList() {
 
         const avatarHTML = renderAvatarCircle(displayName, avatarEmoji, isNearMitra, isRouter, dev.device_type);
         const isActive = appState.activeLANDevice && appState.activeLANDevice.ip === dev.ip;
-        const safeIp = escapeHTML(dev.ip);
-        const pinKey = escapeHTML(dev.ip || displayName);
+        const selectTarget = String(dev.ip || '');
+        const pinTarget = String(dev.ip || displayName || '');
+        lanSelections.push(() => selectLANDeviceByIP(selectTarget));
+        pinActions.push(event => togglePinDevice(pinTarget, event));
         const isPinned = isDevicePinned(dev.ip) || isDevicePinned(displayName);
 
         html += `
-          <div class="master-item-card ${isActive ? 'active' : ''}" onclick="selectLANDeviceByIP('${safeIp}')">
+          <div class="master-item-card ${isActive ? 'active' : ''}" data-lan-select>
             ${avatarHTML}
             <div class="card-content">
               <div class="card-top-row">
@@ -813,7 +818,7 @@ function renderMasterList() {
                 <div style="display:flex; align-items:center; gap:4px;">
                   ${incomingDeviceBadge({id:dev.id || dev.ip,ip:dev.ip,name:displayName})}
                   <span class="card-time">${isNearMitra ? (isOnline ? 'Online' : 'Offline') : (dev.ping_ms || 2) + 'ms'}</span>
-                  <button class="btn-card-pin ${isPinned ? 'pinned' : ''}" onclick="togglePinDevice('${pinKey}', event)" title="${isPinned ? 'Unpin device' : 'Pin device to top'}">
+                  <button class="btn-card-pin ${isPinned ? 'pinned' : ''}" data-device-pin title="${isPinned ? 'Unpin device' : 'Pin device to top'}">
                     <svg viewBox="0 0 24 24" fill="${isPinned ? '#10B981' : 'none'}" stroke="currentColor" stroke-width="2" style="width:13px;height:13px; transform: rotate(45deg);">
                       <path d="M12 17v5"></path>
                       <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
@@ -822,7 +827,7 @@ function renderMasterList() {
                 </div>
               </div>
               <div class="card-sub-row">
-                <span class="card-snippet">${dev.ip} • ${isNearMitra ? (isOnline ? (statusRoute.mode === 'nearby' ? 'Nearby ready' : 'Internet ready') : 'App offline') : 'TCP Port ' + ((dev.open_ports || [])[0] || '80')}</span>
+                <span class="card-snippet">${escapeHTML(String(dev.ip || ''))} • ${isNearMitra ? (isOnline ? (statusRoute.mode === 'nearby' ? 'Nearby ready' : 'Internet ready') : 'App offline') : 'TCP Port ' + escapeHTML(String((dev.open_ports || [])[0] || '80'))}</span>
                 <span class="card-badge-pill ${isNearMitra ? 'bg-emerald-dim' : 'bg-blue-dim'}">${devBadge}</span>
               </div>
             </div>
@@ -833,6 +838,10 @@ function renderMasterList() {
   }
 
   container.innerHTML = html;
+  // Claimed device values remain captured data, never executable attributes.
+  container.querySelectorAll('[data-nearby-select]').forEach((row, index) => { row.onclick = nearbySelections[index]; });
+  container.querySelectorAll('[data-lan-select]').forEach((row, index) => { row.onclick = lanSelections[index]; });
+  container.querySelectorAll('[data-device-pin]').forEach((button, index) => { button.onclick = pinActions[index]; });
 }
 
 // Select peer by ID or IP
@@ -3702,7 +3711,10 @@ function renderTrustedDevices(trusted) {
     return;
   }
 
+  const revokeActions = [];
   container.innerHTML = trusted.map(id => {
+    const target = String(id || '');
+    revokeActions.push(() => revokeTrustedDevice(target));
     return `
       <div class="trusted-device-row">
         <div class="trusted-dev-info">
@@ -3712,10 +3724,11 @@ function renderTrustedDevices(trusted) {
             <div style="font-size:11px; color:var(--text-muted);">Saved legacy preference; never bypasses explicit one-request Windows camera/mic approval.</div>
           </div>
         </div>
-        <button class="btn btn-sm btn-danger" onclick="revokeTrustedDevice('${escapeHTML(id)}')" style="padding:4px 10px; font-size:11.5px;">Revoke</button>
+        <button class="btn btn-sm btn-danger" data-trusted-revoke style="padding:4px 10px; font-size:11.5px;">Revoke</button>
       </div>
     `;
   }).join("");
+  container.querySelectorAll('[data-trusted-revoke]').forEach((button, index) => { button.onclick = revokeActions[index]; });
 }
 
 async function addActivePeerToTrusted() {
@@ -3833,7 +3846,7 @@ function queryCustomAI() {
 
 async function executeAIQuery(prompt) {
   const consoleBody = document.getElementById("aiConsoleBody");
-  consoleBody.innerHTML = `<em>Querying NearMitra AI Diagnostic Engine (${(appState.ai.provider || 'gemini').toUpperCase()})...</em>`;
+  consoleBody.innerHTML = `<em>Querying NearMitra AI Diagnostic Engine (${escapeHTML((appState.ai.provider || 'gemini').toUpperCase())})...</em>`;
   try {
     const res = await fetch("/api/ai/query", {
       method: "POST",
@@ -4326,8 +4339,8 @@ async function sendReasoningQuery(promptText) {
           <div class="msg-bubble ai-response-bubble">
             <div class="ai-msg-header">
               <span class="ai-bot-badge">
-                <i class="fa fa-sparkles"></i> ${prov} Neural Output
-                <span style="font-size: 10.5px; color: var(--text-muted); font-weight: normal; margin-left: 6px;">(${mod})</span>
+                <i class="fa fa-sparkles"></i> ${escapeHTML(prov)} Neural Output
+                <span style="font-size: 10.5px; color: var(--text-muted); font-weight: normal; margin-left: 6px;">(${escapeHTML(String(mod))})</span>
               </span>
               <div class="ai-msg-actions">
                 <button class="btn-ai-action" onclick="copyAIText('${aiMsgId}')" title="Copy Text">
@@ -4815,30 +4828,24 @@ async function loadAIAnalytics() {
       const data = await res.json();
 
       const gpuEl = document.getElementById("aiGpuLabel");
-      if (gpuEl) gpuEl.innerText = data.gpu || "GPU (Direct3D 12)";
+      if (gpuEl) gpuEl.innerText = data.gpu || "GPU metadata unavailable";
 
       const cpuEl = document.getElementById("aiCpuLabel");
-      if (cpuEl) cpuEl.innerText = data.cpu || `${navigator.hardwareConcurrency || '?'}-Core CPU`;
+      if (cpuEl) cpuEl.innerText = data.cpu || "CPU model metadata unavailable";
 
       const ramEl = document.getElementById("aiRamLabel");
       if (ramEl) {
-        ramEl.innerText = data.ram || "-- GB";
+        ramEl.innerText = data.ram || "Memory metadata unavailable";
         const pct = data.ram_used_pct || 0;
-        ramEl.style.color = pct > 85 ? "#EF4444" : pct > 60 ? "#F59E0B" : "#10B981";
+        ramEl.style.color = data.ram_total_gb > 0
+          ? (pct > 85 ? "#EF4444" : pct > 60 ? "#F59E0B" : "#10B981")
+          : "var(--text-muted)";
       }
 
       const speedEl = document.getElementById("aiSpeedLabel");
       if (speedEl) {
-        if (!data.ollama_installed) {
-          speedEl.innerText = "Ollama not installed";
-          speedEl.style.color = "var(--text-muted)";
-        } else if (!data.ollama_models || data.ollama_models.length === 0) {
-          speedEl.innerText = "Ollama installed • No models";
-          speedEl.style.color = "#F59E0B";
-        } else {
-          speedEl.innerText = `Ollama ✓ • ${data.ollama_models.length} model(s)`;
-          speedEl.style.color = "#10B981";
-        }
+        speedEl.innerText = data.speed || "Ollama model metadata unavailable; readiness unknown";
+        speedEl.style.color = "var(--text-muted)";
       }
 
       const modelsEl = document.getElementById("aiOllamaModels");
@@ -4846,7 +4853,7 @@ async function loadAIAnalytics() {
         if (data.ollama_models && data.ollama_models.length > 0) {
           modelsEl.innerText = data.ollama_models.join(", ");
         } else {
-          modelsEl.innerText = data.ollama_installed ? "No models loaded" : "Not installed";
+          modelsEl.innerText = "No model metadata available; loaded state unknown";
           modelsEl.style.color = "var(--text-muted)";
         }
       }
@@ -4881,8 +4888,13 @@ function renderAIPeersTable(peers) {
     return;
   }
 
+  const actions = [];
   tbody.innerHTML = peers.map(p => {
     const isAllowed = p.allowed;
+    // Keep the exact rendered target/action as data, never executable markup.
+    // String conversion preserves the previous template's target semantics.
+    const peerId = String(p.id || p.ip);
+    actions.push(() => togglePeerAIPermission(peerId, !isAllowed));
     return `
       <tr>
         <td style="font-weight: 600; color: var(--text-title);">${escapeHTML(p.name)}</td>
@@ -4894,13 +4906,16 @@ function renderAIPeersTable(peers) {
           </span>
         </td>
         <td>
-          <button class="btn btn-sm ${isAllowed ? 'btn-secondary' : 'btn-primary'}" onclick="togglePeerAIPermission('${p.id || p.ip}', ${!isAllowed})">
+          <button class="btn btn-sm ${isAllowed ? 'btn-secondary' : 'btn-primary'}" data-ai-peer-permission>
             ${isAllowed ? 'Revoke' : 'Allow'}
           </button>
         </td>
       </tr>
     `;
   }).join("");
+  tbody.querySelectorAll('button[data-ai-peer-permission]').forEach((button, index) => {
+    button.onclick = actions[index];
+  });
 }
 
 async function togglePeerAIPermission(peerId, allow) {
@@ -5801,7 +5816,7 @@ Provide a rapid threat advisory and confirm perimeter status.`;
   if (box) {
     box.innerHTML = `<div style="color:#38BDF8; display:flex; align-items:center; gap:8px;">
       <span class="hud-live-dot active"></span>
-      <span>Querying ${prov.toUpperCase()} LLM about a SIMULATED analytics example...</span>
+      <span>Querying ${escapeHTML(prov.toUpperCase())} LLM about a SIMULATED analytics example...</span>
     </div>`;
   }
 
@@ -5814,22 +5829,22 @@ Provide a rapid threat advisory and confirm perimeter status.`;
     const data = await res.json();
     if (box) {
       if (data.response) {
-        const parsed = (typeof marked !== 'undefined') ? marked.parse(data.response) : data.response;
-        const latency = data.latency_ms ? `${data.latency_ms}ms` : '~180ms';
+        const parsed = formatMarkdown(String(data.response));
+        const latency = data.latency_ms ? `${escapeHTML(String(data.latency_ms))}ms` : '~180ms';
         box.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:4px;">
-            <span style="font-weight:700; color:var(--primary-emerald);">[SIMULATED Demo Briefing • ${data.model || prov.toUpperCase()}]</span>
+            <span style="font-weight:700; color:var(--primary-emerald);">[SIMULATED Demo Briefing • ${escapeHTML(String(data.model || prov.toUpperCase()))}]</span>
             <span class="badge badge-slate" style="font-size:10px;">${latency}</span>
           </div>
           <div style="line-height:1.6; color:#F1F5F9;">${parsed}</div>
         `;
       } else {
-        box.innerHTML = `<div style="color:#F59E0B;">[AI Notice] ${data.error || 'Configure AI API Key in AI Hub to generate instant LLM reports.'}</div>`;
+        box.innerHTML = `<div style="color:#F59E0B;">[AI Notice] ${escapeHTML(String(data.error || 'Configure AI API Key in AI Hub to generate instant LLM reports.'))}</div>`;
       }
     }
   } catch (err) {
     if (box) {
-      box.innerHTML = `<div style="color:#EF4444;">[AI Error] Could not reach AI service: ${err.message}</div>`;
+      box.innerHTML = `<div style="color:#EF4444;">[AI Error] Could not reach AI service: ${escapeHTML(String(err.message))}</div>`;
     }
   }
 }
@@ -5856,7 +5871,7 @@ User Question: "${query}"
 Answer concisely and helpfully.`;
 
   if (box) {
-    box.innerHTML = `<div style="color:#38BDF8;">Discussing a SIMULATED analytics example with ${prov.toUpperCase()} LLM...</div>`;
+    box.innerHTML = `<div style="color:#38BDF8;">Discussing a SIMULATED analytics example with ${escapeHTML(prov.toUpperCase())} LLM...</div>`;
   }
 
   try {
@@ -5867,7 +5882,7 @@ Answer concisely and helpfully.`;
     });
     const data = await res.json();
     if (box) {
-      const parsed = (typeof marked !== 'undefined') ? marked.parse(data.response || data.error || 'No response') : (data.response || data.error);
+      const parsed = formatMarkdown(String(data.response || data.error || 'No response'));
       box.innerHTML = `
         <div style="font-weight:700; color:#38BDF8; margin-bottom:6px;">Q: "${escapeHTML(query)}"</div>
         <div style="line-height:1.6; color:#F8FAFC;">${parsed}</div>
@@ -5875,7 +5890,7 @@ Answer concisely and helpfully.`;
     }
     if (input) input.value = "";
   } catch (err) {
-    if (box) box.innerHTML = `<div style="color:#EF4444;">[AI Error] ${err.message}</div>`;
+    if (box) box.innerHTML = `<div style="color:#EF4444;">[AI Error] ${escapeHTML(String(err.message))}</div>`;
   }
 }
 
@@ -6246,6 +6261,7 @@ function renderWANView() {
   const activeCode = wan.active_pair_code;
   const preferenceIssue = wanPreferenceStorageIssue(wan);
   const trustedStorageIssue = wanTrustedStorageIssue(wan);
+  const connectActions = [], selectActions = [], unpairActions = [];
 
   let html = `
     <div class="wan-dashboard-wrap">
@@ -6363,7 +6379,9 @@ function renderWANView() {
     } else {
       publicDevs.forEach(p => {
         const avatarHTML = renderAvatarCircle(p.name, p.avatar_emoji, false, false, p.platform || "phone");
-        const safeId = escapeHTML(p.id);
+        const id = String(p.id || ''), name = String(p.name || '');
+        const platform = String(p.platform || ''), avatar = String(p.avatar_emoji || '');
+        connectActions.push(() => sendDirectWanPairRequest(id, name, platform, avatar));
         const isConnecting = (window._connectingWanDeviceId === p.id);
 
         html += `
@@ -6372,7 +6390,7 @@ function renderWANView() {
             <div class="card-content">
               <div class="card-top-row">
                 <span class="card-title">${escapeHTML(p.name)}</span>
-                <button class="btn btn-sm btn-primary" onclick="sendDirectWanPairRequest('${safeId}', '${escapeHTML(p.name)}', '${escapeHTML(p.platform || '')}', '${escapeHTML(p.avatar_emoji || '')}')" ${isConnecting ? 'disabled' : ''} style="background:#6366F1; padding:3px 10px; font-size:11px; font-weight:700;">
+                <button class="btn btn-sm btn-primary" data-wan-connect ${isConnecting ? 'disabled' : ''} style="background:#6366F1; padding:3px 10px; font-size:11px; font-weight:700;">
                   ${isConnecting ? '⏳ Connecting…' : 'Connect ↗'}
                 </button>
               </div>
@@ -6405,18 +6423,21 @@ function renderWANView() {
     trusted.forEach(t => {
       const isPeerOnline = resolveChatRoute(t).mode !== 'offline';
       const avatarHTML = renderAvatarCircle(t.name, t.avatar_emoji, true, false, t.platform || "phone");
-      const safeId = escapeHTML(t.id);
+      const id = String(t.id || ''), name = String(t.name || '');
+      const avatar = String(t.avatar_emoji || ''), platform = String(t.platform || 'phone');
+      selectActions.push(() => selectWanPeerForChat(id, name, avatar, platform));
+      unpairActions.push(event => unpairWanPeer(id, name, event));
       const isActive = appState.activePeer && appState.activePeer.id === t.id && appState.activePeer.is_wan;
 
       html += `
-        <div class="master-item-card ${isActive ? 'active' : ''}" onclick="selectWanPeerForChat('${safeId}', '${escapeHTML(t.name)}', '${escapeHTML(t.avatar_emoji || '')}', '${escapeHTML(t.platform || 'phone')}')" style="cursor:pointer;" title="Click to chat">
+        <div class="master-item-card ${isActive ? 'active' : ''}" data-wan-select style="cursor:pointer;" title="Click to chat">
           ${avatarHTML}
           <div class="card-content">
             <div class="card-top-row">
               <span class="card-title">${escapeHTML(t.name)}</span>
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="card-time" style="color:${isPeerOnline ? 'var(--primary-emerald)' : 'var(--text-muted)'}; font-weight:600;">${isPeerOnline ? 'Online' : 'Offline'}</span>
-                <button class="btn-card-unpair" onclick="unpairWanPeer('${safeId}', '${escapeHTML(t.name)}', event)" title="Unpair / Remove peer" style="font-size:12px; font-weight:700; color:#EF4444; background:transparent; border:none; padding:2px 4px;">
+                <button class="btn-card-unpair" data-wan-unpair title="Unpair / Remove peer" style="font-size:12px; font-weight:700; color:#EF4444; background:transparent; border:none; padding:2px 4px;">
                   ✕
                 </button>
               </div>
@@ -6433,6 +6454,9 @@ function renderWANView() {
 
   html += `</div>`;
   container.innerHTML = html;
+  container.querySelectorAll('[data-wan-connect]').forEach((button, index) => { button.onclick = connectActions[index]; });
+  container.querySelectorAll('[data-wan-select]').forEach((row, index) => { row.onclick = selectActions[index]; });
+  container.querySelectorAll('[data-wan-unpair]').forEach((button, index) => { button.onclick = unpairActions[index]; });
 }
 
 async function unpairWanPeer(id, name, event) {
@@ -7591,7 +7615,15 @@ async function flushChatOutbox() {
    try {
     let delivered=false;
     if (route.nearby) {
-     const response=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,peer_ip:route.nearby.ip,is_wan:false})});
+     let response;
+     try {
+      response=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,peer_ip:route.nearby.ip,is_wan:false})});
+     } catch (_) {
+      // A lost response cannot establish whether the local request delivered.
+      // Keep this message out of automatic LAN retries and WAN fallback.
+      const error=new Error('Delivery or local saving could not be confirmed. Check this conversation before sending again.');
+      error.deliveryUncertain=true;throw error;
+     }
      if(response.status===500) {
       const error=new Error('Delivery or local saving could not be confirmed. Check this conversation before sending again.');
       error.deliveryUncertain=true;throw error;

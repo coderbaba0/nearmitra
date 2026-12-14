@@ -15,7 +15,7 @@ function state(extra = {}) {
 }
 
 function browser({initial = state(), response = state(), refreshed = state(), failed = false} = {}) {
-  const elements = new Map([['masterItemsList', {innerHTML:''}]]);
+  const elements = new Map([['masterItemsList', {innerHTML:'',querySelectorAll:()=>[]}]]);
   const requests = [], toasts = [];
   let errorBodyReads = 0;
   const context = vm.createContext({

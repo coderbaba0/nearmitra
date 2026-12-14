@@ -1,49 +1,21 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/url"
-	"strings"
 
-	"nearmitra-windows-app/internal/capabilities"
+	"nearmitra-windows-app/internal/localapi"
 	"nearmitra-windows-app/internal/resource"
 )
 
 func (hs *HTTPServer) handleResourceWorkspace(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "GET" {
-		http.Error(w, "GET required", 405)
-		return
-	}
-	manager := hs.resourceWorkspace()
-	peers := []capabilities.WorkspacePeer{}
-	manager.PeersSnapshot().Visit(func(peer capabilities.WorkspacePeer) bool {
-		peers = append(peers, peer)
-		return len(peers) < 100
-	})
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(map[string]interface{}{"workspace": manager.Snapshot(), "peers": peers})
+	localapi.Workspace(w, r, hs.resourceWorkspace)
 }
 
 func resourceAction(w http.ResponseWriter, r *http.Request) bool {
-	if r.Method != "POST" {
-		http.Error(w, "POST required", 405)
-		return false
-	}
-	if r.Header.Get("X-NearMitra-Workspace") != "user-action" {
-		http.Error(w, "Use the local Resource Workspace", 403)
-		return false
-	}
-	if origin := r.Header.Get("Origin"); origin != "" {
-		u, err := url.Parse(origin)
-		if err != nil || !strings.EqualFold(u.Host, r.Host) {
-			http.Error(w, "Use the local Resource Workspace", 403)
-			return false
-		}
-	}
-	return true
+	return localapi.ResourceAction(w, r)
 }
 
 func (hs *HTTPServer) handleResourceScaleRead(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +57,9 @@ func (hs *HTTPServer) handleResourceCheck(w http.ResponseWriter, r *http.Request
 	if !resourceAction(w, r) {
 		return
 	}
-	updates, err := hs.resourceWorkspace().Check(r.Context())
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	updates, err := hs.resourceWorkspace().Check(ctx)
 	if err != nil {
 		code := 400
 		if errors.Is(err, resource.ErrWorkspaceBusy) {
@@ -99,6 +73,11 @@ func (hs *HTTPServer) handleResourceCheck(w http.ResponseWriter, r *http.Request
 	encoder := json.NewEncoder(w)
 	for snapshot := range updates {
 		if err := encoder.Encode(map[string]interface{}{"workspace": snapshot}); err != nil {
+			cancel()
+			// A lost response is not provider completion. Retain this admitted
+			// HTTP request through the bounded stream's actual worker drain.
+			for range updates {
+			}
 			return
 		}
 		if flusher, ok := w.(http.Flusher); ok {

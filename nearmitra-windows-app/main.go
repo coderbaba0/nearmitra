@@ -19,6 +19,7 @@ import (
 	"nearmitra-windows-app/internal/extensions"
 	"nearmitra-windows-app/internal/iot"
 	"nearmitra-windows-app/internal/network"
+	"nearmitra-windows-app/internal/resourcehost"
 	"nearmitra-windows-app/internal/runtimeapi"
 	"nearmitra-windows-app/internal/streaming"
 	"nearmitra-windows-app/internal/transfer"
@@ -129,7 +130,7 @@ func runApplication() (exitCode int) {
 		return 2
 	}
 	if runtimeOptions.headless {
-		host, err := ui.NewResourceHost(profileCatalog)
+		host, err := resourcehost.New(profileCatalog)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "Resource-only runtime composition failed; no legacy providers were initialized.")
 			return 1
@@ -154,7 +155,12 @@ func runApplication() (exitCode int) {
 		return 1
 	}
 	if controlOwner != nil {
-		defer controlOwner.Close()
+		defer func() {
+			if err := stopRootOwner(cancelRoot, func(context.Context) error { return controlOwner.Close() }); err != nil {
+				exitCode = 1
+				log.Println("[Main] Optional control cleanup failed or remains pending.")
+			}
+		}()
 		log.Println("[Main] Opt-in Nearby control metadata channel active with a bounded RAM approval.")
 	}
 
@@ -162,7 +168,7 @@ func runApplication() (exitCode int) {
 	// never initializes these owners. Install cleanup even for partial startup.
 	diagnosticRuntime, diagnosticErr := startDesktopDiagnostics(rootCtx)
 	defer func() {
-		if err := stopDesktopDiagnostics(diagnosticRuntime); err != nil {
+		if err := stopRootOwner(cancelRoot, diagnosticRuntime.Shutdown); err != nil {
 			exitCode = 1
 			log.Println("[Main] Diagnostic refresh cleanup failed or remains pending.")
 		}
@@ -197,9 +203,7 @@ func runApplication() (exitCode int) {
 		return 1
 	}
 	defer func() {
-		stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		if err := discovery.Shutdown(stopCtx); err != nil {
+		if err := stopRootOwner(cancelRoot, discovery.Shutdown); err != nil {
 			exitCode = 1
 			log.Println("[Main] Discovery cleanup failed or remains pending.")
 		}
@@ -210,9 +214,7 @@ func runApplication() (exitCode int) {
 	callRuntime, callErr := signaling.StartContext(rootCtx)
 	if callRuntime != nil {
 		defer func() {
-			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			if err := callRuntime.Shutdown(stopCtx); err != nil {
+			if err := stopRootOwner(cancelRoot, callRuntime.Shutdown); err != nil {
 				exitCode = 1
 				log.Println("[Main] Call timer/control cleanup failed or remains pending.")
 			}
@@ -244,9 +246,7 @@ func runApplication() (exitCode int) {
 	}
 	if transferOwner != nil {
 		defer func() {
-			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			if err := transferOwner.Shutdown(stopCtx); err != nil {
+			if err := stopRootOwner(cancelRoot, transferOwner.Shutdown); err != nil {
 				exitCode = 1
 				log.Println("[Main] Incoming transfer cleanup failed or remains pending.")
 			}
@@ -273,9 +273,7 @@ func runApplication() (exitCode int) {
 	iotMgr, iotErr := iot.NewManagerContext(rootCtx)
 	if iotMgr != nil {
 		defer func() {
-			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			if err := iotMgr.Shutdown(stopCtx); err != nil {
+			if err := stopRootOwner(cancelRoot, iotMgr.Shutdown); err != nil {
 				exitCode = 1
 				log.Println("[Main] IoT schedule cleanup failed or remains pending.")
 			}
@@ -309,9 +307,7 @@ func runApplication() (exitCode int) {
 	wanRuntime, wanErr := wanService.InitContext(rootCtx)
 	if wanRuntime != nil {
 		defer func() {
-			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			if err := wanRuntime.Shutdown(stopCtx); err != nil {
+			if err := stopRootOwner(cancelRoot, wanRuntime.Shutdown); err != nil {
 				exitCode = 1
 				log.Println("[Main] WAN cleanup failed or remains pending.")
 			}
@@ -336,9 +332,7 @@ func runApplication() (exitCode int) {
 	})
 	if iotAuto != nil {
 		defer func() {
-			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			if err := iotAuto.Shutdown(stopCtx); err != nil {
+			if err := stopRootOwner(cancelRoot, iotAuto.Shutdown); err != nil {
 				exitCode = 1
 				log.Println("[Main] IoT automation cleanup failed or remains pending.")
 			}

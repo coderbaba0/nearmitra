@@ -38,8 +38,8 @@ func (hs *HTTPServer) incomingMedia() *incomingMediaManager {
 			}
 			return false
 		}
-		m.notify = func(b incomingMediaBinding, kind, reason string) {
-			_ = hs.sendIncomingMedia(context.Background(), b.PeerIP, map[string]any{"type": kind, "reason": reason})
+		m.notifyContext = func(ctx context.Context, b incomingMediaBinding, kind, reason string) {
+			_ = hs.sendIncomingMedia(ctx, b.PeerIP, map[string]any{"type": kind, "reason": reason})
 		}
 		hs.mediaAuthorization = m
 	})
@@ -75,7 +75,7 @@ func (hs *HTTPServer) interceptIncomingMedia(ip string, h models.WireHeader) boo
 	if h.Type == "stream_offer" {
 		m := hs.incomingMedia()
 		if err := m.offer(hs.incomingMediaBinding(ip, h), h); err != nil {
-			_ = hs.sendIncomingMedia(context.Background(), ip, map[string]any{"type": "stream_rejected", "reason": incomingMediaOfferError(err)})
+			m.sendRejection(ip, incomingMediaOfferError(err), hs.sendIncomingMedia)
 		}
 		return true
 	}

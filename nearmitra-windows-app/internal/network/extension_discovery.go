@@ -189,8 +189,17 @@ func (d *ExtensionDiscovery) observe(data []byte, source net.IP, subnet *net.IPN
 
 // A bounded, receive-only window. It never contacts the pairing endpoint.
 func (d *ExtensionDiscovery) Find(ctx context.Context, ip string) (ExtensionDiscoverySnapshot, error) {
+	if ctx == nil {
+		return d.Snapshot(), errors.New("Extension discovery requires a context")
+	}
+	if err := ctx.Err(); err != nil {
+		return d.Snapshot(), err
+	}
 	iface, subnet, err := extensionInterface(ip)
 	if err != nil {
+		return d.Snapshot(), err
+	}
+	if err := ctx.Err(); err != nil {
 		return d.Snapshot(), err
 	}
 	d.mu.Lock()
@@ -219,12 +228,15 @@ func (d *ExtensionDiscovery) Find(ctx context.Context, ip string) (ExtensionDisc
 	defer conn.Close()
 	ctx, cancel := context.WithTimeout(ctx, ExtensionDiscoveryWindow)
 	defer cancel()
-	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	stop := joinExtensionDiscoveryCancellation(ctx, func() { conn.Close() })
 	defer stop()
 	buf := make([]byte, 1025)
 	for {
 		n, source, readErr := conn.ReadFromUDP(buf)
 		if readErr != nil {
+			break
+		}
+		if ctx.Err() != nil {
 			break
 		}
 		d.observe(buf[:n], source.IP, subnet)
@@ -238,6 +250,20 @@ func (d *ExtensionDiscovery) Find(ctx context.Context, ip string) (ExtensionDisc
 	s := d.Snapshot()
 	s.Scanning = false
 	return s, nil
+}
+
+// The explicit Find request retains a cancellation-triggered native Close until
+// it actually returns. AfterFunc stop(false) alone does not establish that.
+// No state mutex spans Close or this join; repeated joins are harmless.
+func joinExtensionDiscoveryCancellation(ctx context.Context, closeSocket func()) func() {
+	done := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() { defer close(done); closeSocket() })
+	return func() {
+		if stop() {
+			close(done)
+		}
+		<-done
+	}
 }
 
 // Call explicitly from the standalone process only. Interface and endpoint must

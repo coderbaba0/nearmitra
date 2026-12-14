@@ -1,33 +1,73 @@
 # Development risk register
 
-Updated 2026-12-11. Original evidence and severity: `ARCHITECTURE_AUDIT_M20_2026-12-06.md` §6. This is the current disposition, not a rewrite of historical findings. Owner is the execution slice; source/mock PASS does not certify deployed or physical behavior.
+## Current checkpoint - 14 December 2026; full-scope risks retained
 
-| Risk | Current source/test disposition | Owner / next action | Residual / deployed evidence |
+The maintainer REJECTED limited-source closure and all proposed risk/failed-test
+deferrals. P7 stays IN_PROGRESS under original full scope; P8/public SDK/release
+preparation remain held. The earlier 13 December disposition/proposal below is
+historical and does not constitute acceptance or a waiver.
+
+New explicit open regression: the local My AI HTTP handler drops request context;
+TestAIQueryRequestContext RED reproduced six failures/two positives. Production
+fix/GREEN/race acceptance are pending. R23 fragmented race FAIL, legacy identity/
+grant migration, Android interoperability, Nearby/WAN trust, desktop ZIP aggregate
+policy, physical/browser/two-machine/deployed validation and complete dependency/
+local SDK security review remain open. The authorized GitHub WIP backup closes
+none of these risks and changes no source, permission, quota or deployment policy.
+
+
+Updated 2026-12-13. Original evidence and severity: `ARCHITECTURE_AUDIT_M20_2026-12-06.md` §6. This is the current disposition, not a rewrite of historical findings. Owner is the execution slice; source/mock PASS does not certify deployed or physical behavior.
+
+Final disposition,13December2026: **regular final automated gates PASS;
+original full-scope P7 exit BLOCKED pending explicit scope/exception decisions.**
+SOURCE_CONTAINED labels apply to the reviewed paths, not global/deployed security.
+No finding is erased. R03/R04/R17/R20 trust, R15legacyarchive and R23performance
+remain unresolved as listed. Detailed sources, retained evidence and the exact
+scope proposal are in the P7 milestone final closeout section.
+
+| Risk | Final source disposition | Evidence / supported scope | Remaining limit or decision |
 | --- | --- | --- | --- |
-| R01 P0 Android arbitrary-file preview | Containment implemented; 8 focused negatives preserved; full Flutter136 PASS | 20.1 / verify, no repeat | Unknown external clients unsupported; deployed APK NOT_RUN |
-| R02 P0 unsolicited Windows camera/mic | One-use Go authorization/cleanup implemented; full Go/JS277 PASS; mocked media | 20.2 / preserved; R05 authority prerequisite | Claimed peer identity unverified; native/browser/hardware/deployed NOT_RUN |
-| R03 P1 unverified Nearby identity | Legacy OPEN; current-EXE mutual-key metadata and route/ABA fixes PASS; library review/software proof retained | Maintainer says no new dependency now; Android certificate integration pending. Native-profile/permission alternative also unapproved | Proof uses cached1.79/opaque desktop key, not1.87 or actual Android. No library/profile bypass, key export, old-grant transfer or OS-attestation claim; APK/OEM/physical checks remain open |
-| R04 P1 IP-based Android grants | OPEN: legacy ID/IP trust and widget lifecycle | P2/P4 migration design | No real grant migration authorized |
-| R05 P1 local API ingress | SOURCE CONTAINED20.3a/b; fullGo/JS312/Flutter136 PASS; isolated owner/ACL tests PASS | P0 / preserve authenticated ingress; P6 lifecycle | Current-user authority is not app attestation; same-user compromise/deployed/fullbuild NOT_RUN; existing streams not forcibly revoked by bearerTTL |
-| R06 P1 unbounded TCP ingress/shutdown | Framing/64capacity/10GB quota preserved; P6 retained partial bind/Accept/native Close/callback/AI child drain and no late successACK PASS | Outgoing sends and remaining provider lifetimes/P7 native/race | Synchronous admitted callbacks remain owned until actual return; timeout is pending. Native Close fault blocks admission/restart. No forced native/model-stop claim |
-| R07 P1 config secrets/corruption | P3 scoped source gates COMPLETE: adopted stores including relay-schedules.json retained/bounded/recoverable; executable plan validation + pre-ON revision commit, failure/warning inhibits new timers/scheduledON; knownOFF/retry remains. CurrentGo24/final5affected/JS532/Flutter136/native/fake-live/MCP/review PASS | P4 session/control ownership and P7 broader validation; no pending P3 policy approval | No exactly-once hardware transaction, automatic repair/real migration, powerloss/deployed or hardRAM/native-time claim. Manual controls unchanged; corrupt cold plans have no guessedOFF |
-| R08 P1 runtime/headless ownership | P6 thirteen slices source/scoped gates PASS: existing transfer run retains outgoing WebRTC/CCTV/reaction/typing, plus calling/WAN/IoT/shared AI/diagnostics/discovery/incoming TCP/headless/MCP | Next chat/file/folder delivery uncertainty and caller cancellation; UI workflow/media lease/native NFC ownership and scanner/rescan disposition. Native work may stay pending | P6 not complete; no service/session-0/full provider/media-drain claim. Async typing handoff uses root after acknowledgment; local epochs and IP routes are not authenticated remote identity |
-| R09 P1 provider under mutex | P5 scoped SOURCE CONTAINED: retained off-lock worker, bounded TCP/observer queues, off-lock HTTP body/reply, honest Stop/cleanup and installed cached graph; fullGo26/final9affected/JS601/current UI+MCP PASS | P6 root ownership; P7 native/race/soak gates | Uncooperative code/durable storage may retain owners; timeout cannot kill it. Separate process is not an OS sandbox; composed bytes cannot be retracted after revoke |
-| R10 P1 UI/provider coupling | Portable domain/Workspace/manifest/graph plus actual GUI-free resource execution PASS; same sole authority and four saved MCP tools | P6 remaining legacy provider/root seams; P7 gate before new UI | Headless still links existing internal/ui composition/assets/native packages. No second registry, fully extracted host, public SDK, service-mode or OS sandbox claim |
-| R11 P2 destructive/unbounded events | P4 current-consumer SOURCE CONTAINED: request ICE plus bounded immutable global journal, exact local UI/flow ownership, cursor/resync and legacy no-drain/control isolation; fullGo25/592JS/current two-reader TCPmetadata path PASS | P6 root event/runtime lifecycle; P2 missing wire session echoes and peer authentication remain OPEN | Legacy clients retain one shared compatibility cursor. Local delivery scopes are not remote identity/media grants. No physical/deployed guarantee |
-| R12 P2 polling/discovery cost | P6 discovery delay/queued probes/ARP/dial/hello cancel and single coalesced scan PASS;64scan/8presence workers,64dynamic operations; prior paging/headless observations preserved | New idle measurement recorded in P6 report; remaining cache/render/radar/P7 scale/long soak | Default desktop still scans automatically; current automated fixtures inject all probes or bind loopback. No multicast/LAN performance or hard RAM/CPU bound inferred |
-| R13 P1 demo readiness metadata | PARTIALLY CONTAINED M22i/k: unsupported outbound compute claims omitted; active browser generated analytics/HUD/graph/JSON/export marked simulated, unchecked vector_db_ready false; Workspace excludes legacy reports | P2/P7 remaining demo/default provenance review | Incoming/configured claims and retained legacy native/default values still unverified; no detector accuracy/readiness/auth/grant or deployed certification |
-| R14 P2 scattered concurrency | P4 scoped source/automated exit COMPLETE: exclusive/shared admission, retained adapter/native/dispatch capacity, scalar CCTV snapshot, host-call fence and stable call generation; fullGo25/currentAPI/MCP PASS | P7 six native vet warnings/race/minimum-toolchain; P6 root lifecycle and future owners remain explicit gates | Group timing/control is test-only; no physical synchronization. Existing callback-under-lock and read-then-record action unchanged; no global race-free claim |
-| R15 P2 disk/archive/request quotas | P3 scoped encoded-file/transfer gates COMPLETE: schedule8MiB, app/panic8MiB each, hardware/WAN8MiB, settings8MiB/history32MiB, access/identity64KiB, bundled8KiB; native boundaries and prior approved10GB transfer checks retained | P4/P6/P7 structural/decode/concurrent storage/ZIP-entry counts and measured aggregate budgets remain OPEN | File caps are not hard process-RAM/total-disk budgets. No auto deletion/prune; actual log failure can append a partial NEW record. Real10GB/physical/lowdisk/powerloss/deployed NOT RUN |
-| R16 P2 remote-clock freshness | P5 cached SAME-PC source-age containment PASS: exact bundled scope, original source time, two snapshots plus parent generation, nonfuture/<60s eligibility and UI timer; final affected tests/currentUI/IPC/MCP PASS | P7 remaining remote source/time policy review | Earlier remote receipt/skew compatibility retained; receipt does not renew a derived source. Simulation/adapter declaration is not independent measurement or computation verification |
-| R17 P1 production WAN trust | DEPLOYMENT OPEN; approved trusted-file local persistence now bounded/recoverable, with separate static health/known commit warning and honest action UI. Existing RAM/backend order preserved; native failed removal leaves old file and actual restart restores peer. Fake2DELETE503+3GET re-import reproduced; fullGo22/JS512/Flutter136/current UI/MCP PASS | P2/P4 authentication/durable permission/re-import policy and P6 lifecycle remain; no production rules or trust protocol changed | Local writer does not authenticate peers or durably revoke remote trust. Backend may re-import after failed delete; healthy local save is not remote acknowledgment. No real backend/deployed certification; earlier invalid WAN-enabled diagnostic remains invalid |
-| R18 P2 native cancellation | P4 SOURCE PARTIAL: WASAPI Stop HRESULT now classified, owned pointers/releases idempotent even on failure, typed result consumed by Activity Logs; request/COM cleanup retains admission and stale token protection.8new groups/25cases/fullGo/currentAPI/MCP PASS | P7 real native acknowledgment/vet/race; other native transports remain scoped | Stop acknowledgment is not physical-device stopping or future readiness. Real media/PCSC/Bluetooth cancellation NOT RUN; timeout cannot kill uncooperative work |
-| R19 P1 fallback target selection | SOURCE followup contained: signaling/control require explicit IP; malformed/ambiguous controlJSON rejects before dependencies.2Go/20cases+22browser, fullGo22/406JS/136Flutter and actual current-build8negative400/UI/MCP PASS | Initial installed-port blocker resolved by maintainer Exit; no installed-process mutation. P4 resource/session authority remains | IP/session object is not authentication/approval/capture proof. Valid action/value/wire/optimistic200 preserved; provider error/UI wording OPEN. Mocked IPv6 argument only; physical controls NOT RUN |
-| R20 P1 message-ID collision | PARTIALLY CONTAINED: prior context/ACK guards preserved; history errors and pre-send storage, clear generation, async exact-context outcomes and uncertainty projection tested. Full regressions/built bad/healthy UI PASS | P2/P4 cryptographic issuer migration and delivery reconciliation remain OPEN; P3 scoped history repository gate PASS | Claims/IP aliases still unauthenticated; old history unrecoverable. JSON schema retained, errors now fail closed; old network502/Queued fallback/retry remains. No exactly-once/global dedup/atomic file+history or deployed claim |
-| R21 P2 audit payload/privacy | P3 scoped audit/retention gate COMPLETE: earlier static/numeric projections preserved; app/panic bounded8MiB non-destructive append with static warning; panic output projected. Native/fault/concurrent/fullfile tests and currentEXE full-app-log retention PASS | P7 broader dormant/provider/returned-error inventory and deployment review; no historical scrub or global secret-free claim | A full/unsupported file stops diagnostics; raw historic records remain unchanged. Actual EFS/hostile-directory/powerloss/deployed NOT RUN; nativevet/race debt unchanged |
-| R22 P1 browser JSON telemetry HTML injection (new source finding) | M22k CONSOLE SOURCE CONTAINED: serialized payload/header escaped before fixed highlighting; synthetic hostile-name/retention/export tests PASS | Broader provider/model rendering remains OPEN before P7/new exposure | Dormant CCTV AI helpers retain marked.parse/raw result/model/error HTML; no current HTML controls. VM/source tests only, no global XSS-free/renderer-security or real exploit claim. R05 ingress remains separate |
+| R01 | SOURCE CONTAINED | Android original listener/file-handler removal preserved; no new Android changes | APK/unknown external clients/deployed NOT RUN; explicit scope/validation decision |
+| R02 | SOURCE CONTAINED | One-request Windows media consent, absent UI denies, one-use exact request/token; mocked negatives | Unverified peer claims are R03; actual browser/native capture NOT RUN |
+| R03/R04 | SECURITY SCOPE DECISION | Default-off authenticated metadata channel exists; it does not authenticate old ID/IP grants | Android integration/dependency and real grant migration held; exclude legacy surface explicitly or authorize separate security work |
+| R05 | SOURCE CONTAINED | One local authority/116-route ingress policy/current CLI/IPC bindings, invalid composition fails closed | Same-user boundary is not application attestation or remote identity |
+| R06 | SOURCE CONTAINED | Bounded TCP framing/admission and retained callback/connection cleanup; current tests | Uncooperative native/provider work remains pending, not forcibly completed |
+| R07 | SCOPED STORAGE PASS | Bounded guarded/recoverable repositories and synthetic credential tests | Real-data migration/powerloss/hostile-directory/deployed NOT RUN |
+| R08/R09 | SUPPORTED OWNER PASS | Independent headless Run/HTTP retirement,1000 served cycles,357.799s idle/6 restarts; off-lock retained provider workers | Fake IPC is not real SID/native/device/service or OS-sandbox proof |
+| R10 | SUPPORTED WINDOWS RESOURCEHOST PASS | Domain isolated; resourcehost excludes UI/AI/network/transfer/native media/WAN; one authoritative owner; actual consumers pass | Combined desktop binary/legacy provider composition still UI-linked, not full portable/service certification |
+| R11 | SOURCE CONTAINED | Bounded immutable event journal/cursors/resync and exact local request ownership | Remote identity/session echoes remain legacy trust group |
+| R12 | MEASURED SCOPE PASS | 10/100/1000 cached-peer and resource/admission workloads; allocation correction; qualified percentiles/counters | O(N) discovery/cached traversal and physical/render/LAN capacity unverified; no new mandatory code identified |
+| R13 | SUPPORTED PROVENANCE CONTAINED | Core excludes legacy reports; simulation/metadata/inference-unverified labels, no invented outward static compute readiness | Legacy declarations/physical accuracy are not certified |
+| R14 | CURRENT FULL RACE PASS | Whole current module35packages race 360.780s; actual MCP child with inherited race 13.103s; no race warnings | R23 retained special stress FAIL and physical schedules remain separate |
+| R15 | FULL DESKTOP POLICY DECISION | Encoded-file/payload quotas contained; resourcehost excludes transfer/ZIP and denies file operations | ZIP metadata before preflight/entry count/aggregate concurrent disk policies unresolved in legacy desktop; no quota approval inferred |
+| R16 | SUPPORTED FRESHNESS CONTAINED | External freshness uses local receipt age; original provider timestamp retained separately | Broader remote clock semantics are compatibility/future-source policy, not another automatic code task |
+| R17 | WAN TRUST SCOPE DECISION | Local durable-storage health does not establish backend revocation or authentication; WAN is absent from resourcehost | Production trust/re-import/auth rules unverified, backend/real-cloud changes unapproved |
+| R18 | SOURCE OWNERSHIP CONTAINED | Native Stop/Release outcomes/retained pending ownership/late-result guards; headless media unavailable | Real media/native stop acknowledgment NOT RUN; timeout is not completion |
+| R19 | SOURCE CONTAINED | Explicit target; malformed/extra-JSON rejected; no first-peer fallback | IP is not authentication; optimistic response is attempted dispatch, not hardware ACK |
+| R20 | LOCAL ATTRIBUTION CONTAINED | Exact context/correlation/ambiguous ID refusal/history boundaries retained | Authenticated issuer/history/grant migration is R03/R04 security decision |
+| R21 | IDENTIFIED BOUNDARIES CONTAINED | Payload-omitting audit/log/panic projection plus peer/cloud-status/local HTTP error containment | Manual Offline/nil-error/model/custom output and Background query context remain explicit compatibility limits; no global secrecy claim |
+| R22 | IDENTIFIED RENDER BOUNDARIES CONTAINED | Known model/device/peer/avatar escaping/VM fixtures and current JS suite | Actual browser/deployed/accessibility/global XSS clearance NOT RUN; vague broader-inventory label creates no endless tasks |
+| R23 | PERFORMANCE FAIL SCOPE DECISION | Approved16pending/32MiB retained plus16MiB frame and actual overflow/EOF/blocked output/batches pass | 16MiB/4KiB fragmented race exceeds30s, also stdlib-only; normal~0.041s; no verified compatible fix; FAIL remains; explicit acceptance changes only gate-blocking status |
+| R24 | INVENTORY SUPPORTED COVERAGE LIMITED | Approved versions/toolchains/minimum tests/notices, exact3-file local SDK patch against229-file official base | Scanner cannot identify local SDK version; base scan+patch review separate; legal distribution/release clearance not claimed |
 
-Validation debt: full vet reconfirmed FAIL in M21g at six baseline native unsafe-pointer warnings; race BLOCKED by CGO/compiler environment. Current Windows desktop/MCP builds, same-PC mutual TLS, real Edge UI, saved-state IPC and closed-desktop checks PASS on7December. Real cameras/microphones, scale accuracy, physical phone/two-machine LAN/Direct P2P, new native transports and deployed binaries NOT_RUN. P7 cannot silently waive these checks. Source/same-PC progress is not whole-phase/deployed certification.
+Current consolidated validation: fullGo35/fullrace35/actualMCPchild/exactminimum
+full35/vet0/JS632/modules17/notices23/currentscans completed. Physical/browser/
+deployed checks NOT RUN; localSDKscanidentity limited. Current fixed357.799s idle
+soak/31samples/6restarts and1000served lifecycle evidence retained, unchanged
+production/executable hashes. No hardware/native capacity/globalprivacy/legal
+clearance. The source-scope proposal is NOT ACCEPTED; no P8 or release starts.
+
+Prior validation checkpoint before final review (historical):
+Current validation debt (13 December): prior fullGo35/JS632/vet0/UI+AI2race
+remain applicable to unchanged production; new test-only resourcehost package
+normal/race/exactminimum1.25.0 PASS1000servedcycles each. Prior full35race/MCPchild
+and newer affected executions are distinct, final consolidated exit review open.
+DEV150currentfixed idle31samples/357.799s+6restart/oldclient/EOF PASS. Both fixed
+outputs unchanged in DEV151, no rebuild/redundant broader checks. RealIPC/native/
+active-load/failure/deployed guarantees remain outside synthetic composition.
+Current source/binary scan0IDs still scoped with localSDKversion unidentified.
+R23fragmentedrace FAIL, H:historicalAccessDenied unknown, legacy trust/heldAndroid/
+WAN/archive/clock/broader privacy/physical/deployed gates remain. P7 IN_PROGRESS.
 
 Historical P4 checkpoint before maintainer Exit (superseded below): first two exclusive production paths and19newgroups PASS; full resource/extensions/JS532/Flutter136/affectedvet and independent review PASS; fixed desktop/MCP builds and schema-only stdio handshake PASS. Full Go/fixed-SID IPC and current desktop live BLOCKED by installed NearMitra on43880/43889; no unowned app stopped or private state queried. P3 source/report18unsharedpaths preserved. Existing destructive legacy signaling queue is still OPEN; Android CCTV lacks echoed sessionID, so route/time cannot provide capture-session authority. No productiongroups/headless/newUI/SDK or wholeP4/P7 completion claim.
 
@@ -148,3 +188,255 @@ alreadyexist, laterbackendreimport/manualAddTrusted/localpref policy unchanged.
 No durable revocation/authenticatedidentity/remote rollback claim. Calling/outgoing
 lifetimes and manualnative/HTTPdrain disposition remain; P6 notcomplete. Six native
 vetwarnings/race/minGo/H:filesystem/physical/deployed P7 gates remainopen.
+
+
+12 December P7 entry: P6 source/synthetic gate PASS/18slices. Read-only dependency
+proof confirms internal/resource has no UI/project import; combined main still
+imports internal/ui (253total packages), MCP does not (234), resource90 includes
+stdlib. Six cached production modules/license hashes inventoried, not cleared;
+full module graph BLOCKEDoffline missingmetadata. SixnativevetFAIL/racecompiler
+BLOCKED/minGoNOTRUN/R03-R04heldAndroid/R10hostcoupling/H:Rename/load/physical gates
+remain. No production/dependency change or newUI/SDK/release authorization.
+
+
+12 December P7 native slice: all6native warnings fixed without suppression; fullvet
+PASS0/checkptrPASS/fullGo28/JS603/default16groupsx3 andindependentreview. Real native
+driver/hardware/race/minGo and deployment stillunverified. Actual32-slot contention
+and injected snapshot stress measured with QPC; no100session/10k installedregistry
+claim. time.Now shorttimings initiallyinconclusive, retained. Per-candidate heap
+allocation hotspot proven andassignednextslice. R10combinedhost/UI coupling and
+full dependency/security/license gates remain OPEN; no newUI/SDK/dependencies.
+
+12 December approved dependency slice: four old tool contracts/3versions and actual
+SDK1.0client preserved; normalGo28/race28/271.544s/actual MCP-child race/JS609/
+vet0/current source+binary scans0findings/graph/notice inventory and same-PC saved
+reads PASS.7MCP saved reads add0adapter requests; only2explicit reads, restart/
+revoke/closed/EOF and all owned children closed. R24 snapshot contained, not
+deployed certification. R23 remainsPARTIAL for aggregate admission and maximum
+fragmented-input performance; retained5s/30s race failures never relabelledPASS.
+No production parser/crypto rule/deadline relaxed. R10/held Android/identity/
+minimum compiler/physical gates remain; P7 not complete/no P8/public SDK. Exact
+scope/ownership/rollback root build/p7-mcp-upgrade-baseline and same P7 report.
+
+12 December R10 lifecycle seam: same owner moved to stdlib runtimehost, unchanged
+five concrete bindings/facade;9pure groupsx3normal/race, current fullGo29/104.233s,
+root/UI/host race/105.120s,JS609,vet0,importgraph/reviews and actual current
+headless/CLI/fourMCP/oldSDKclient/restart/revoke/closed/EOF PASS.7saved MCP reads
+add0source requests; all owned children closed. New desktop/source scans0findings,
+MCP unchanged, no extra EXE path. R10 stillPARTIAL (combinedhost importsUI); R23
+proposal only/no new quotas/fork/transport. Held Android/identity/minimum compiler/
+physical/deployed gates remain, P7 IN_PROGRESS/no P8. Exact ownership/rollback
+root build/p7-runtime-host-baseline, same phase report. No user data/Flutter/commit.
+
+12 December R10 command seam: backend Handle/Fence reuse same authority, workspace,
+manager and root; exact lazy init/auth/selection/replay/cancel/ack ownership retained.
+PASS16backend groupsx3normal/race,4new composition groups/old contracts,Go30/151.139s,
+backend/UI/root race/124.857s,JS609/vet0/importgraph/review/current headless/
+CLI/fourMCP/oldSDKclient/restart/revoke/closed/EOF.7saved MCP reads add0requests;
+no extra EXE/dependency/quota/fork/permission/realdata/hardware change. Current source/
+desktop scans0finding IDs, not deployed clearance. R10 stillPARTIAL; localAuthority
+extraction only inventoried. R23 decision/maximum fragment stress and held identity/
+Android/minGo/physical gates remain. P7 IN_PROGRESS/no P8/public SDK/commit/push.
+Exact current scope/ownership/rollback root build/p7-runtime-control-baseline.
+
+12 December R10/R05 authority seam: single stdlib maps/mutex/session owner, neutral
+transport mapping and exact old TTL/consumption/purpose policy. PASS12groupsx3normal/
+race,7UI+3adapter groups,fullGo31/136.006s,authority/UI/IPC/root race4/129.878s,
+JS609/vet0/importgraph/review/current headless/CLI/fourMCP/oldSDKclient/restart/
+revoke/closed/EOF;7saved MCP reads add0source requests. Current source/desktop
+scans0finding IDs, not deployed security. Initial setup BLOCKED resolved; verified
+owned disposable artifacts cleaned. No map/debug setter exposed, no new trust/
+grant/protocol/storage/dependency. R10 stillPARTIAL; ingress guard next inventoried
+only. R23/maximum-fragment/held Android/identity/minGo/physical gates remain;
+P7 IN_PROGRESS/no P8/public SDK/commit/push. Scope/rollback root build/p7-local-
+authority-baseline, previous source/maintainer inputs preserved.
+
+12 December R10/R05 ingress seam: same116route guard stdlib-only; newAPI absentauth
+failsclosed, explicit transport-only tests separate, real UIauth/principal binding
+unchanged. PASS12groupsx3normal/race,3retained+3newUIgroups,fullGo32/137.916s,
+race4/114.489s,JS609/vet0/importgraph/sourceequivalence/rootself-review/current
+headless/CLI/fourMCP/oldSDKclient/restart/revoke/closed/EOF;7saved reads add0requests.
+Scans0finding IDs in scope, not deployed clearance. Delegated final review NOT RUN
+(capacity), no independent-PASS claim. R10 stillPARTIAL/concrete HTTP lifetimes
+unmoved; R23/fragment stress/held identity/Android/minGo/physical gates remain.
+P7 IN_PROGRESS/no P8/publicSDK/commit/push. Scope/rollback root build/p7-local-
+ingress-baseline; prior source and maintainer inputs preserved.
+
+
+12 December R10/R08 listener seam: actual stdlib Run owns listener/request contexts/
+startup/Serve/drain barriers and one shutdown worker; sole UI admission and concrete
+partial child callbacks preserved.10newgroups x3normal/race,retained9HTTP/6workflow,
+fullGo33/affectedrace5/JS609/vet0/independentreview/current existing desktop+unchanged
+MCP/SDK1client PASS.7saved reads add0source requests; restart/revoke/stop/closed/EOF/
+all owned children closed. Source/desktop scans0findingIDs in scope; no deployed
+clearance. R10PARTIAL/combined ResourceHost/UI/assets/provider bindings remain;
+R23aggregate decision/maximum-fragment FAIL and held identity/Android/minGo/
+H:filesystem/physical/deployed residuals remain, no P7/P8 waiver. Scope/ownership/
+isolated rollback: root build/p7-local-server-baseline and same P7 report.
+
+
+12 December R10 resource-only composition checkpoint: --headless now constructs
+resourcehost directly; shared localapi/extensionhost reuse existing handlers/stores.
+Source comparison/import inventory PASS only;18local packages,noUI/AI/discovery/
+nativecapture. Existing focusedUI3repeats/beforebinary21HTTPgolden PASS. New9host+
+6APIgroups pending; agent-reported helperFAILs corrected, final execution NOT RUN.
+Automatic approval review blocked required tests/graph for exhausted workspace
+credits; no unsafe-action determination, no bypass. FullGo/JS/vet/race/scans/
+currentbuild/live/independent review NOT RUN this slice; previous PASS remains
+historical. Source freeze/11before/7new/rollback root build/p7-resource-host-baseline.
+R10/P7 notclosed; R23/heldidentity/Android/minGo/filesystem/physical/deployed retained.
+No newEXE/dependency/userdata/Flutter/hardware/commit/push/P8/publicSDK.
+
+
+R10/R08/R05 acceptance update12December: restored normal review capacity; actual
+resource-only source/15groupsx3normal+race/fullGo35/JS609/vet0/5affectedrace/compiled
+227packagegraph/independent review/current21caseHTTP+4MCP parity PASS. Saved reads
+add0requests;restart/revoke/stop/closed/EOF/all owned children closed. Existing
+desktop only overwritten/MCPunchanged. Previous credit BLOCKED/helperFAILs retained,
+resolved without weaker policy/cache bypass. R10legacydesktop remainsPARTIAL;
+R22reachable rawpeerID inlinehandler now specifically identified for next safe
+slice. R23/heldidentity/Android/WAN/minGo/H:FS/budget/physical/deployed remain.
+No P7/P8/SDK waiver. Evidence/isolated rollback root build/p7-resource-host-baseline.
+
+
+R22peer-table update12December: raw claimedID removed from executable attribute;
+fixedmarker/closure retains exactID/action and all other source/savepolicy.5VM
+groupsRED4fail->GREEN5/fullJS614/affectedGo5/vet0/independentreview/currentasset/
+existingbinary+4MCP/saved0extra/restart/revoke/closed PASS. Not realbrowser/global
+XSS-free/cryptographicidentity proof. FullGo35/race5 source evidence unchanged;
+R13legacy model/GPU labels remain next, R23/heldP7 gates unchanged. Ownership/
+isolated rollback root build/p7-peer-render-baseline; no newEXE/dependency/realdata.
+
+
+R13/R14/R21 update12December: existinganalytics sameprobes/JSON/permissions now
+metadata-only/unknown labels.3Go+4JSgroups/fullGo35/currentFULLrace35/actualMCPchild/
+JS618/vet0/scans0/currentfixeddesktop+4MCP+oldSDK/saved0extra/restart/revoke/closed
+PASS. No inferred loaded/GPU/inference/physicalcore/failedRAM0. Rawfailedmetadata
+discarded byprojection, no newprobe. Legacydiagnosticcontext/outputbounds/CLIparse
+remain; wholeR13/globalprivacy/deployednotclosed. MaxfragmentstressFAIL/R23pending,
+heldidentity/Android/minGo/H:FS/budget/clock/physical/deployed/P7 gates retained.
+R15empty-entrydecoder measurement retained root build/p7-archive-metadata-review;
+no newlimits. ConfirmedR22Nearby/LAN/trusted/WAN inlinecontexts pending.
+Scope/ownership/isolatedrollback root build/p7-analytics-label-baseline; no newEXE/
+dependency/userdata/Flutter/hardware/commit/push/P8/publicSDK.
+
+
+R22 update12December: Nearby/LAN/trusted/WAN seven dynamic control contexts now
+captured data/fixed markers in three existing renderers; same action/grant/confirm/
+event semantics.8VM RED->GREEN/fullJS626/affectedGo5/vet0/root scoped review/exact
+asset/currentdesktop+fourMCP/oldSDK/saved0extra/restart/revoke/closed/scans0 PASS.
+Delegated final review NOT RUN reviewer-credit error. Broader render inventory,
+realbrowser/keyboard/deployed/cryptographic peer identity remain unverified.
+Rollback/ownership root build/p7-device-controls-baseline; no new UI/dependency.
+
+R23 authorization update12December: maintainer explicitly approved16pending
+ordinary messages/32MiB retained input/close-overflow and narrow pinnedSDK1.9.1
+localpatch if upstream hook insufficient. Implementation/acceptance still OPEN;
+no quota or fork yet. Max16MiB/4KiB fragmented race FAIL retained; prior frame cap
+and current full35race do not close aggregate/CPU risk. Fresh baseline next.
+
+
+R23 update12December: DEV-138 quotas/local patch approval implemented at same IO/
+JSONRPC owners. Full35normal/race+instrumented actual MCP handshake/overload child,
+19newgroups x3race/full upstream2packages/JS626/vet0/oldcontracts/currentfixed
+binaries+saved0extra/restart/revoke/closed PASS. Original Request/Response and all
+upstream tests byte-identical; only3upstream production files changed. Initial
+review defects and full-upstream comparison failure corrected without relaxing
+tests. Shared backing remains charged through actual completion; ignored cancel
+does not prove native completion. Maxfragment performance FAIL remains OPEN.
+Scans0finding IDs exclude identifiable localSDKversion; official1.9.1 base separate
+module-version0findings plus reviewed exact patch, not current patch callgraph or
+global/deployed/legal clearance. SDKmaintenance+scopedrollback root
+build/p7-mcp-admission-baseline/third_party/mcp-go-sdk/NEARMITRA_PATCH.md.
+
+R22 residual from later read-only device production review: renderAvatarCircle's
+full avatar string is unvalidated through Nearby beacon/TCPhello/WAN presence and
+enters HTML, including forged markers. Initials already ASCII-sanitized; normal
+IP/ports come from sockets/scans/Go integers, so those are defense-in-depth sinks,
+not confirmed remote IP/initials exploits. Earlier inline-executable containment
+PASS retained; inert DOM did not prove full HTML-safety. Follow-up text containment
+next, no privilege/UI expansion. H:50/50+C:50/50synthetic native renames PASS with
+all content/cleanup verified and0retries, but no ZIP/StoreReceivedFile coverage;
+historical AccessDenied OPEN/UNKNOWN. Zero-time19H/2C samples notperformance proof.
+Root build/p7-rename-disposition, no production/AV/ACL/global changes.
+Held identity/Android/WAN/minGo/physical/deployed/
+archive/clock/final-soak/P7/P8 gates unchanged.
+
+
+R22 device-text update12December: confirmed remoteavatar rawHTML/forged-marker
+sink contained by five presentation escapes; exact targets/valid UI/operations
+unchanged. Initials already ASCII-sanitized, normal IP/ports socket/scan/typed, so
+those are hardening only. New6VM casesRED1pass5fail->GREEN6, all14device/JS632/
+Goaffected5/vet0/independent productionreview/currentexistingdesktop+fourMCP/
+oldSDK/saved0extra/restart/revoke/closed PASS. VM not live-browser/global-XSS/
+authentication proof. R23SDK/Go unchanged, full35race/normal/actualchild retained.
+LocalSDKscanner-version limitation preserved; R24 current row qualified. Current
+exact minimumGo1.25.0 NOT RUN; additional isolated compiler proposal awaits new
+tool authorization, not downloaded. Scope/6beforecopies/isolatedrollback root
+build/p7-device-text-baseline;1369other paths preserved. No P7/P8/SDK waiver.
+
+
+R24 minimum-toolchain decision12December/DEV-141: maintainer chose EXISTING
+Go1.25.0 runner, path/accessible identifier pending. No archive/compiler setup
+authorized/performed; actual compatibility NOT RUN. Resume only when location
+and version verified, using recorded offline synthetic plan. No P7 waiver.
+
+
+R24 minimum compiler12December/DEV-142: bounded read-only install/PATH/GOROOT/
+config/cache/projecttools/localrunner search PASS, exact1.25.0 NOT FOUND in scope.
+Absolute go version verified1.27.0 and1.27.5 only. No available configured runner
+identified, no unknown external-runner/whole-disk absence claim. Compatibility
+NOT RUN/BLOCKED. Official checksum/size/license-isolated1.25.0 proposal pending
+explicit approval; no download/auto-fetch/install/defaultPATH/Go/dependency/minGo/
+source/test/fixed-binary/userdata change. Root build/p7-minimum-go-search; historical
+P7 test/scanner/physical limits preserved, no waiver.
+
+
+R24 minimum-Go latest12December/DEV-143: maintainer explicitly holds installation
+and keeps gate OPEN. No download/setup started; compatibility NOT RUN, no accepted
+deferral/PASS/P7 exit or P8 permission. Keep proposal/search history; wait for
+explicit changed install authority or a newly supplied verified existing runner.
+This does not pause independent authorized P7 work. No global/PATH/defaultGo/
+production dependency/minimum/source/binary changes or new test/build execution.
+
+
+13December/R24/DEV-144: prior install hold superseded by explicit maintainer
+approval. Official Go1.25.0 isolated setup263.47MiB logical verified; exact-version
+full35normalWindows, focusedMCP/Agent/actualchild, retainedSDK suites and12native
+strictcheckptr groups/fullvet0 PASS. App outputs still patched1.27.5, unchanged;
+no dependency/minimum/global/default change. Initial busy-app guard resolved by
+maintainer closure, not an automatic stop. Old-compiler compatibility is not
+secure-production/deployed/localSDK-scan identity clearance; R24 remainsPARTIAL.
+Initial1.25UI compile panic retained; typed allocation/once cleanup in one existing
+test fixture corrected it with unchanged assertions/optimization. Final normal/
+strict/race gates recorded separately; production source unchanged.
+
+13December/R15,R08/DEV-145: actual ZIP/StoreReceivedFile publication100/100 H:
+and100/100 C: PASS, H:existing cancellation/quota/archive groupsx3PASS; exact
+test contents/source hashes and empty-owned-temp cleanup retained. Historical
+H:AccessDenied cause OPEN/UNKNOWN, not erased or fixed. No retry/quota/AV/ACL
+change or rootcause/powerloss/lowdisk/deployed certification. Evidence roots
+build/p7-minimum-go-validation and build/p7-zip-publication-disposition. R23maximum
+fragment stress/identity/heldAndroid/WAN/aggregatebudgets/clock/physical remain.
+
+
+13December/R23/DEV-146: normal4memorycasesPASS, race natural2PASS but maximum
+16MiB/4096byte exact+oversize both30sdeadlineFAIL, noDATA RACEwarning recorded.
+Actualdeadline stacks selectJSONv2/jsontext (approved1.27.5baseline), superseding
+prior unselectedv1stream.go inventory. Visiblefetch/copy path+92%unattributed
+externalCPU samples do not establishcomplete rootcause/asymptotic or production
+safety. Decoderretirement verified all8; bytecap verified completedoversizecases,
+notfailedfragmentedoversize. No inputlimit/parser/SDK/toolchain changes. Source
+1371protectedpaths/fixedEXEs preserved; no hardware/IPC/provider. Next bounded
+stdlibreproducer/upstreammitigation review, no suppressedFAIL or P7 exit waiver.
+
+
+13December/R23/DEV-147: stdlib-only RawMessage fixture reproduces16MiB4096race
+30sdeadline withoutSDK/application code (135dependencygraph/0SDK). Normal5PASS,
+race4PASS/1FAIL; all10workers actualretirement/onceClose verified, noDATA RACEwarn.
+Single1/2/4MiB samples do not establishasymptotics; CPUexternalattribution remains
+incomplete. Officialboundedreview found no verifiedmatchingfix/releasedversion,
+not an absenceproof. All1371protectedpaths/fixedEXEs/4stdlibsources unchanged;
+no newtool/parser/experiment/cap orwaiver. R23performanceOPEN; next upstreamfix/
+compatiblemitigation review. R21rawremoteAI errorboundary is an independent next
+source slice; no secret-free globalclaim or permission/grant expansion inferred.

@@ -6,25 +6,20 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"sync"
 	"time"
+
+	"nearmitra-windows-app/internal/localserver"
 )
 
-var errLocalHTTPStarted = errors.New("local HTTP owner has already been started")
-var errLocalHTTPStopped = errors.New("local HTTP service stopped unexpectedly")
+var errLocalHTTPStarted = localserver.ErrStarted
+var errLocalHTTPStopped = localserver.ErrStopped
 
-// One run owns its listener, request contexts and actual drain. A caller timing
-// out does not retire that owner or start another shutdown worker.
+// The facade retains concrete children under the existing admission fence.
+// All listener/context/startup/drain state belongs to the single embedded run.
 type localHTTPRun struct {
-	ctx       context.Context
-	cancel    context.CancelFunc
-	server    *http.Server
-	startDone chan struct{}
-	serveDone chan struct{}
-	stopped   chan struct{}
-	stopOnce  sync.Once
-	serveErr  error // published before serveDone closes
-	stopErr   error // published before stopped closes
+	*localserver.Run
+	workflow   *audioWorkflowRuntime   // published before core startup barrier closes
+	background *localBackgroundRuntime // published under serveMu before ingress
 }
 
 // StartContext preserves Start's listener and routes while making retries and
@@ -47,90 +42,59 @@ func (hs *HTTPServer) startOwnedHTTP(ctx context.Context) (*localHTTPRun, error)
 }
 
 func (hs *HTTPServer) startLocalHTTP(parent context.Context, server *http.Server, listen func() (net.Listener, error), retry time.Duration) (*localHTTPRun, error) {
-	if parent == nil || server == nil || server.Handler == nil || listen == nil {
-		return nil, errors.New("invalid local HTTP composition")
-	}
-	if err := parent.Err(); err != nil {
+	run := &localHTTPRun{}
+	core, err := localserver.New(parent, localserver.Config{
+		Server: server, Listen: listen, Port: hs.port, Retry: retry,
+		Reject:  rejectLocalIngress,
+		Prepare: func(ctx context.Context) error { return hs.prepareHTTPChildren(run, ctx) },
+		Drain: func(ctx context.Context) error {
+			var err error
+			if run.workflow != nil {
+				err = run.workflow.Shutdown(ctx)
+			}
+			if run.background != nil {
+				err = errors.Join(err, run.background.Shutdown(ctx))
+			}
+			return err
+		},
+	})
+	if err != nil {
 		return nil, err
 	}
-	run := &localHTTPRun{server: server, startDone: make(chan struct{}), serveDone: make(chan struct{}), stopped: make(chan struct{})}
-	run.ctx, run.cancel = context.WithCancel(parent)
+	run.Run = core
 	hs.serveMu.Lock()
 	if hs.serveRun != nil {
 		hs.serveMu.Unlock()
-		run.cancel()
+		core.RequestStop() // unused constructor: no worker waits for Start
 		return nil, errLocalHTTPStarted
 	}
 	hs.serveRun = run
 	hs.serveMu.Unlock()
-	// No route, including an already accepted keep-alive request, can acquire
-	// new work after cancellation has become visible at this ingress boundary.
-	handler := server.Handler
-	server.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if run.ctx.Err() != nil {
-			rejectLocalIngress(w, "Local runtime is stopping", http.StatusServiceUnavailable)
-			return
-		}
-		handler.ServeHTTP(w, r)
-	})
-	server.BaseContext = func(net.Listener) context.Context { return run.ctx }
-	context.AfterFunc(run.ctx, run.beginStop)
-	started := false
-	defer func() {
-		if !started {
-			close(run.serveDone)
-			run.beginStop()
-		}
-		close(run.startDone)
-	}()
-	var listener net.Listener
-	var err error
-	for attempt := 0; attempt < 10; attempt++ {
-		if err = run.ctx.Err(); err != nil {
-			return run, err
-		}
-		listener, err = listen()
-		if err == nil {
-			break
-		}
-		if attempt == 9 {
-			return run, fmt.Errorf("failed to bind local port %d: %w", hs.port, err)
-		}
-		timer := time.NewTimer(retry)
-		select {
-		case <-run.ctx.Done():
-			timer.Stop()
-			return run, run.ctx.Err()
-		case <-timer.C:
-		}
-	}
-	if err = run.ctx.Err(); err != nil {
-		_ = listener.Close()
+	if err := core.Start(); err != nil {
 		return run, err
 	}
-	started = true
-	go func() {
-		err := server.Serve(listener)
-		if !errors.Is(err, http.ErrServerClosed) {
-			run.serveErr = errLocalHTTPStopped
-		}
-		close(run.serveDone)
-		run.beginStop()
-	}()
 	hs.AddLog(fmt.Sprintf("NearMitra Windows 11 Fluent Engine online on port %d.", hs.port))
 	return run, nil
 }
 
-func (r *localHTTPRun) beginStop() {
-	r.stopOnce.Do(func() {
-		r.cancel()
-		go func() {
-			<-r.startDone // no Shutdown-before-Serve startup race
-			r.stopErr = r.server.Shutdown(context.Background())
-			<-r.serveDone
-			close(r.stopped)
-		}()
-	})
+func (hs *HTTPServer) prepareHTTPChildren(run *localHTTPRun, ctx context.Context) error {
+	if hs.resourceMode {
+		return nil
+	}
+	background := newLocalBackgroundRuntime(ctx)
+	hs.serveMu.Lock()
+	run.background = background
+	hs.serveMu.Unlock()
+	// Preserve partial startup and release the sentinel even on bind failure/panic.
+	defer background.finishStartup()
+	cleanup, bindErr := hs.incomingMedia().bindBackground(background)
+	background.finishStartup(cleanup)
+	if bindErr != nil {
+		return bindErr
+	}
+	child, childErr := hs.activityWorkflow().StartContext(ctx)
+	run.workflow = child
+	return childErr
 }
 
 // Shutdown waits only within the caller's budget. Request cancellation and
@@ -147,19 +111,6 @@ func (hs *HTTPServer) Shutdown(ctx context.Context) error {
 		return nil
 	}
 	return run.Shutdown(ctx)
-}
-
-func (run *localHTTPRun) Shutdown(ctx context.Context) error {
-	if ctx == nil {
-		return errors.New("local HTTP shutdown requires a context")
-	}
-	run.beginStop()
-	select {
-	case <-run.stopped:
-		return run.stopErr
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }
 
 func (hs *HTTPServer) localHTTPRun() *localHTTPRun {

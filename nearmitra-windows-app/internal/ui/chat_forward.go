@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -21,26 +22,67 @@ func (hs *HTTPServer) storedChatMessage(id string) (models.ChatMessage, bool) {
 // final save cannot undo delivery, so callers return storage uncertainty and
 // must not silently resend through another route.
 func (hs *HTTPServer) persistChatSend(msg models.ChatMessage, send func(models.ChatMessage) error) (models.ChatMessage, int, error) {
+	return hs.persistChatSendContext(context.Background(), msg, send)
+}
+
+func (hs *HTTPServer) persistChatSendContext(ctx context.Context, msg models.ChatMessage, send func(models.ChatMessage) error) (models.ChatMessage, int, error) {
+	return hs.persistOutgoingSend(ctx, msg, "Queued", send)
+}
+
+// Ordinary transport failures retain the caller's existing status convention.
+// A cancellation or uncertain delivery must not enter the automatic outbox.
+// Native history writes remain synchronous and owned even after cancellation.
+func (hs *HTTPServer) persistOutgoingSend(ctx context.Context, msg models.ChatMessage, ordinaryFailure string, send func(models.ChatMessage) error) (models.ChatMessage, int, error) {
+	if ctx == nil {
+		return msg, http.StatusInternalServerError, fmt.Errorf("send context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return msg, http.StatusInternalServerError, err
+	}
 	msg.Status = "Sending"
 	if err := hs.chatMgr.AddMessage(msg); err != nil {
 		return msg, http.StatusInternalServerError, err
 	}
-	sendErr := send(msg)
+	sendErr := ctx.Err()
+	if sendErr == nil {
+		sendErr = send(msg)
+	}
 	msg.Status = "Sent"
-	if sendErr != nil {
-		msg.Status = "Queued"
+	if sendErr != nil && !transfer.IsDeliveryConfirmed(sendErr) {
+		msg.Status = ordinaryFailure
+		if transfer.IsDeliveryUncertain(sendErr) {
+			msg.Status = "Delivery uncertain"
+		} else if ctx.Err() != nil || transfer.IsSendCancellation(sendErr) {
+			msg.Status = "Failed"
+		}
 	}
 	if err := hs.chatMgr.AddMessage(msg); err != nil {
 		return msg, http.StatusInternalServerError, err
 	}
 	if sendErr != nil {
-		return msg, http.StatusBadGateway, sendErr
+		return msg, outgoingSendHTTPStatus(ctx, sendErr, http.StatusBadGateway), sendErr
+	}
+	// A successful provider result remains Sent on disk if cancellation arrives
+	// during its final save or callback. It must not become a retryable failure.
+	if err := ctx.Err(); err != nil {
+		return msg, http.StatusInternalServerError, err
 	}
 	return msg, http.StatusOK, nil
 }
 
+func outgoingSendHTTPStatus(ctx context.Context, err error, ordinary int) int {
+	if ctx != nil && ctx.Err() != nil || transfer.IsSendCancellation(err) || transfer.IsDeliveryUncertain(err) || transfer.IsDeliveryConfirmed(err) {
+		return http.StatusInternalServerError
+	}
+	return ordinary
+}
+
 // Forward uses a stored message, never a browser-supplied arbitrary file path.
 func (hs *HTTPServer) handleChatForward(w http.ResponseWriter, r *http.Request) {
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST required", 405)
 		return
@@ -84,33 +126,25 @@ func (hs *HTTPServer) handleChatForward(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	if err := hs.chatMgr.AddMessage(forwarded); err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	var err error
-	if isFile {
-		info, statErr := os.Stat(original.FilePath)
-		if statErr != nil {
-			err = statErr
-		} else if info.IsDir() {
-			err = transfer.SendFolder(ip, original.FilePath, nil, forwarded)
+	forwarded, status, err := hs.persistOutgoingSend(r.Context(), forwarded, "Failed", func(pending models.ChatMessage) error {
+		if isFile {
+			info, statErr := os.Stat(original.FilePath)
+			if statErr != nil {
+				return statErr
+			} else if info.IsDir() {
+				return transfer.SendFolderContext(r.Context(), ip, original.FilePath, nil, pending)
+			} else {
+				return transfer.SendFileContext(r.Context(), ip, original.FilePath, nil, pending)
+			}
 		} else {
-			err = transfer.SendFile(ip, original.FilePath, nil, forwarded)
+			return transfer.SendTextMessageContext(r.Context(), ip, pending.ID, original.Text, pending)
 		}
-	} else {
-		err = transfer.SendTextMessage(ip, forwarded.ID, original.Text, forwarded)
-	}
-	forwarded.Status = "Sent"
+	})
 	if err != nil {
-		forwarded.Status = "Failed"
-	}
-	if saveErr := hs.chatMgr.AddMessage(forwarded); saveErr != nil {
-		http.Error(w, saveErr.Error(), 500)
+		http.Error(w, err.Error(), status)
 		return
 	}
-	if err != nil {
-		http.Error(w, err.Error(), 502)
+	if r.Context().Err() != nil {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -119,6 +153,10 @@ func (hs *HTTPServer) handleChatForward(w http.ResponseWriter, r *http.Request) 
 
 // Supplies a stored attachment to the existing WAN file sender, including folders.
 func (hs *HTTPServer) handleChatForwardFile(w http.ResponseWriter, r *http.Request) {
+	if err := r.Context().Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if r.Method != http.MethodGet {
 		http.Error(w, "GET required", 405)
 		return
@@ -145,7 +183,7 @@ func (hs *HTTPServer) handleChatForwardFile(w http.ResponseWriter, r *http.Reque
 		}
 		defer os.RemoveAll(dir)
 		path = filepath.Join(dir, filepath.Base(m.FilePath)+".zip")
-		if err = transfer.ArchiveFolder(m.FilePath, path); err != nil {
+		if err = transfer.ArchiveFolderContext(r.Context(), m.FilePath, path); err != nil {
 			if writeTransferQuotaError(w, err) {
 				return
 			}
@@ -153,11 +191,24 @@ func (hs *HTTPServer) handleChatForwardFile(w http.ResponseWriter, r *http.Reque
 			return
 		}
 	}
+	if r.Context().Err() != nil {
+		return
+	}
 	serveTransferFile(w, r, path)
 }
 
 // A common identity on disk, in chat and on the wire also makes file reactions work.
 func (hs *HTTPServer) sendChatAttachment(ip, path string, folder bool, selectedID ...string) (models.ChatMessage, error) {
+	return hs.sendChatAttachmentContext(context.Background(), ip, path, folder, selectedID...)
+}
+
+func (hs *HTTPServer) sendChatAttachmentContext(ctx context.Context, ip, path string, folder bool, selectedID ...string) (models.ChatMessage, error) {
+	if ctx == nil {
+		return models.ChatMessage{}, fmt.Errorf("send context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return models.ChatMessage{}, err
+	}
 	if err := hs.chatMgr.StorageError(); err != nil {
 		return models.ChatMessage{}, err
 	}
@@ -193,20 +244,11 @@ func (hs *HTTPServer) sendChatAttachment(ip, path string, folder bool, selectedI
 	if folder {
 		msg.FileSize = 0
 	}
-	if err = hs.chatMgr.AddMessage(msg); err != nil {
-		return msg, err
-	}
-	if folder {
-		err = transfer.SendFolder(ip, path, nil, msg)
-	} else {
-		err = transfer.SendFile(ip, path, nil, msg)
-	}
-	msg.Status = "Sent"
-	if err != nil {
-		msg.Status = "Failed"
-	}
-	if saveErr := hs.chatMgr.AddMessage(msg); saveErr != nil {
-		return msg, saveErr
-	}
+	msg, _, err = hs.persistOutgoingSend(ctx, msg, "Failed", func(pending models.ChatMessage) error {
+		if folder {
+			return transfer.SendFolderContext(ctx, ip, path, nil, pending)
+		}
+		return transfer.SendFileContext(ctx, ip, path, nil, pending)
+	})
 	return msg, err
 }

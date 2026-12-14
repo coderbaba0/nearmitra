@@ -35,31 +35,32 @@ func TestNearbyTLSFeasibilityApprovedKeysAndHandshakeFailures(t *testing.T) {
 		change      func(*testing.T, *tls.Config, *tls.Config)
 		wantSuccess bool
 		localReason string
+		rejectSide  string
 	}{
 		{name: "both approved keys", wantSuccess: true},
 		{name: "missing client certificate", change: func(_ *testing.T, _ *tls.Config, c *tls.Config) { c.Certificates = nil }},
 		{name: "replacement server same name and route", change: func(t *testing.T, s *tls.Config, _ *tls.Config) {
 			s.Certificates = []tls.Certificate{feasibilityCertificate(t, "same fixture server", -time.Hour, time.Hour)}
-		}, localReason: "fixture unapproved key"},
+		}, localReason: "fixture unapproved key", rejectSide: "client"},
 		{name: "replacement client same name and route", change: func(t *testing.T, _ *tls.Config, c *tls.Config) {
 			c.Certificates = []tls.Certificate{feasibilityCertificate(t, "same fixture client", -time.Hour, time.Hour)}
-		}, localReason: "fixture unapproved key"},
+		}, localReason: "fixture unapproved key", rejectSide: "server"},
 		{name: "expired server", change: func(t *testing.T, s *tls.Config, c *tls.Config) {
 			s.Certificates = []tls.Certificate{feasibilityCertificate(t, "same fixture server", -2*time.Hour, -time.Hour)}
 			c.VerifyConnection = feasibilityVerify(feasibilityPin(s.Certificates[0]))
-		}, localReason: "fixture certificate lifetime"},
+		}, localReason: "fixture certificate lifetime", rejectSide: "client"},
 		{name: "expired client", change: func(t *testing.T, s *tls.Config, c *tls.Config) {
 			c.Certificates = []tls.Certificate{feasibilityCertificate(t, "same fixture client", -2*time.Hour, -time.Hour)}
 			s.VerifyConnection = feasibilityVerify(feasibilityPin(c.Certificates[0]))
-		}, localReason: "fixture certificate lifetime"},
+		}, localReason: "fixture certificate lifetime", rejectSide: "server"},
 		{name: "future server", change: func(t *testing.T, s *tls.Config, c *tls.Config) {
 			s.Certificates = []tls.Certificate{feasibilityCertificate(t, "same fixture server", time.Hour, 2*time.Hour)}
 			c.VerifyConnection = feasibilityVerify(feasibilityPin(s.Certificates[0]))
-		}, localReason: "fixture certificate lifetime"},
+		}, localReason: "fixture certificate lifetime", rejectSide: "client"},
 		{name: "future client", change: func(t *testing.T, s *tls.Config, c *tls.Config) {
 			c.Certificates = []tls.Certificate{feasibilityCertificate(t, "same fixture client", time.Hour, 2*time.Hour)}
 			s.VerifyConnection = feasibilityVerify(feasibilityPin(c.Certificates[0]))
-		}, localReason: "fixture certificate lifetime"},
+		}, localReason: "fixture certificate lifetime", rejectSide: "server"},
 		{name: "invalid server certificate DER", change: func(_ *testing.T, s *tls.Config, _ *tls.Config) {
 			s.Certificates[0].Certificate = [][]byte{{0x30, 0x00}}
 		}},
@@ -73,7 +74,7 @@ func TestNearbyTLSFeasibilityApprovedKeysAndHandshakeFailures(t *testing.T) {
 		}},
 		{name: "absent draft ALPN", change: func(_ *testing.T, _ *tls.Config, c *tls.Config) {
 			c.NextProtos = nil
-		}, localReason: "fixture profile not negotiated"},
+		}, localReason: "fixture profile not negotiated", rejectSide: "client"},
 		{name: "TLS12 cannot downgrade TLS13 fixture", change: func(_ *testing.T, _ *tls.Config, c *tls.Config) {
 			c.MinVersion, c.MaxVersion = tls.VersionTLS12, tls.VersionTLS12
 		}},
@@ -98,16 +99,26 @@ func TestNearbyTLSFeasibilityApprovedKeysAndHandshakeFailures(t *testing.T) {
 			}
 			result := feasibilityExchange(t, serverConfig, clientConfig)
 			if tc.wantSuccess {
-				if result.serverErr != nil || result.clientErr != nil || result.markers != 1 {
+				if result.serverErr != nil || result.clientErr != nil || result.markers != 1 || !result.serverVerifyCalled || !result.clientVerifyCalled || result.serverVerifyErr != nil || result.clientVerifyErr != nil {
 					t.Fatalf("approved fixture handshake/data failed: server=%v client=%v markers=%d", result.serverErr, result.clientErr, result.markers)
 				}
 				return
 			}
-			if result.serverErr == nil || result.markers != 0 {
+			if result.serverErr == nil || result.clientErr == nil || result.markers != 0 {
 				t.Fatalf("failed handshake/profile reached fixture marker: server=%v client=%v markers=%d", result.serverErr, result.clientErr, result.markers)
 			}
-			if tc.localReason != "" && !strings.Contains(fmt.Sprint(result.serverErr, result.clientErr), tc.localReason) {
-				t.Fatalf("expected rejection reason %q, server=%v client=%v", tc.localReason, result.serverErr, result.clientErr)
+			if tc.localReason != "" {
+				called, rejection := result.clientVerifyCalled, result.clientVerifyErr
+				if tc.rejectSide == "server" {
+					called, rejection = result.serverVerifyCalled, result.serverVerifyErr
+				}
+				if !called || !strings.Contains(fmt.Sprint(rejection), tc.localReason) {
+					t.Fatalf("expected %s verifier rejection %q, called=%v rejection=%v; transport server=%v client=%v", tc.rejectSide, tc.localReason, called, rejection, result.serverErr, result.clientErr)
+				}
+				// net.Pipe is unbuffered: a TLS alert may block against the peer's
+				// remaining handshake flight until the unchanged deadline. Observe
+				// the actual verifier result separately; timeout alone is no proof.
+				t.Logf("%s verifier rejected: %v; transport server=%v client=%v", tc.rejectSide, rejection, result.serverErr, result.clientErr)
 			}
 		})
 	}
@@ -133,8 +144,23 @@ func feasibilityVerify(expectedPin string) func(tls.ConnectionState) error {
 }
 
 type feasibilityResult struct {
-	serverErr, clientErr error
-	markers              int
+	serverErr, clientErr                   error
+	serverVerifyErr, clientVerifyErr       error
+	serverVerifyCalled, clientVerifyCalled bool
+	markers                                int
+}
+
+func feasibilityObserveVerify(config *tls.Config, called *bool, rejection *error) *tls.Config {
+	copy := config.Clone()
+	original := copy.VerifyConnection
+	copy.VerifyConnection = func(state tls.ConnectionState) error {
+		*called = true
+		if original != nil {
+			*rejection = original(state)
+		}
+		return *rejection
+	}
+	return copy
 }
 
 func feasibilityExchange(t *testing.T, serverConfig, clientConfig *tls.Config) feasibilityResult {
@@ -151,11 +177,13 @@ func feasibilityExchange(t *testing.T, serverConfig, clientConfig *tls.Config) f
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	serverResult := make(chan feasibilityResult, 1)
-	clientResult := make(chan error, 1)
+	clientResult := make(chan feasibilityResult, 1)
 	go func() {
 		defer serverRaw.Close() // Avoid a blocking TLS close_notify on net.Pipe.
-		conn := tls.Server(serverRaw, serverConfig)
-		result := feasibilityResult{serverErr: conn.HandshakeContext(ctx)}
+		var result feasibilityResult
+		observed := feasibilityObserveVerify(serverConfig, &result.serverVerifyCalled, &result.serverVerifyErr)
+		conn := tls.Server(serverRaw, observed)
+		result.serverErr = conn.HandshakeContext(ctx)
 		if result.serverErr == nil {
 			// TLS1.3 client Handshake can return before the server has accepted
 			// its certificate. Read this post-handshake marker on the client
@@ -180,7 +208,9 @@ func feasibilityExchange(t *testing.T, serverConfig, clientConfig *tls.Config) f
 	}()
 	go func() {
 		defer clientRaw.Close()
-		conn := tls.Client(clientRaw, clientConfig)
+		var result feasibilityResult
+		observed := feasibilityObserveVerify(clientConfig, &result.clientVerifyCalled, &result.clientVerifyErr)
+		conn := tls.Client(clientRaw, observed)
 		err := conn.HandshakeContext(ctx)
 		if err == nil {
 			var marker [1]byte
@@ -199,10 +229,14 @@ func feasibilityExchange(t *testing.T, serverConfig, clientConfig *tls.Config) f
 				err = errors.New("invalid fixture response marker")
 			}
 		}
-		clientResult <- err
+		result.clientErr = err
+		clientResult <- result
 	}()
 	result := <-serverResult
-	result.clientErr = <-clientResult
+	client := <-clientResult
+	result.clientErr = client.clientErr
+	result.clientVerifyCalled = client.clientVerifyCalled
+	result.clientVerifyErr = client.clientVerifyErr
 	return result
 }
 

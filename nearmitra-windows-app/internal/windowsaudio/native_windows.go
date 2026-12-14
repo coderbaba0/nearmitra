@@ -3,7 +3,6 @@
 package windowsaudio
 
 import (
-	"encoding/binary"
 	"fmt"
 	"runtime"
 	"syscall"
@@ -30,8 +29,13 @@ var enumeratorIID = GUID{0xa95664d2, 0x9614, 0x4f35, [8]byte{0xa7, 0x46, 0xde, 0
 // complete handle lifetime, including all calls and Release.
 type COM struct{ vtable *[16]uintptr }
 
+// Pointer arguments must escape and remain live across this variadic Go wrapper
+// and its append, not just across the final SyscallN. Same rule as Proc.Call.
+//
+//go:uintptrescapes
 func (o *COM) Call(method int, args ...uintptr) uintptr {
 	r, _, _ := syscall.SyscallN(o.vtable[method], append([]uintptr{uintptr(unsafe.Pointer(o))}, args...)...)
+	runtime.KeepAlive(o)
 	return r
 }
 
@@ -48,11 +52,19 @@ func Release(o *COM) {
 	}
 }
 
-func audioString(p uintptr) string {
-	if p == 0 {
+func audioString(p *uint16) string {
+	if p == nil {
 		return ""
 	}
-	return syscall.UTF16ToString((*[32768]uint16)(unsafe.Pointer(p))[:])
+	// LPWSTR is native, NUL-terminated memory owned by the caller. Find its
+	// bounded length before making a slice; never declare a fictitious 64KiB
+	// object over a short native string or retain the pointer after its owner.
+	for length := 0; length < 32768; length++ {
+		if *(*uint16)(unsafe.Add(unsafe.Pointer(p), length*2)) == 0 {
+			return syscall.UTF16ToString(unsafe.Slice(p, length))
+		}
+	}
+	return "" // Malformed/non-terminated metadata is not a device identifier.
 }
 
 // CreateCOM uses the existing in-process class context. This is an internal
@@ -76,11 +88,11 @@ type RenderDevice struct {
 }
 
 func DeviceID(o *COM) string {
-	var ptr uintptr
+	var ptr *uint16
 	if o.Call(5, uintptr(unsafe.Pointer(&ptr))) != 0 {
 		return ""
 	}
-	defer Free(ptr)
+	defer Free(uintptr(unsafe.Pointer(ptr)))
 	return audioString(ptr)
 }
 
@@ -94,15 +106,31 @@ func DeviceName(o *COM) string {
 		ID  GUID
 		PID uint32
 	}{GUID{0xa45c254e, 0xdf1c, 0x4efd, [8]byte{0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14}
-	var value [24]byte
-	if store.Call(5, uintptr(unsafe.Pointer(&key)), uintptr(unsafe.Pointer(&value[0]))) != 0 {
+	var value stringPropVariant
+	if store.Call(5, uintptr(unsafe.Pointer(&key)), uintptr(unsafe.Pointer(&value))) != 0 {
 		return "Windows playback device"
 	}
-	defer propClear.Call(uintptr(unsafe.Pointer(&value[0])))
-	if binary.LittleEndian.Uint16(value[:2]) != 31 {
+	defer propClear.Call(uintptr(unsafe.Pointer(&value)))
+	if value.kind != 31 { // VT_LPWSTR. Other union members are never Go pointers.
 		return "Windows playback device"
 	}
-	return audioString(uintptr(binary.LittleEndian.Uint64(value[8:16])))
+	return audioString(value.text())
+}
+
+// PROPVARIANT's union stays integer storage. Only an exact VT_LPWSTR tag allows
+// the same-size pointer-slot view; scalar values never become GC pointer fields.
+type stringPropVariant struct {
+	kind     uint16
+	reserved [3]uint16
+	value    uintptr
+	extra    uintptr
+}
+
+func (v *stringPropVariant) text() *uint16 {
+	if v == nil || v.kind != 31 {
+		return nil
+	}
+	return *(**uint16)(unsafe.Pointer(&v.value))
 }
 
 // ListRenderDevices assumes caller-owned COM initialization. It only observes

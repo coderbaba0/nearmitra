@@ -57,7 +57,7 @@ test('Slow WAN state requests do not overlap and polling resumes after a failure
  release(new Response('{}'));await next;
 });
 test('Nearby sidebar renders app offline instead of claiming cached devices are ready',()=>{
- const ctx=browser();const list={innerHTML:''};ctx.document.getElementById=id=>id==='masterItemsList'?list:null;
+ const ctx=browser();const list={innerHTML:'',querySelectorAll:()=>[]};ctx.document.getElementById=id=>id==='masterItemsList'?list:null;
  vm.runInContext("appState.connectionMode='nearby';appState.peers=[{id:'pc',name:'Office',ip:'192.168.1.9',is_online:false}];appState.lanDevices=[{ip:'192.168.1.9',hostname:'Office',is_nearmitra:true,device_type:'computer'}];renderMasterList()",ctx);
  assert.match(list.innerHTML,/App offline/);assert.match(list.innerHTML,/>Offline</);assert.ok(!list.innerHTML.includes('50 MB/s Ready'));
 });

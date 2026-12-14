@@ -116,9 +116,15 @@ func (al *AppLauncher) RunContext(ctx context.Context) (runErr error) {
 	host, err := al.startLocalServices(ctx)
 	if host != nil {
 		defer func() {
+			// On startup/runtime failure, root siblings must be cancelled before a
+			// slow local callback or tray drain. Standalone mode has no root hook;
+			// never take the legacy process-exit fallback from cleanup.
+			if al.shutdownRequest.fn != nil {
+				al.shutdownRequest.once.Do(al.shutdownRequest.fn)
+			}
 			stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
-			host.beginStop()
+			host.RequestStop()
 			var cleanupErr error
 			if trayOwner != nil {
 				cleanupErr = trayOwner.Shutdown(stopCtx)
@@ -134,11 +140,11 @@ func (al *AppLauncher) RunContext(ctx context.Context) (runErr error) {
 		return err
 	}
 	al.setupCallbacks()
-	if err := host.ctx.Err(); err != nil {
+	if err := host.Context().Err(); err != nil {
 		return err
 	}
 	appURL := fmt.Sprintf("http://127.0.0.1:%d", al.httpServer.port)
-	trayOwner = al.startTrayContext(host.ctx, appURL)
+	trayOwner = al.startTrayContext(host.Context(), appURL)
 	isMinimized := false
 	for _, arg := range os.Args[1:] {
 		if arg == "--minimized" || arg == "--tray" || arg == "--startup" {
@@ -155,7 +161,7 @@ func (al *AppLauncher) RunContext(ctx context.Context) (runErr error) {
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
-	case <-al.httpServer.localHTTPRun().serveDone:
+	case <-al.httpServer.localHTTPRun().ServeDone():
 		if err := ctx.Err(); err != nil {
 			return err
 		}

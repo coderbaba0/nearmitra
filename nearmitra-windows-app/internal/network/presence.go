@@ -52,6 +52,9 @@ func exchangePeerHelloContext(ctx context.Context, conn net.Conn) (models.WireHe
 	}
 	_ = conn.SetDeadline(deadline)
 	cfg := config.Get().GetConfig()
+	if err := ctx.Err(); err != nil {
+		return models.WireHeader{}, err
+	}
 	request := models.WireHeader{Type: "hello", ID: cfg.DeviceID, SenderID: cfg.DeviceID,
 		Name: cfg.DeviceName, Sender: cfg.DeviceName, InternetDeviceID: cfg.DeviceID,
 		AvatarEmoji: cfg.AvatarEmoji, Avatar: cfg.AvatarEmoji, Emoji: cfg.AvatarEmoji, SupportsDeliveryAck: true}
@@ -59,7 +62,13 @@ func exchangePeerHelloContext(ctx context.Context, conn net.Conn) (models.WireHe
 	if err := json.NewEncoder(conn).Encode(request); err != nil {
 		return response, err
 	}
+	if err := ctx.Err(); err != nil {
+		return response, err
+	}
 	if err := json.NewDecoder(io.LimitReader(conn, 8192)).Decode(&response); err != nil {
+		return response, err
+	}
+	if err := ctx.Err(); err != nil {
 		return response, err
 	}
 	if response.Type != "hello" || helloID(response) == "" {
@@ -90,18 +99,76 @@ func probeNearbyPeer(peer models.Peer) (models.WireHeader, error) {
 // protocol, not cryptographic authentication. General presence probes may still
 // use advertised ports; they do not establish the payload route used here.
 func (ds *DiscoveryService) ConfirmTransferPeer(id, ip string) error {
+	return ds.ConfirmTransferPeerContext(context.Background(), id, ip)
+}
+
+// ConfirmTransferPeerContext retains the current discovery owner through the
+// complete caller-cancellable hello exchange, including native socket cleanup.
+func (ds *DiscoveryService) ConfirmTransferPeerContext(parent context.Context, id, ip string) error {
+	if parent == nil {
+		return ErrDiscoveryStopped
+	}
+	if err := parent.Err(); err != nil {
+		return err
+	}
 	r, release, err := ds.admitRun(nil, false)
 	if err != nil {
 		return err
 	}
 	defer release()
-	return ds.confirmTransferPeerForRun(r, id, ip, func(p models.Peer) (models.WireHeader, error) { return r.probe(r.ctx, p) })
+	// Context construction and cancellation callbacks run outside ds.mu. The
+	// existing admission remains held until the short root bridge has stopped
+	// or actually returned; AfterFunc stop(false) alone does not establish that.
+	var ctx context.Context
+	var cancel context.CancelFunc
+	rootDeadline, rootLimited := r.ctx.Deadline()
+	callerDeadline, callerLimited := parent.Deadline()
+	if rootLimited && (!callerLimited || rootDeadline.Before(callerDeadline)) {
+		ctx, cancel = context.WithDeadline(parent, rootDeadline)
+	} else {
+		ctx, cancel = context.WithCancel(parent)
+	}
+	defer cancel()
+	bridgeDone := make(chan struct{})
+	stopBridge := context.AfterFunc(r.ctx, func() { defer close(bridgeDone); cancel() })
+	defer func() {
+		cancel()
+		if !stopBridge() {
+			<-bridgeDone
+		}
+	}()
+	check := func() error {
+		if err := parent.Err(); err != nil {
+			return err
+		}
+		if err := r.ctx.Err(); err != nil {
+			return err
+		}
+		return ctx.Err()
+	}
+	if err := check(); err != nil {
+		return err
+	}
+	err = ds.confirmTransferPeerForRunContext(ctx, r, id, ip, func(p models.Peer) (models.WireHeader, error) {
+		return r.probe(ctx, p)
+	})
+	if cancelled := check(); cancelled != nil {
+		return cancelled
+	}
+	return err
 }
 
 func (ds *DiscoveryService) confirmTransferPeer(id, ip string, probe func(models.Peer) (models.WireHeader, error)) error {
 	return ds.confirmTransferPeerForRun(nil, id, ip, probe)
 }
 func (ds *DiscoveryService) confirmTransferPeerForRun(r *discoveryRun, id, ip string, probe func(models.Peer) (models.WireHeader, error)) error {
+	return ds.confirmTransferPeerForRunContext(context.Background(), r, id, ip, probe)
+}
+
+func (ds *DiscoveryService) confirmTransferPeerForRunContext(ctx context.Context, r *discoveryRun, id, ip string, probe func(models.Peer) (models.WireHeader, error)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	var selected *models.Peer
 	for _, p := range ds.GetPeers() {
 		if p.IP == ip && p.IsOnline && (p.ID == id || p.InternetDeviceID != "" && p.InternetDeviceID == id) {
@@ -112,9 +179,15 @@ func (ds *DiscoveryService) confirmTransferPeerForRun(r *discoveryRun, id, ip st
 	if selected == nil {
 		return fmt.Errorf("selected Nearby identity has no current route")
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	probeTarget := *selected
 	probeTarget.Port = models.TransferPort
 	h, err := probe(probeTarget)
+	if cancelled := ctx.Err(); cancelled != nil {
+		return cancelled
+	}
 	if err != nil {
 		return err
 	}
@@ -122,6 +195,10 @@ func (ds *DiscoveryService) confirmTransferPeerForRun(r *discoveryRun, id, ip st
 		return fmt.Errorf("different device at selected Nearby address; select the device again")
 	}
 	ds.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		ds.mu.Unlock()
+		return err
+	}
 	current := ds.peers[selected.ID]
 	unchanged := ds.validRunLocked(r) && samePeerSelection(current, selected) && current.IsOnline
 	if unchanged {

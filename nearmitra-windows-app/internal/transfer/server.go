@@ -287,7 +287,7 @@ func (ts *TransferServer) handleConnectionObserved(parent context.Context, conn 
 		reply["reply"] = ""
 		if err != nil {
 			reply["status"] = "error"
-			reply["error"] = err.Error()
+			reply["error"] = "Host AI request did not complete."
 		} else {
 			reply["status"] = "done"
 		}

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -35,8 +36,13 @@ type explorerParams struct {
 	Count, NamedCount uint32
 }
 
+// Like syscall.Proc.Call, this wrapper receives Go buffers converted in its
+// callers' argument lists. Keep them heap-backed and live through SyscallN.
+//
+//go:uintptrescapes
 func (o *explorerDispatch) call(index int, args ...uintptr) uintptr {
 	r, _, _ := syscall.SyscallN(o.table[index], append([]uintptr{uintptr(unsafe.Pointer(o))}, args...)...)
+	runtime.KeepAlive(o)
 	return r
 }
 func explorerHRESULT(hr uintptr) error {
@@ -67,15 +73,32 @@ func (o *explorerDispatch) property(name string, args ...explorerVariant) (explo
 	}
 	return value, nil
 }
-func (v explorerVariant) text() string {
-	if v.Kind != 8 || v.Value == 0 {
+
+// The union is kept as raw words because scalar variants are not Go pointers.
+// Only the exact native pointer tag permits a same-size typed view of its slot.
+// Returned pointers borrow the original VARIANT's allocation until clear().
+func (v *explorerVariant) dispatch() *explorerDispatch {
+	if v == nil || v.Kind != 9 {
+		return nil
+	}
+	return *(**explorerDispatch)(unsafe.Pointer(&v.Value))
+}
+
+func (v *explorerVariant) text() string {
+	if v == nil || v.Kind != 8 {
 		return ""
 	}
-	size, _, _ := explorerAutomation.NewProc("SysStringLen").Call(v.Value)
+	text := *(**uint16)(unsafe.Pointer(&v.Value))
+	if text == nil {
+		return ""
+	}
+	size, _, _ := explorerAutomation.NewProc("SysStringLen").Call(uintptr(unsafe.Pointer(text)))
 	if size == 0 || size > 32768 {
 		return ""
 	}
-	return syscall.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(v.Value)), size))
+	// BSTR length includes embedded NULs. Preserve them instead of matching a
+	// truncated LocationURL prefix; URL parsing rejects such control characters.
+	return string(utf16.Decode(unsafe.Slice(text, int(size))))
 }
 func explorerFolderFromURL(location string) (string, error) {
 	parsed, err := url.Parse(location)
@@ -109,8 +132,7 @@ func explorerMatchingWindows(windows *explorerDispatch, folder string) []uintptr
 		if err != nil {
 			continue
 		}
-		if item.Kind == 9 && item.Value != 0 {
-			window := (*explorerDispatch)(unsafe.Pointer(item.Value))
+		if window := item.dispatch(); window != nil {
 			location, e := window.property("LocationURL")
 			if e == nil {
 				path, e := explorerFolderFromURL(location.text())
@@ -158,11 +180,11 @@ func explorerNativeOpen(folder, target string) error {
 		child, _, _ = shell32.NewProc("ILFindLastID").Call(targetID)
 		count = 1
 	}
-	var children uintptr
+	var children *uintptr
 	if count > 0 {
-		children = uintptr(unsafe.Pointer(&child))
+		children = &child
 	}
-	hr, _, _ = shell32.NewProc("SHOpenFolderAndSelectItems").Call(folderID, count, children, 0)
+	hr, _, _ = shell32.NewProc("SHOpenFolderAndSelectItems").Call(folderID, count, uintptr(unsafe.Pointer(children)), 0)
 	return explorerHRESULT(hr)
 }
 func foregroundExplorer(hwnd uintptr) {

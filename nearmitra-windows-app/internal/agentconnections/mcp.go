@@ -57,7 +57,7 @@ func TestLocal(ctx context.Context, path string) TestResult {
 	cmd.Stderr = io.Discard
 	cmd.WaitDelay = time.Second
 	client := mcp.NewClient(&mcp.Implementation{Name: "nearmitra-local-diagnostic", Version: "1"}, nil)
-	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd, TerminateDuration: 200 * time.Millisecond}, nil)
+	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd, TerminateDuration: 200 * time.Millisecond, MaxLineLength: mcp.DefaultMaxLineLength, IncomingLimits: &mcp.IncomingLimits{MaxMessages: 16, MaxBytes: 32 << 20}}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-06-18"})
 	if err != nil {
 		return fail(0, "MCP initialization failed or timed out. Check the selected executable.")
 	}

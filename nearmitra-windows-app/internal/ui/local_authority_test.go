@@ -2,22 +2,20 @@ package ui
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
+
+	"nearmitra-windows-app/internal/localauthority"
 )
 
 type localAuthorityFixture struct {
@@ -27,9 +25,11 @@ type localAuthorityFixture struct {
 }
 
 func newLocalAuthorityFixture() *localAuthorityFixture {
-	f := &localAuthorityFixture{a: newLocalAuthority(ingressTestPort), at: time.Date(2026, time.December, 6, 12, 0, 0, 0, time.UTC)}
-	f.a.now = func() time.Time { return f.at }
-	f.a.token = func() string { f.n++; return fmt.Sprintf("%064x", f.n) }
+	f := &localAuthorityFixture{at: time.Date(2026, time.December, 6, 12, 0, 0, 0, time.UTC)}
+	f.a = &localAuthority{owner: localauthority.NewWithDependencies(ingressTestPort, localauthority.Dependencies{
+		Now:   func() time.Time { return f.at },
+		Token: func() string { f.n++; return fmt.Sprintf("%064x", f.n) },
+	})}
 	return f
 }
 
@@ -58,192 +58,6 @@ func authorityRequest(method, path, credential string) *http.Request {
 		r.Header.Set(localSessionHeader, credential)
 	}
 	return r
-}
-
-func TestLocalAuthorityExchangesOneUseTicketsAndStoresOnlyDigests(t *testing.T) {
-	f := newLocalAuthorityFixture()
-	b := f.a.bootstrap()
-	if b.Version != 1 || !b.Available || b.Origin != "http://127.0.0.1:43880" || b.Reason != "" || !b.ExpiresAt.Equal(f.at.Add(30*time.Second)) {
-		t.Fatal("bootstrap did not describe the reviewed local origin and thirty-second lifetime")
-	}
-	key := sha256.Sum256([]byte(b.Ticket))
-	if _, ok := f.a.tickets[key]; !ok || len(f.a.tickets) != 1 {
-		t.Fatal("ticket was not retained by digest")
-	}
-	if _, err := f.a.exchange(b.Ticket, "http://127.0.0.1:43881"); err == nil || len(f.a.sessions) != 0 {
-		t.Fatal("ticket was accepted for a different origin")
-	}
-	s, err := f.a.exchange(b.Ticket, b.Origin)
-	if err != nil || s.Version != 1 || s.Token == b.Ticket || !s.ExpiresAt.Equal(f.at.Add(8*time.Hour)) {
-		t.Fatal("valid ticket did not yield a distinct bounded local session", err)
-	}
-	if len(f.a.tickets) != 0 || len(f.a.sessions) != 1 {
-		t.Fatal("successful exchange did not consume its ticket exactly once")
-	}
-	if _, ok := f.a.sessions[sha256.Sum256([]byte(s.Token))]; !ok {
-		t.Fatal("session was not retained by digest")
-	}
-	if _, err := f.a.exchange(b.Ticket, b.Origin); err == nil || len(f.a.sessions) != 1 {
-		t.Fatal("consumed ticket was replayed")
-	}
-	if !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", s.Token)) || f.a.authorized(authorityRequest(http.MethodGet, "/api/state", b.Ticket)) {
-		t.Fatal("ticket and session credentials were interchangeable")
-	}
-}
-
-func TestLocalAuthorityFailsClosedForEntropyFailureAndDuplicateTokens(t *testing.T) {
-	for _, tokenValue := range []string{"", "short", strings.Repeat("A", 64), strings.Repeat("g", 64)} {
-		t.Run("invalid-"+tokenValue, func(t *testing.T) {
-			f := newLocalAuthorityFixture()
-			calls := 0
-			f.a.token = func() string { calls++; return tokenValue }
-			b := f.a.bootstrap()
-			if b.Available || b.Ticket != "" || b.Origin != "" || b.Reason == "" || calls != 3 || len(f.a.tickets) != 0 {
-				t.Fatal("invalid entropy output authorized a bootstrap or was retried without a bound")
-			}
-		})
-	}
-	f := newLocalAuthorityFixture()
-	b := f.a.bootstrap()
-	f.a.token = func() string { return b.Ticket }
-	if duplicate := f.a.bootstrap(); duplicate.Available || duplicate.Ticket != "" || len(f.a.tickets) != 1 {
-		t.Fatal("duplicate RNG output overwrote an existing ticket")
-	}
-	if _, err := f.a.exchange(b.Ticket, b.Origin); err == nil || len(f.a.tickets) != 0 || len(f.a.sessions) != 0 {
-		t.Fatal("exchange reused its ticket as a session credential")
-	}
-	f.a.token = func() string { return strings.Repeat("b", 64) }
-	if _, err := f.a.exchange(b.Ticket, b.Origin); err == nil || len(f.a.sessions) != 0 {
-		t.Fatal("entropy failure left its ticket reusable")
-	}
-	for _, port := range []int{0, -1, 65536} {
-		if got := newLocalAuthority(port).bootstrap(); got.Available || got.Ticket != "" || got.Reason == "" {
-			t.Fatal("invalid configured port created local authority", port)
-		}
-	}
-}
-
-func TestLocalAuthorityConcurrentTicketExchangeSucceedsOnce(t *testing.T) {
-	f := newLocalAuthorityFixture()
-	b := f.a.bootstrap()
-	var successful atomic.Uint32
-	var workers sync.WaitGroup
-	for i := 0; i < 32; i++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			if _, err := f.a.exchange(b.Ticket, b.Origin); err == nil {
-				successful.Add(1)
-			}
-		}()
-	}
-	workers.Wait()
-	if successful.Load() != 1 || len(f.a.sessions) != 1 || len(f.a.tickets) != 0 {
-		t.Fatal("concurrent ticket replay created duplicate sessions", successful.Load())
-	}
-}
-
-func TestLocalAuthorityRejectsWrongScopeAndAmbiguousCredentials(t *testing.T) {
-	f := newLocalAuthorityFixture()
-	s := f.session(t)
-	tests := []struct {
-		name   string
-		change func(*http.Request)
-	}{
-		{"missing", func(r *http.Request) { r.Header.Del(localSessionHeader) }},
-		{"wrong", func(r *http.Request) { r.Header.Set(localSessionHeader, strings.Repeat("f", 64)) }},
-		{"short", func(r *http.Request) { r.Header.Set(localSessionHeader, "short") }},
-		{"uppercase", func(r *http.Request) { r.Header.Set(localSessionHeader, "A"+s.Token[1:]) }},
-		{"comma_joined", func(r *http.Request) { r.Header.Set(localSessionHeader, s.Token+", "+s.Token) }},
-		{"duplicate_headers", func(r *http.Request) { r.Header.Add(localSessionHeader, s.Token) }},
-		{"wrong_host", func(r *http.Request) { r.Host = "attacker.example:43880" }},
-		{"different_loopback_alias", func(r *http.Request) { r.Host = "localhost:43880" }},
-		{"different_port", func(r *http.Request) { r.Host = "127.0.0.1:43881" }},
-		{"cookie_only", func(r *http.Request) {
-			r.Header.Del(localSessionHeader)
-			r.Header.Set("Cookie", localSessionHeader+"="+s.Token)
-		}},
-		{"query_only", func(r *http.Request) { r.Header.Del(localSessionHeader); r.URL.RawQuery = "token=" + s.Token }},
-		{"public_action_header_only", func(r *http.Request) {
-			r.Header.Del(localSessionHeader)
-			r.Header.Set("X-NearMitra-Workspace", "user-action")
-		}},
-		{"authorization_other_header", func(r *http.Request) {
-			r.Header.Del(localSessionHeader)
-			r.Header.Set("Authorization", "Bearer "+s.Token)
-		}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := authorityRequest(http.MethodGet, "/api/state", s.Token)
-			tt.change(r)
-			if f.a.authorized(r) {
-				t.Fatal("wrong origin or ambiguous credential accepted")
-			}
-		})
-	}
-	if !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", s.Token)) {
-		t.Fatal("failed credential attempt invalidated the independent valid session")
-	}
-}
-
-func TestLocalAuthorityExpiryRestartAndCapacityPurge(t *testing.T) {
-	t.Run("ticket_expiry", func(t *testing.T) {
-		f := newLocalAuthorityFixture()
-		b := f.a.bootstrap()
-		f.at = b.ExpiresAt
-		if _, err := f.a.exchange(b.Ticket, b.Origin); err == nil || len(f.a.sessions) != 0 || len(f.a.tickets) != 0 {
-			t.Fatal("ticket survived its exact expiration boundary")
-		}
-	})
-	t.Run("nonrenewing_session_and_restart", func(t *testing.T) {
-		f := newLocalAuthorityFixture()
-		s := f.session(t)
-		f.at = f.at.Add(7 * time.Hour)
-		if !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", s.Token)) {
-			t.Fatal("unexpired session rejected")
-		}
-		if got := f.a.sessions[sha256.Sum256([]byte(s.Token))]; !got.expiresAt.Equal(s.ExpiresAt) {
-			t.Fatal("ordinary API read extended the session lifetime")
-		}
-		restarted := newLocalAuthority(ingressTestPort)
-		restarted.now = f.a.now
-		if restarted.authorized(authorityRequest(http.MethodGet, "/api/state", s.Token)) {
-			t.Fatal("session from an earlier desktop process survived restart")
-		}
-		f.at = s.ExpiresAt
-		if f.a.authorized(authorityRequest(http.MethodGet, "/api/state", s.Token)) || len(f.a.sessions) != 0 {
-			t.Fatal("session survived its exact expiration boundary")
-		}
-	})
-	t.Run("bounded_tickets", func(t *testing.T) {
-		f := newLocalAuthorityFixture()
-		for i := 0; i < localAuthorityCapacity; i++ {
-			if !f.a.bootstrap().Available {
-				t.Fatal("ticket capacity reached before the reviewed bound", i)
-			}
-		}
-		if f.a.bootstrap().Available || len(f.a.tickets) != 64 {
-			t.Fatal("pending ticket collection exceeded its bound")
-		}
-		f.at = f.at.Add(30 * time.Second)
-		if !f.a.bootstrap().Available || len(f.a.tickets) != 1 {
-			t.Fatal("expired tickets were not purged before a new attachment")
-		}
-	})
-	t.Run("bounded_sessions", func(t *testing.T) {
-		f := newLocalAuthorityFixture()
-		for i := 0; i < localAuthorityCapacity; i++ {
-			f.session(t)
-		}
-		if f.a.bootstrap().Available || len(f.a.sessions) != 64 {
-			t.Fatal("active session collection exceeded its bound")
-		}
-		f.at = f.at.Add(8 * time.Hour)
-		if !f.a.bootstrap().Available || len(f.a.sessions) != 0 {
-			t.Fatal("expired sessions were not purged before a new attachment")
-		}
-	})
 }
 
 func TestLocalAuthorityIngressProtectsReadsAndMutationsBeforeProviderDispatch(t *testing.T) {
@@ -306,7 +120,7 @@ func TestLocalAuthorityActualBootstrapHandlerAndReplay(t *testing.T) {
 	}
 	w = httptest.NewRecorder()
 	hs.localHTTPServer().Handler.ServeHTTP(w, ingressRequest(http.MethodPost, "/api/local/session", strings.NewReader(body)))
-	if w.Code != http.StatusUnauthorized || len(f.a.sessions) != 1 {
+	if w.Code != http.StatusUnauthorized || f.n != 2 {
 		t.Fatal("actual bootstrap endpoint accepted ticket replay", w.Code)
 	}
 	if !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", got.Token)) {
@@ -350,7 +164,7 @@ func TestLocalAuthorityActualBootstrapRejectsInvalidIngressAndJSON(t *testing.T)
 			}
 			w := httptest.NewRecorder()
 			f.server().localHTTPServer().Handler.ServeHTTP(w, r)
-			if w.Code != tt.status || len(f.a.sessions) != 0 || strings.Contains(w.Body.String(), b.Ticket) {
+			if w.Code != tt.status || f.n != 1 || strings.Contains(w.Body.String(), b.Ticket) {
 				t.Fatal("invalid request created or disclosed authority", w.Code, "want", tt.status)
 			}
 		})
@@ -369,7 +183,7 @@ func TestLocalAuthorityActualBootstrapRejectsInvalidIngressAndJSON(t *testing.T)
 			}
 			w := httptest.NewRecorder()
 			f.server().localHTTPServer().Handler.ServeHTTP(w, r)
-			if len(f.a.sessions) != 0 || strings.Contains(w.Body.String(), b.Ticket) {
+			if f.n != 1 || strings.Contains(w.Body.String(), b.Ticket) {
 				t.Fatal("expired/cancelled bootstrap created or disclosed authority")
 			}
 			if scenario == "expired" && w.Code != http.StatusUnauthorized {
@@ -475,7 +289,7 @@ func TestLocalSessionPurposePreservesBrowserV1AndScopesCommandLifetime(t *testin
 			if !session.ExpiresAt.Equal(f.at.Add(lifetime)) || session.Token == "" || session.Token == b.Ticket {
 				t.Fatal("session lifetime or credential separation changed")
 			}
-			if len(f.a.tickets) != 0 || len(f.a.sessions) != 1 || strings.Contains(w.Body.String(), b.Ticket) {
+			if f.n != 2 || strings.Contains(w.Body.String(), b.Ticket) {
 				t.Fatal("session exchange did not consume exactly its ticket")
 			}
 			if purpose == "" && !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", session.Token)) {
@@ -516,7 +330,7 @@ func TestLocalSessionRejectsInvalidPurposeBeforeConsumingTicket(t *testing.T) {
 			body := `{"ticket":"` + b.Ticket + `",` + tt.field + `}`
 			w := httptest.NewRecorder()
 			f.server().localHTTPServer().Handler.ServeHTTP(w, ingressRequest(http.MethodPost, "/api/local/session", strings.NewReader(body)))
-			if w.Code != http.StatusBadRequest || len(f.a.tickets) != 1 || len(f.a.sessions) != 0 || strings.Contains(w.Body.String(), b.Ticket) {
+			if w.Code != http.StatusBadRequest || f.n != 1 || strings.Contains(w.Body.String(), b.Ticket) {
 				t.Fatal("invalid purpose consumed or disclosed bootstrap authority", w.Code)
 			}
 			if _, err := f.a.exchange(b.Ticket, b.Origin); err != nil {
@@ -527,33 +341,9 @@ func TestLocalSessionRejectsInvalidPurposeBeforeConsumingTicket(t *testing.T) {
 	for _, purpose := range []string{"browser", "Command", "admin"} {
 		f := newLocalAuthorityFixture()
 		b := f.a.bootstrap()
-		if _, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, purpose); err == nil || len(f.a.tickets) != 1 || len(f.a.sessions) != 0 {
+		if _, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, purpose); err == nil || f.n != 1 {
 			t.Fatal("internal exchange accepted an unknown purpose or consumed its ticket")
 		}
-	}
-}
-
-func TestLocalCommandSessionOneUseExpiryAndNonrenewal(t *testing.T) {
-	f := newLocalAuthorityFixture()
-	b := f.a.bootstrap()
-	s, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, localCommandSessionPurpose)
-	if err != nil {
-		t.Fatal("command session exchange failed", err)
-	}
-	if _, err := f.a.exchangeForPurpose(b.Ticket, b.Origin, localCommandSessionPurpose); err == nil || len(f.a.sessions) != 1 {
-		t.Fatal("command exchange accepted a consumed ticket")
-	}
-	f.at = s.ExpiresAt.Add(-time.Nanosecond)
-	if !f.a.authorized(authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)) {
-		t.Fatal("unexpired command session rejected")
-	}
-	if got := f.a.sessions[sha256.Sum256([]byte(s.Token))]; !got.expiresAt.Equal(s.ExpiresAt) || got.purpose != localCommandSessionPurpose {
-		t.Fatal("command use renewed the session or lost its purpose")
-	}
-	f.at = s.ExpiresAt
-	r := authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)
-	if f.a.authorized(r) || f.a.detach(r) || len(f.a.sessions) != 0 {
-		t.Fatal("command session survived its exact expiry boundary")
 	}
 }
 
@@ -590,7 +380,7 @@ func TestLocalCommandSessionOnlyAuthorizesCanonicalCommandRoute(t *testing.T) {
 			if tt.change != nil {
 				tt.change(r)
 			}
-			if f.a.authorized(r) || f.a.detach(r) || len(f.a.sessions) != 1 {
+			if f.a.authorized(r) || f.a.detach(r) || !f.a.authorized(authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)) {
 				t.Fatal("command authority escaped its canonical route or invalid detach changed state")
 			}
 		})
@@ -612,53 +402,5 @@ func TestLocalCommandSessionOnlyAuthorizesCanonicalCommandRoute(t *testing.T) {
 	guarded.ServeHTTP(w, authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token))
 	if w.Code != http.StatusNoContent || calls != 1 {
 		t.Fatal("canonical command request failed ingress", w.Code)
-	}
-}
-
-func TestLocalCommandDetachOnlyRemovesAuthenticatedCaller(t *testing.T) {
-	f := newLocalAuthorityFixture()
-	a, b := f.commandSession(t), f.commandSession(t)
-	browser := f.session(t)
-	tests := []struct {
-		name   string
-		token  string
-		change func(*http.Request)
-	}{
-		{"missing", "", nil},
-		{"forged", strings.Repeat("f", 64), nil},
-		{"browser", browser.Token, nil},
-		{"duplicate", a.Token, func(r *http.Request) { r.Header.Add(localSessionHeader, a.Token) }},
-		{"comma_joined", a.Token, func(r *http.Request) { r.Header.Set(localSessionHeader, a.Token+", "+b.Token) }},
-		{"wrong_host", a.Token, func(r *http.Request) { r.Host = "localhost:43880" }},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := authorityRequest(http.MethodPost, localRuntimeCommandPath, tt.token)
-			if tt.change != nil {
-				tt.change(r)
-			}
-			if f.a.detach(r) || len(f.a.sessions) != 3 {
-				t.Fatal("unauthenticated or wrong-purpose detach removed a session")
-			}
-		})
-	}
-	r := authorityRequest(http.MethodPost, localRuntimeCommandPath, a.Token)
-	r.Body = io.NopCloser(strings.NewReader(`{"token":"` + b.Token + `"}`))
-	if !f.a.detach(r) || f.a.detach(r) || len(f.a.sessions) != 2 {
-		t.Fatal("authenticated caller was not detached exactly once")
-	}
-	if f.a.authorized(r) || !f.a.authorized(authorityRequest(http.MethodPost, localRuntimeCommandPath, b.Token)) || !f.a.authorized(authorityRequest(http.MethodGet, "/api/state", browser.Token)) {
-		t.Fatal("detach removed another command client or browser session")
-	}
-}
-
-func TestLocalCommandDetachAvoidsSequentialSessionCapacityExhaustion(t *testing.T) {
-	f := newLocalAuthorityFixture()
-	for i := 0; i < 128; i++ {
-		s := f.commandSession(t)
-		r := authorityRequest(http.MethodPost, localRuntimeCommandPath, s.Token)
-		if len(f.a.sessions) != 1 || !f.a.authorized(r) || !f.a.detach(r) || len(f.a.sessions) != 0 || len(f.a.tickets) != 0 {
-			t.Fatal("sequential command retained bootstrap or session authority", i)
-		}
 	}
 }
