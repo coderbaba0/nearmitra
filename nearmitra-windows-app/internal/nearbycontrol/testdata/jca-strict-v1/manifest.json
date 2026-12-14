@@ -1,0 +1,45 @@
+{
+  "schema": "nearmitra.test.strict-v1-public-der-corpus/1",
+  "source": "build/p2-cert-review/CertificateLibraryReview.java",
+  "generatorSourceSHA256": "3d33edb1f1054852eb31f5dfacc667c5c2f62c16ddb097f647e6a0247366a15d",
+  "recordedDesktopBuilder": "Bouncy Castle1.79 cached review fixture; not an application dependency or currently chosen release",
+  "recordedGenerationEvidence": {
+    "fixture_bc_version": "1.79",
+    "private_key_encoding_calls": 0,
+    "jca_signature_calls": 4,
+    "public_certificates": 4,
+    "android_keystore_tested": false
+  },
+  "privateKeyFiles": 0,
+  "expectedSharedSPKISHA256": "a6d014b41cf317f76351183993b58edb1dce1711bb91b856ef398b60e5deadbe",
+  "notBeforeUTC": "2026-12-07T05:45:02Z",
+  "notAfterUTC": "2026-12-07T07:45:02Z",
+  "verificationClockUTC": "2026-12-07T06:45:02Z",
+  "files": [
+    {
+      "file": "valid.der",
+      "sha256": "6431603ac2c15b2aa1e8f5789469f7c3bd4c4bfe419f7c3d0305e2a3776ab4c4",
+      "bytes": 404,
+      "strictV1AcceptedAtRecordedMidpoint": true
+    },
+    {
+      "file": "missing-usages.der",
+      "sha256": "16481b189c7819e19e89419965f469d398b9130dde7b20a81743eccdcb9380d7",
+      "bytes": 357,
+      "strictV1AcceptedAtRecordedMidpoint": false
+    },
+    {
+      "file": "server-only.der",
+      "sha256": "891f2d91cb9357a9e96c9f9500daf3cb0ae418395c0f10d97ec6264f3cb2124e",
+      "bytes": 395,
+      "strictV1AcceptedAtRecordedMidpoint": false
+    },
+    {
+      "file": "extra-key-usage.der",
+      "sha256": "b728a6d5ddc8c71982ede7eecc158a1f004670c036bf342b4df2300471454459",
+      "bytes": 404,
+      "strictV1AcceptedAtRecordedMidpoint": false
+    }
+  ],
+  "limitations": "Public bytes/protocol validation only; not AndroidKeyStore, TLS handshake, OEM, DEX, resource authorization or deployed proof."
+}

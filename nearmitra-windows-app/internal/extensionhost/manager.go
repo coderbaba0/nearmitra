@@ -20,6 +20,9 @@ func New(catalog *extensions.LocalAdapterCatalog) (*extensions.Manager, error) {
 		path = filepath.Join(dir, "NearMitra", "extensions.json")
 	}
 	return extensions.NewWithStoresAndCatalog(path, func(path string) localfile.Store {
+		if err := config.PrepareLocalFileParent(path, 0700); err != nil {
+			return nil
+		}
 		return config.NewBoundedLocalFileStore(path, extensions.BundledPreferenceMaxBytes)
 	}, func(path string) (localfile.Store, error) {
 		if err := config.PrepareLocalFileParent(path, 0700); err != nil {

@@ -377,3 +377,105 @@ func TestBoundedTransportLimitsAreNotLifetimeTrafficQuota(t *testing.T) {
 	}
 	assertIncomingBudget(t, serverConn.budget, 0, 0)
 }
+
+func TestBoundedTransportLegacyCancelBatchAdmission(t *testing.T) {
+	cancel := `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}`
+	largeCancel := `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1,"extra":"` + strings.Repeat("p", 256) + `"},"unknown":"` + strings.Repeat("u", 256) + `"}`
+	for _, version := range []string{"2024-11-05", "2025-03-26"} {
+		t.Run(version, func(t *testing.T) {
+			for _, tc := range []struct {
+				name          string
+				limits        IncomingLimits
+				frame         string
+				wantLimit     bool
+				retireBarrier bool
+			}{
+				{"standalone_at_capacity", IncomingLimits{1, 256}, largeCancel, false, false},
+				{"single_batch_under_budget", IncomingLimits{2, 4096}, "[" + largeCancel + "]", false, true},
+				{"single_batch_count", IncomingLimits{1, 32 << 20}, "[" + cancel + "]", true, false},
+				{"single_batch_bytes", IncomingLimits{16, 256}, "[" + largeCancel + "]", true, false},
+				{"multi_cancel_batch", IncomingLimits{1, 32 << 20}, "[" + cancel + "," + cancel + "]", true, false},
+				{"mixed_batch", IncomingLimits{1, 32 << 20}, "[" + cancel + "," + budgetRequest(0, true) + "]", true, false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					entered, cancelled, release := make(chan struct{}), make(chan error, 1), make(chan struct{})
+					var calls atomic.Int32
+					f := newBudgetTestConnection(t, tc.limits, func(ctx context.Context, _ *jsonrpc.Request) (any, error) {
+						jsonrpc2.Async(ctx)
+						first := calls.Add(1) == 1
+						if first {
+							close(entered)
+						}
+						<-ctx.Done()
+						if first {
+							cancelled <- context.Cause(ctx)
+						}
+						<-release
+						return nil, ctx.Err()
+					})
+					f.transport.serverSessionUpdated(ServerSessionState{NegotiatedProtocolVersion: version})
+					var doneErr error
+					doneObserved := false
+					defer func() {
+						close(release)
+						_ = f.peer.Close()
+						if !doneObserved {
+							doneErr = boundedReceive(t, f.done)
+						}
+						if tc.wantLimit && !errors.Is(doneErr, ErrIncomingLimit) {
+							t.Errorf("legacy batch termination=%v, want admission limit", doneErr)
+						}
+						if !tc.wantLimit && errors.Is(doneErr, ErrIncomingLimit) {
+							t.Errorf("valid control input caused admission limit: %v", doneErr)
+						}
+						if calls.Load() != 1 {
+							t.Errorf("control input dispatched %d ordinary handlers, want 1 original handler", calls.Load())
+						}
+						assertIncomingBudget(t, f.transport.budget, 0, 0)
+					}()
+					f.send(t, budgetRequest(1, false))
+					boundedReceive(t, entered)
+					f.transport.budget.mu.Lock()
+					beforeCount, beforeBytes := f.transport.budget.messages, f.transport.budget.bytes
+					f.transport.budget.mu.Unlock()
+					if beforeCount != 1 || beforeBytes <= 0 || beforeBytes > tc.limits.MaxBytes {
+						t.Fatalf("initial retained work=%d/%d, want 1/nonzero in-budget bytes", beforeCount, beforeBytes)
+					}
+					f.send(t, tc.frame)
+					cause := boundedReceive(t, cancelled)
+					if errors.Is(cause, ErrIncomingLimit) != tc.wantLimit {
+						t.Fatalf("cancellation cause=%v, admission limit expected=%t", cause, tc.wantLimit)
+					}
+					if !tc.wantLimit {
+						boundedReceive(t, f.controlDone)
+						if !errors.Is(cause, context.Canceled) || cause.Error() != "request cancelled by the peer" {
+							t.Fatalf("peer cancellation contract changed: %v", cause)
+						}
+						if tc.retireBarrier {
+							// This second synchronous control message cannot reach Preempt
+							// until the first singleton batch has actually retired.
+							f.send(t, cancel)
+							boundedReceive(t, f.controlDone)
+						}
+					} else {
+						select {
+						case <-f.controlDone:
+							t.Fatal("rejected legacy batch reached cancellation preempter")
+						default:
+						}
+					}
+					if calls.Load() != 1 {
+						t.Fatal("control input escaped into the ordinary handler")
+					}
+					assertIncomingBudget(t, f.transport.budget, 1, beforeBytes)
+					select {
+					case doneErr = <-f.done:
+						doneObserved = true
+						t.Fatalf("connection finished while the original worker still owns input: %v", doneErr)
+					default:
+					}
+				})
+			}
+		})
+	}
+}

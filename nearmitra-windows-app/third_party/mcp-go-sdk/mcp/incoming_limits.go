@@ -18,11 +18,11 @@ type IncomingLimits struct {
 	MaxBytes    int64
 }
 
-func (t *ioConn) admitFrame(raw []byte, msgs []jsonrpc.Message) (*incomingFrame, error) {
-	// A single cancellation notification is consumed synchronously by the existing
+func (t *ioConn) admitFrame(raw []byte, msgs []jsonrpc.Message, batch bool) (*incomingFrame, error) {
+	// A standalone cancellation notification is consumed synchronously by the existing
 	// canceller before another Read. It uses the frame-limited parser's transient
 	// storage, never an ordinary queue slot or an asynchronous bypass queue.
-	if len(msgs) == 1 {
+	if !batch && len(msgs) == 1 {
 		if req, ok := msgs[0].(*jsonrpc.Request); ok && !req.IsCall() && req.Method == notificationCancelled {
 			return t.budget.reserve(0, 0, raw)
 		}

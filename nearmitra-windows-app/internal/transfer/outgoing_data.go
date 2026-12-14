@@ -79,6 +79,12 @@ func (op *outgoingControl) finishData(result *error) {
 		if *result != nil && (op.writeAttempted || cancelled != nil) {
 			*result = &sendFailure{cause: *result, cancelled: cancelled != nil, uncertain: op.writeAttempted, confirmed: op.deliveryConfirmed}
 		}
+		// Fault before releasing admission, but after classifying the original
+		// caller/root outcome. Our fault cancellation must not relabel cleanup
+		// uncertainty as an independently requested send cancellation.
+		if isArchiveCleanupFailure(*result) {
+			op.fault()
+		}
 	})
 	if p != nil {
 		panic(p)

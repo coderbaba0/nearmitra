@@ -37,8 +37,10 @@ Cancel notifications inside a legacy batch are charged with that whole batch.
 These are admission/retained-input limits, **not a hard process RAM/CPU limit**.
 The decoder's frame-bounded read-ahead/scratch, decoded results retained by callers,
 response output, GC/runtime overhead and a currently decoded control frame are
-separate. The upstream maximum-size fragmented parser stress remains unresolved;
-this patch does not replace its parser or establish a latency SLA. Real kernel
+separate. The original Go1.27.5 maximum-size fragmented race failure remains
+historical; the maintainer-approved Go1.26.12 controlled configuration is validated
+separately in the independent Core acceptance report. This patch does not replace
+its parser or establish a latency SLA. Real kernel
 I/O or a handler ignoring cancellation can remain pending; only actual completion
 retires work. No native/hardware/Windows-service or deployed guarantee.
 

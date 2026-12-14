@@ -5,7 +5,8 @@ This opt-in console process exposes four read-only tools, all with arguments `{}
 `get_windows_resource_workspace`, and `get_windows_replay_result`.
 It uses the pinned Go MCP SDK v1.9.1 with the approved local admission patch
 and x/sys v0.44.0; the module minimum
-is Go 1.25.0. Validation uses the approved, patched Go 1.27.5 toolchain.
+is Go 1.25.0. Controlled builds and validation use the maintainer-approved
+Go 1.26.12 toolchain; the global Go installation is unchanged.
 Dependency license texts and versions are in [Third-party notices](THIRD_PARTY_NOTICES.md).
 No Ollama installation or
 model download is required to build or run it.
@@ -35,7 +36,9 @@ does not release an uncooperative worker's ownership. A standalone cancel is
 processed synchronously, with a static cause/log instead of retained peer text.
 The frame-bounded decoder/control scratch, output and caller-retained decoded
 results are separate;32MiB is not a process RAM/CPU cap or a latency guarantee.
-The older maximum-size fragmented-parser stress remains unresolved. An advertised
+The original Go1.27.5 maximum-size fragmented race failure remains historical;
+the selected Go1.26.12 configuration has its own current-source acceptance evidence
+in [the independent Core report](P7_INDEPENDENT_CORE_ACCEPTANCE.md). An advertised
 name does not authenticate the client. No additional tool is enabled. Patch scope,
 license, maintenance and rollback: [pinned SDK patch](third_party/mcp-go-sdk/NEARMITRA_PATCH.md).
 

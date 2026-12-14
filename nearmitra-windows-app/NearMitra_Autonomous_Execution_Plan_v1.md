@@ -3,6 +3,71 @@
 
 ## 1. Authority and source of truth
 
+### Maintainer decision — 14 December 2026: scoped P7 closed; repository plan before P8
+
+The maintainer explicitly approves final P7 closure for Independent Windows Headless
+Resource Core Readiness on [the accepted report](P7_INDEPENDENT_CORE_ACCEPTANCE.md).
+The previous correction hold is superseded. Accepted tests, old failures, explicit
+integration deferrals and their limits remain unchanged; this is not release or
+hardware certification and does not extend supported authority or integrations.
+
+Before P8, read the complete [NearMitra GitHub management document](NearMitra_GitHub_Management.md)
+and audit the existing repository, architecture, manifests, builds and accepted Core.
+Prepare [findings and a practical migration plan](../docs/REPOSITORY_RESTRUCTURING_PLAN.md)
+for maintainer review. Follow its monorepo-first proposal and history-preserving
+stages; distinguish implemented modules from future components. Preserve Go module
+and Flutter/test compatibility, single authority, user work, licenses and checkpoints.
+
+Only audit/planning and necessary continuity documentation are authorized now.
+**Do not move files, create/change branches, commit, push or start P8 until the
+maintainer approves the migration plan and relevant Git actions.** Complete the
+approved restructuring and validation before the separate P8 decision. Public SDKs,
+organization/repository transfers and release work remain separately gated.
+The dated scope revision below and earlier phase gates remain historical/operative
+except where this latest explicit instruction supersedes their closure status.
+
+### Maintainer revision — 14 December 2026: independent Windows Core P7
+
+The maintainer explicitly revised P7 acceptance to **Independent Windows Headless
+Resource Core Readiness**. This dated instruction supersedes the original full-scope
+P7 integration exit and the earlier evaluation-only Go1.26.12 restriction, only
+within the boundaries below. Earlier requirements, failures and checkpoints remain
+historical evidence; no failed or deferred check becomes PASS.
+
+- Use the existing, provenance-verified Go1.26.12 for controlled application
+  builds and validation. Verify security, current full regression/race and maximum
+  fragmented MCP input performance; retain exact minimum Go1.25.0 compatibility.
+  Do not change global/default Go, PATH or unrelated dependencies.
+- The supported Core comprises the independent ResourceHost composition, its
+  resource/extension/policy/local authority/storage/lifecycle owners and existing
+  CLI/MCP adapters. Prove one authoritative runtime and compile/runtime isolation
+  from graphical UI and excluded integration owners. A combined desktop binary's
+  headless branch alone does not prove package-initialization independence.
+- Complete Core-reachable security, performance, storage, concurrency, lifecycle,
+  dependency and local MCP patch review. Verify admission/count/retained-byte
+  accounting, cancellation, actual worker/write retirement and bounded shutdown.
+  A retained-input budget is not a hard whole-process RAM/CPU guarantee.
+- Investigate H: filesystem failures against actual Core stores. Preserve failing
+  evidence; a successful C: test does not establish H: reliability.
+- Android development/secure identity, legacy remote identity migration, WAN,
+  physical hardware, browser and deployed validation move to separate integration
+  milestones. Prove those excluded paths cannot compromise the supported Core;
+  unresolved Core-reachable consequences remain Core blockers.
+- Desktop ZIP aggregate policy may be deferred only after compiled dependencies,
+  entry initialization and actual route/dispatch tests demonstrate isolation.
+  Otherwise resolve its Core-relevant risks before acceptance.
+- Preserve existing desktop/Android features, contracts, tests, user data and all
+  checkpoints. No real migration, backend change, device activation, installation,
+  unrelated feature/dependency, GitHub restructuring or release is authorized.
+
+Prepare [the consolidated acceptance report](P7_INDEPENDENT_CORE_ACCEPTANCE.md)
+with completed requirements, exact test epochs/evidence, Core blockers, deferred
+integration requirements, dependency graph/isolation and final readiness verdict.
+**P7 closure itself requires the maintainer's approval of that final report.**
+P8, public SDK development and release preparation remain prohibited until then,
+even if the technical verdict becomes ready for closure review. Continue all
+authorized independent implementation/testing without routine permission pauses.
+
 This is an execution companion, not a replacement for `NearMitra_Master_Architecture_v3_FINAL.md`. It becomes operative when the maintainer explicitly instructs Codex to follow it. That instruction authorizes the bounded implementation slices below and replaces the earlier *routine* stop-for-review instruction in `NearMitra_Codex_Start_M20.md` and individual milestone prompts. It does not override security, compatibility, data-preservation or external-action restrictions. Treat ADR-M20-000 through 008 as the accepted architectural direction, not as evidence of implementation or approval of undecided technology choices. If an instruction conflicts, follow the latest explicit maintainer decision and record it; never infer authorization for an unrelated operation.
 
 Read in full and reconcile against the actual checkout:
@@ -111,7 +176,11 @@ Each numbered phase is a dependency gate, not a promise of a particular calendar
 - Benchmark 10/100/1,000 simulated devices and 100/1,000/10,000 resources, 10/50/100 sessions where meaningful, 1,000 lifecycle cycles and bounded soak; report p50/p95/p99, RAM/CPU/allocations/goroutines/handles with commit/toolchain/scenario. Test slow/crashed providers, queue overflow, restart, disk failures and two clients. Use measured budgets, not assumed SLA. Real two-machine LAN/Direct P2P, BLE/USB/NFC/serial, camera/scale and multi-speaker/camera sync require explicit physical validation.
 - **Exit:** core functionality, security boundaries, conformance and required automated evidence meet stated gates; no new UI if required core checks are blocked. Consolidate outstanding permission requests (compiler, build, physical checks) rather than masking them. Report source-ready separately from hardware/release-ready; maintainer must explicitly accept any deferred validation before it can cease to block the next phase. Do not describe a waiver as a PASS.
 
-### P8 — Dynamic Windows UI framework (only after P7)
+### P8 — Dynamic Windows UI framework (after P7 and approved repository migration)
+
+The scoped P7 gate is now accepted. The latest maintainer instruction adds
+repository plan approval, completed restructuring/validation and a separate
+P8 decision before implementing this phase. The tasks below remain planned.
 
 - Keep existing desktop stack unless a separately approved measured reason to change it. Core stays a headless service; UI is one client. Implement design tokens/flat dark navy theme, reusable accessible controls, tables/graphs/forms/progress/dialogs/media/logs, common page/window shells, tabs/dockable/floating/resizable panels, and layout manager. Native detachable windows/multi-monitor are feasibility items, not promises.
 - Distinct resource, operation and presentation schemas; trusted widget registry, bounded validator and safe structured fallback. No arbitrary JS/HTML/code from extensions or AI; rendering/importing a layout never activates hardware or grants permissions. UI actions still pass authoritative policy. Existing feature parity, loading/empty/error/stale/denied states and keyboard/focus/resize.

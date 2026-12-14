@@ -11,6 +11,7 @@ import (
 )
 
 var errArchiveContext = errors.New("archive context is required")
+var errArchiveSourceType = errors.New("archive source contains an unsupported file type")
 
 // A failed native Close does not establish that the handle was released. Keep
 // its existing message/cause while allowing the retained sender to distinguish
@@ -171,6 +172,11 @@ func writeFolderArchiveOwnedContext(ctx context.Context, src string, output io.W
 		}
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		// Walk observes link metadata without following it. Reject unsupported
+		// sources before creating a ZIP header or opening a link target.
+		if info.Mode()&os.ModeSymlink != 0 || (!info.Mode().IsRegular() && !info.IsDir()) {
+			return errArchiveSourceType
 		}
 		rel, err := filepath.Rel(src, path)
 		if err != nil {

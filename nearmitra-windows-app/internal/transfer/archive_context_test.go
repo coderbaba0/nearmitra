@@ -9,8 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -395,5 +397,96 @@ func TestArchiveContextOwnedCleanupPanicsKeepOriginalPrecedence(t *testing.T) {
 	}()
 	if recovered != original || faults.Load() != 1 || out.closes != 1 {
 		t.Fatal("cleanup panic replaced original action or repeated native Close", recovered, faults.Load(), out.closes)
+	}
+}
+
+func TestArchiveContextRejectsObservedSourceSymlinkBeforeHeader(t *testing.T) {
+	for _, directory := range []bool{false, true} {
+		t.Run(map[bool]string{false: "file", true: "directory"}[directory], func(t *testing.T) {
+			root := t.TempDir()
+			selected := filepath.Join(root, "selected")
+			outside := filepath.Join(root, "outside")
+			for _, dir := range []string{selected, outside} {
+				if err := os.Mkdir(dir, 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const publicFixture = "PUBLIC synthetic bytes outside the selected folder"
+			publicFile := filepath.Join(outside, "public.txt")
+			if err := os.WriteFile(publicFile, []byte(publicFixture), 0600); err != nil {
+				t.Fatal(err)
+			}
+			target, name := publicFile, "alias.txt"
+			if directory {
+				target, name = outside, "alias-directory"
+			}
+			link := filepath.Join(selected, name)
+			if err := os.Symlink(target, link); err != nil {
+				// A skipped real-link fixture is not link/reparse containment
+				// evidence. Never enable privileges or mutate global settings.
+				if runtime.GOOS == "windows" && (errors.Is(err, syscall.Errno(1314)) || errors.Is(err, syscall.Errno(50)) || errors.Is(err, syscall.Errno(1))) {
+					t.Skipf("actual temporary symlink unavailable: OS cause=%v; no containment PASS", errors.Unwrap(err))
+				}
+				t.Fatal(err)
+			}
+			info, err := os.Lstat(link)
+			if err != nil || info.Mode()&os.ModeSymlink == 0 {
+				t.Fatal("fixture did not create an actual observed source symlink", err)
+			}
+			out := new(archiveContextOutput)
+			archiveErr := writeFolderArchiveLimitContext(context.Background(), selected, out, 4096)
+			reader, zipErr := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+			if zipErr != nil || out.closes != 1 {
+				t.Fatal("rejected source lost valid empty ZIP/output cleanup", zipErr, out.closes)
+			}
+			copiedPublicBytes := false
+			for _, entry := range reader.File {
+				source, err := entry.Open()
+				if err != nil {
+					t.Fatal(err)
+				}
+				data, readErr := io.ReadAll(source)
+				closeErr := source.Close()
+				if errors.Join(readErr, closeErr) != nil {
+					t.Fatal(readErr, closeErr)
+				}
+				copiedPublicBytes = copiedPublicBytes || bytes.Equal(data, []byte(publicFixture))
+			}
+			if archiveErr == nil || len(reader.File) != 0 || copiedPublicBytes {
+				t.Fatal("observed source symlink reached a ZIP header/target read", archiveErr, len(reader.File), copiedPublicBytes)
+			}
+			got, readErr := os.ReadFile(publicFile)
+			if readErr != nil || string(got) != publicFixture {
+				t.Fatal("read-only public target fixture changed", readErr)
+			}
+		})
+	}
+}
+
+func TestArchiveContextSourceTypeGuardPreservesRegularEntries(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "nested"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	const content = "ordinary generated file remains compatible"
+	if err := os.WriteFile(filepath.Join(root, "nested", "value.txt"), []byte(content), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out := new(archiveContextOutput)
+	if err := writeFolderArchiveLimitContext(context.Background(), root, out, 4096); err != nil || out.closes != 1 {
+		t.Fatal("regular folder rejected or output lifetime changed", err, out.closes)
+	}
+	reader, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+	if err != nil || len(reader.File) != 2 || reader.File[0].Name != "nested/" || reader.File[1].Name != "nested/value.txt" {
+		t.Fatal("regular archive names/order changed", err)
+	}
+	source, err := reader.File[1].Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, readErr := io.ReadAll(source)
+	closeErr := source.Close()
+	if errors.Join(readErr, closeErr) != nil || string(data) != content {
+		t.Fatal("regular file content changed", readErr, closeErr)
 	}
 }

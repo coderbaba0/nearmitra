@@ -1681,7 +1681,7 @@ func (hs *HTTPServer) handleAIQuery(w http.ResponseWriter, r *http.Request) {
 		Prompt string `json:"prompt"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	resp, err := hs.aiService.GenerateResponse(body.Prompt)
+	resp, err := hs.aiService.GenerateResponseContext(r.Context(), body.Prompt)
 	if err != nil {
 		resp = "Error: The selected model provider request failed; no answer was accepted."
 		if errors.Is(err, credentials.ErrUnavailable) {

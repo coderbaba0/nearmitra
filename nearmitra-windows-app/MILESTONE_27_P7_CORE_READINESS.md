@@ -1,20 +1,736 @@
 # P7 - Core readiness gate
 
-## Current checkpoint - 14 December 2026: P7 IN_PROGRESS, original full scope
+## Current maintainer decision — scoped P7 closure approved
 
-The maintainer rejected the limited Windows-source exit and every proposed risk/
-failed-test deferral. The earlier closeout proposal below is historical, not
-accepted. P8, public SDK development and release preparation remain prohibited.
+14 December 2026. The maintainer explicitly states: **"I approve the scoped P7 final closure."**
+P7 is **SCOPED COMPLETE — Independent Windows Headless Resource Core Readiness**,
+on the accepted source/test epoch in [the final report](P7_INDEPENDENT_CORE_ACCEPTANCE.md).
+This supersedes the earlier correction hold and pending-closure status below;
+all historical PASS/FAIL/DEFERRED results and integration requirements are preserved.
+It does not certify hardware, browser, Android, WAN, deployed or release readiness.
 
-The maintainer now explicitly authorized a GitHub WIP checkpoint of accumulated
-P6/P7 work on develop. It preserves completed implementation/passing evidence and
-the new request-context RED test: six failing leaves/two positives, production
-fix not yet applied. R23 maximum fragmented race performance FAIL is retained.
-This backup is not a passing-current-suite, completed-P7 or release claim.
-Continuity/manifest: DEVELOPMENT_STATUS.md and local ignored
-build/github-checkpoint-2026-12-14. No code change, build or test rerun in this
-checkpoint operation. Original full-scope pending-work consolidation and bounded
-My AI context fix/acceptance resume after the backup.
+The next authorized step is repository audit and a reviewable migration proposal,
+following the complete [GitHub management document](NearMitra_GitHub_Management.md).
+See [the repository audit and migration plan](../docs/REPOSITORY_RESTRUCTURING_PLAN.md).
+**PLAN ONLY: no file moves, branch/commit/push, P8, public SDK or release work.**
+The maintainer must approve the restructuring plan first; migration and its validation
+must finish before a separate P8 decision. No runtime test/build was rerun for this
+documentation update. All closure-pending statements below are historical snapshots.
+
+## Historical decision — correction hold superseded by explicit closure approval
+
+14 December 2026. The maintainer selected **Keep P7 open for corrections**.
+Status: **OPEN — CORRECTIONS REQUESTED; closure is not approved.** The scope
+remains Independent Windows Headless Resource Core Readiness. Specific correction
+items have not yet been supplied; a concise clarification request is pending.
+Do not invent a correction list or infer approval from the earlier technical
+assessment. Preserve all source, checkpoints and executed PASS/FAIL/DEFERRED evidence.
+The engineering assessment below remains subject to the requested corrections.
+No P8, public SDKs, GitHub restructuring or release preparation may start.
+This decision changes documentation status only; no test or build was rerun.
+
+
+## Accepted scoped technical report — final closure approved
+
+14 December2026. The explicitly revised Independent Windows Headless Resource
+Core scope has completed its current source/regression/race/minimum/storage/SDK/
+performance/security/graph/build/live gates. See the consolidated final report:
+[P7_INDEPENDENT_CORE_ACCEPTANCE.md](P7_INDEPENDENT_CORE_ACCEPTANCE.md).
+No demonstrated remaining Core-specific technical blocker. The maintainer
+has approved this scoped final closure; P7 is SCOPED COMPLETE as recorded above.
+
+Go1.26.12 controlled builds explicitly approved; minimum1.25/global Go preserved.
+Independent cmd/nearmitra-core compiles UI/WAN/privateFirebase/transfer-ZIP out;
+combined desktop remains a compatibility target. Same canonical CLI/parsers and
+ResourceHost owners, no competing authority. Actual native first-use parent bug
+and exact joined-cleanup classification fixed with retained RED/GREEN evidence.
+
+Android/legacy identity migration/WAN/physical/browser/deployed are DEFERRED,
+not PASS. Desktop ZIP aggregate policy and historical H: transfer publication are
+integration work after verified Core isolation; actual Core H: stores passed.
+OriginalGo1.27.5fragmentFAIL stays historical, selectedGo1.26.12 current stress PASS.
+Exact SDK mapping/actual source/binary scans and stated attribution/memory limits
+remain in the report. No P8/public SDK/GitHub restructure/release preparation.
+All prior checkpoints/failures below remain preserved historical evidence.
+
+## Current execution - 14 December: two archive fixes and public corpus PASS
+
+P7 original full scope remains OPEN; all prior risk/failed-test/validation exception
+proposals remain REJECTED. No P8/publicSDK/release preparation or new commit/push.
+The seven remaining workstreams now have a concrete approval/resource board:
+[P7_PENDING_APPROVALS.md](P7_PENDING_APPROVALS.md). No unexecuted work is PASS.
+
+Safe implementation completed under existing policies:
+
+1. outgoingControl.finishData faults on archiveCleanupError inside its existing
+   before-release callback, after original caller/root/ACK classification and
+   before capacity decrement. Live callers remain non-cancelled, confirmed ACKs
+   retain their evidence, completion is suppressed and actual retained tiny ZIP
+   prevents further admission/same-owner restart. Repeated shutdown closes once. RED4 leaves
+   are preserved. No new quota/wire/grant/store or retry policy.
+2. writeFolderArchiveOwnedContext rejects observed symlink/nonregular FileInfo
+   before relative-header construction/source open. Actual temporary Windows file
+   symlink RED copied PUBLIC fixture bytes outside the selected folder into a local
+   ZIP; directory symlink RED published a header. Both REDs retained; GREEN rejects
+   both with no entries/target bytes and closes output once. Regular folder/name/
+   ordering/content compatibility remains. No private files/network in fixtures.
+   TOCTOU replacement, ancestors/junction/reparse, metadata preflight/global ledger
+   remain OPEN; this narrow guard is not a filesystem sandbox claim.
+3. Added shared strict-v1 public JCA DER corpus: four same-SPKI certificates,
+   eight actual validator/pin callback cases, positive replacement pin and wrong/
+   expired/future/profile negatives at recorded historical test time. SHA-pinned
+   public bytes/provenance persist without Java/BC/Android/private-key execution.
+   Seven test/assets,1,560DERbytes; no production clock/identity policy change.
+
+Existing source changes: internal/transfer/outgoing_data.go/test and
+archive_context.go/test. New internal/nearbycontrol/jca_certificate_corpus_test.go
+plus testdata/jca-strict-v1 fourDER/README/manifest. No Android source, production
+dependency/minimum, SDK/schema, JS/native media or user-data migration changed.
+
+| Current Go1.27.5 acceptance | Actual result |
+| --- | --- |
+| Focused five groups,3repeats normal/race | PASS15top+48leaf each,0skips/0racewarnings;6.225s/14.446s |
+| Whole transfer+nearbycontrol | PASS2packages/146top onC:,11.446s |
+| Exact minimum Go1.25.0, same2packages | PASS146top15.443s; compatibility only, not production selection |
+| Whole affected transfer/Nearby/UI/main race | PASS4packages/522top137.958s,0racewarnings |
+| Whole current Go module | PASS35test packages/1554top152.587s |
+| Full vet | PASS0warnings22.257s |
+| Independent source/evidence review | PASS964frozeninputs/all234SDK; actual RED/GREEN/ownership checked |
+| Current source+desktop advisory scans | PASS0IDs/errors in configured scope; local SDK version gap retained |
+| Current fixed-output CLI/fourMCP/originalSDK1.0/restart/revoke/EOF | PASS;7saved reads add0source requests,2explicit SIMULATED reads, exit0/allowned children closed |
+
+Initial whole-package H: run FAIL is retained: existing
+TestReceiveContextHealthyPreservesLegacyValues/PhoneFolder publication rename
+returned AccessDenied. Initial new harness used evidence-local H: TEMP instead
+of the previously established C: topology. Fresh packages-c/subsequent checks use
+exact owned C: temp roots with marker-only nonrecursive cleanup. No source/test
+assertion, AV/ACL or production retry changed. C: PASS does not erase H: cause/
+deployed-storage uncertainty or accept a risk exception.
+
+Only existing build/current/NearMitra.exe was rebuilt with APPROVED Go1.27.5,
+SHA256 `d74170e66c7b69c41934ca0250dde78d66be6bb11dc485ba2127883167bf46a3`. MCP remains `aedc2197abb2691a72be86b2be441d66744861cb0e6c492728e7dc75153bed38`.
+MCP compiled graph/source+embed/module-pin parity proves its accepted B1 inputs
+unchanged and excludes transfer; no redundant rebuild/new EXE path. Current live
+evidence/idle measurements remain bounded same-PC observations, not peak/leak/
+native/LAN/deployed certification. Existing installed app was not stopped.
+
+Fresh R24 review: exact BASE1.9.1+current NearMitra patch snapshot12,194,140bytes,
+under128MiB,730public app inputs/all234SDKfiles,229base/3changedbase/5additions.
+Loader verifies52unique compiledSDKfiles/10SDKpackages/272package closure.
+Go1.26.12 EVALUATION-only govulncheck1.11.0:0finding IDs/records/errors;
+204raw OSV metadata, DB2026-12-11T21:51:05Z, exact1.9.1base SDK SBOM. No SDK/
+cache/production version metadata fabricated. Actual317public selected app files
+and52SDKfiles match, no package-import differences. Ignored owner-only Firebase
+Go source is excluded and its values never read/copied/hashed; source/callergraph
+gap remains. Source fixture is not unmodified official/binary/global/native/legal/
+deployed clearance. Current actual source/binary scans retain localSDK version
+absence/(devel) gap; the mapped exact-patch review is separate qualified evidence.
+
+Compiler blocker: automatic approval review rejected selecting Go1.26.12 and
+overwriting both EXEs because earlier permission was evaluation only. Action NOT
+EXECUTED, no alternate/indirect retry; the broad completion request was not accepted
+as that specific approval. Ten same-byte proposed runtime notice filenames/index
+were restored exactly to current1.27.5. The new graph/notice proposal remains
+evaluation/history, not production evidence. Explicit compiler question pending;
+original1.27.5maximum-fragment race FAIL stays OPEN. Safe1.27.5 integration above
+is a different already-approved action, not a candidate-selection workaround.
+
+Browser gate: actual assets/adapter/mock8-case fixture prepared52,820bytes,
+syntax checks only. Required browser connection fails before any JavaScript with
+missing sandboxPolicy. No browser/server/native media executed and no alternate
+automation fallback; tests remain NOT RUN. Chrome/Edge/ADB/emulator path presence
+is not selected hardware, a working runner or validation.
+
+Remaining permission/resource decisions are explicit in the board: identity/
+permission/WAN schema+legacy auto-grant cutover, exact ZIP metadata/concurrency/
+transient-volume policy, narrow Android DEV-041/044 lift with pinnedBC1.87
+9.082MiB artifacts/137.083MiBinspection ceiling and isolated strict-v1/D8 tests,
+then selected Android/second-peer/media/scale/transports/sync/deployed/backend
+validation. Only public metadata/HEAD/checksums inspected for BC;0JARbody downloads.
+No actual migration, backend changes, physical activation or P7 deferral inferred.
+
+Evidence/rollback: build/p7-seven-workstreams baseline+safe-before, sixRED leaves,
+964-input source freeze, normal/race/minimum/full/vet results, H:failure/C:corrected
+topology, current-runtime graph/build/scans/live, SDK analysis/independent review,
+browser blocker/fixture, Android metadata and exact proposals. Hash-check owned
+files before restoring only matching beforecopies/new paths or selected later
+slice.patch hunks. Preserve prior B1/context/native/P6/user/maintainer changes.
+No reset/stash/global compiler/dependency/user-data/commit/push/deploy action.
+
+## Historical B1 checkpoint - 14 December 2026: R23-B1 PASS; P7 original scope OPEN
+
+The limited-source exit and every risk/failed-test exception remain REJECTED.
+P8, public SDK development and release preparation remain prohibited. The GitHub
+checkpoint0342bbd is preserved; current work is uncommitted with index empty.
+My AI request-context source, affected normal/race and fixed-output acceptance
+PASS after the maintainer freed fixture ports; no installed app was stopped.
+
+### R23-B1 singleton legacy cancellation batch - scoped acceptance PASS
+
+Manual review found a P2 mismatch with the approved/documented whole-batch quota:
+len(msgs)==1 incorrectly exempted a one-element cancellation array. No unbounded
+queue/memory escape or practical DoS was established. Forward the EXISTING parsed
+batch bool into private admitFrame; only !batch standalone cancellation uses the
+synchronous zero-charge control path. Two production SDK files changed plus one
+regression test. Same16ordinary messages/32MiB retained/16MiB frame, parser,
+shared backing retirement, public API, three protocols, schemas and permissions.
+
+Both batching versions2024-11-05/2025-03-26 have six new cases: standalone at
+capacity, singleton under budget, singleton count/byte overflow, multi/mixed
+batches. RED4expected failures/8positive leaves retained; normal and race each
+three repeats PASS36leaves with0race warnings. Uncooperative work retains budget
+and prevents Wait until actual release; rejected batches never preempt/dispatch.
+Independent final review and frozen957inputs/all234SDKfiles PASS.
+
+| Current-source executed gate | Result |
+| --- | --- |
+| Go1.27.5 full application normal | PASS35test packages/1550top-level executions,136.563s |
+| Go1.27.5 relevant race / actual MCP child race | PASS3packages36.093s / two mandatory child cases12.236s; inherited-race child build |
+| Go1.26.12 full application normal / full race | PASS35/1550each,149.988s /364.516s;0race warnings |
+| Go1.26.12 actual MCP child race | PASS2mandatory cases11.434s; inherited-race child build |
+| Full SDK mcp+jsonrpc2 on1.27.5 normal/race | PASS451top-level executions each,41.719s/48.340s |
+| Full SDK mcp+jsonrpc2 on1.26.12 normal/race | PASS451each,45.115s/61.766s |
+| Full vet on1.27.5 /1.26.12 | PASS0warnings20.452s /23.868s |
+| Actual desktop+MCP source scans, both compilers | PASS0IDs/errors in configured scope;200raw advisory metadata records each |
+| Bounded existing SDK framing fuzz | PASS10s/two workers; exact app-selected compiled test-closure versions; actual source/manifests unchanged |
+| Current fixed Go1.27.5 desktop+MCP scans / live compatibility | PASS0IDs in limited scan scope / CLI,fourMCP,oldSDK1.0,restart,revoke,shutdown,closed,EOF,owned cleanup |
+
+The full application receipts list6no-test packages and10opt-in tests, not16
+hardware passes. SDK lists7platform skips (Windows file-resource TODOs/POSIX
+interrupt fixtures); NearMitra's actual Windows child/EOF tests are separate.
+Primary's relevant3race+SDK2race+earlier affectedUI/AI race are not one new full35
+primary race execution. Prior full minimum-Go/JS632/native/soak results remain
+dated evidence; no later JS/native source changes and no redundant rerun claimed.
+
+Fuzz first invocation exit1 before any tests: Go disallows -fuzz outside the main
+module. First alternate-module retry also stopped before fuzz: promoting unused
+app graph leaves required offline-unavailable cloud metadata. Both raw failures
+and owned temporary artifacts are retained. Fresh retry derives the actual SDK
+mcp compiled TEST closure from the app, pins only those already-selected versions
+in an evidence-only alternate mod/sum, verifies version/compiled-file parity,
+then runs the unchanged bounded FuzzIOConnFrameCap. No download/production
+manifest/cache metadata change, corpus deletion or source-freeze rebase.
+
+Both EXISTING current outputs rebuilt with APPROVED Go1.27.5 only:
+desktop `f1a9a2e33e98b72c61b5d0358b11563f1ed47e0518e603bac107d4f14f441da6`; MCP `aedc2197abb2691a72be86b2be441d66744861cb0e6c492728e7dc75153bed38`.
+Zero new persistent application EXE paths. Exact build info embeds1.27.5/localSDK.
+Actual current CLI/four tools/oldSDK1.0 fixture:12two-client commands,6new+1old
+saved MCP reads add0adapter requests;2explicit SIMULATED22.5degC reads. Restart
+creates fresh selection/no restored observation/autoread; revoke denies old
+selection, root exits0, closed runtime unavailable, MCP EOF/all owned children
+closed. Four30s idle samples: working set16,728,064-16,748,544bytes, private
+51,150,848-51,183,616, handles197-198, threads8-9, unchanged sampledCPU0.09375s;
+one loopback TCP/noUDP/noGUI. Bounded observations, not peaks/leak/capacity proof.
+
+### Go1.26.12 isolated evaluation - PASS, production selection NOT APPROVED
+
+Maintainer explicitly approved setup/tests. Official ZIP75,203,661bytes, SHA256
+9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4;
+15,066canonical safe file entries expand to236,582,207bytes. Archive+tools total
+311,785,868logical bytes (297.342MiB), below approved583.72MiB ceiling; cache
+growth separate. Exact official BSD license retained/verified, not legal release
+clearance. Absolute go.exe in build/p7-tools/go1.26.12/go/bin has SHA256
+a8fad7a4f4d426b19d6b2e6def4f2b244f1829aabfc68c80ea315e59f6210665.
+
+Original setup harness false failure is retained. Its GOENV assertion expected
+literal off, while official Go cfg.EnvFile returns empty path for input off.
+Separate postflight checks local official source/original process receipts and
+rehashes all15,067retained archive/tool files before truthful setup PASS. No
+download/extraction repeated and no failed record overwritten. Global installed
+Go1.27.0/PATH, production1.27.5, language minimum1.25 and dependencies unchanged.
+
+Initial pre-B1 comparison5stdlib/4SDKcases normal/race PASS. Fresh POST-B1 SDK:
+
+| Same configured SDK input | Normal seconds | Race seconds | Actual result |
+| --- | --- | --- | --- |
+| Exact16MiB natural Reader |0.223389|2.361940| message/PING |
+| Over16MiB natural Reader |0.087835|1.256502| frame_limit |
+| Exact16MiB/4096-byte fragments |0.297356|1.974596| message/PING |
+| Over16MiB/4096-byte fragments |0.066456|1.181852| frame_limit |
+
+All read16,777,216bytes; oversize payload is16,777,217bytes. Existing30s caller
+bound,100s Go test/120s child/180s outer watchdogs unchanged, no experiment/debug
+override. Initial gate0bytes, decoder present then actually retired, reader/writer
+Close1/activeReads0. Harness/GC/profiling costs included; no sole-cause, throughput,
+hard RAM/CPU or native-stop claim. Go1.27.5 historical30sFAIL remains OPEN; faster
+candidate evidence is not a waiver or silently selected production toolchain.
+
+Both actual source scans/current1.27.5 binary scans have0IDs in their recorded
+database/configuration, but SDK local replacement has no source version and
+binary version(devel). Prior BASE1.9.1+patch analysis predates B1 and is historical;
+its hash set is not relabelled current. Manual B1 review/package/fuzz evidence
+does not replace full SDK advisory identity/caller graph/native/legal/deployed
+review. Sanitized fixture excludes ignored owner-only Firebase source; no private
+values were inspected/copied. Original full-scope P7 remains open.
+
+Evidence: build/p7-go126-evaluation setup/correction/probes/acceptance and
+build/p7-sdk-cancel-batch-closure baseline/RED/GREEN/probes/fuzz/currentoutputs/live/
+reviews/ownership. Scripts retain exact arguments, process-only offline readonly
+app graph, isolated profiles, pinned compiler/GCC/scanner, telemetryoff, times,
+exit codes, skips/findings and actual retirement. Hardware/model/cloud/Android/
+Flutter/real settings not activated. HEAD/index/other starting paths preserved.
+
+Selective rollback: verify ownership.json after hashes before restoring only
+3SDKsource+4doc owned beforecopies; after later edits reverse only slice.patch
+hunks. Context server is inherited/protected. No reset/stash/user-data migration,
+automatic cleanup/commit/push. Stop using only isolated candidate commands; any
+tool cleanup needs exact owner-root checks. Rebuild only the same fixed paths
+from selected source/compiler; no extra rollback binary. Reverting B1 restores
+the documented batch policy defect. Other P6/P7/maintainer work remains intact.
+
+### Production compiler selection proposal - awaiting explicit decision
+
+Choose the verified installed Go1.26.12 for NearMitra app development-build and
+test commands, using its absolute path and process-only environment. Existing
+installation/evaluation approval explicitly did not select it for production
+builds. The complete current regression/race/fragment/SDK/vet/advisory evidence
+above now makes this a concrete choice. Official [download metadata](https://go.dev/dl/?mode=json)
+and [release policy](https://go.dev/doc/devel/release#policy), checked14December,
+list this patched supported release; this is not an upstream sole-cause fix claim.
+
+After approval rebuild only SAME current desktop/MCP paths with1.26.12, verify
+embedded compiler/source hashes, scan actual binaries and repeat existing live
+CLI/fourMCP/old-client/restart/revoke/EOF parity. Keep all1.27.5failures/history.
+Read-only comparison confirms all10current runtime/vendor license and patent
+texts are byte-identical in the candidate distribution. After selection refresh
+the actual stdlib closure/compiler-origin notice index before recording a current
+candidate build inventory; this adds no legal or release clearance.
+No new download/globalPATH/defaultGo/minimum/dependency/parser/quota/SDK schema
+or Android change. If parity fails, retain evidence and keep gate open; rollback
+only process-local compiler commands/rebuild same paths with approved1.27.5.
+Do not weaken the stress budget or call the old failure PASS. This decision
+closes neither original-full-scope P7 nor identity/Android/Nearby/WAN/ZIP policy/
+physical/browser/two-machine/deployed/remaining SDK review gates, and grants no
+P8/public SDK/release authority.
+
+## Consolidated original-full-scope pending-work plan - 14 December 2026
+
+**P7 IN_PROGRESS under its original full scope. No remaining risk, failed test or
+unexecuted validation is accepted as a deferred exception.** The maintainer
+rejected the limited-source exit proposal; its historical text below remains
+preserved. P8, public SDK development and release preparation stay prohibited.
+This plan is an implementation/validation queue, not authorization for held
+Android work, new dependencies/tools, permission migration, cloud changes or real
+resource activation. Decisions required below are specific prerequisites; safe
+independent work continues while they remain pending.
+
+The completed host extraction, native ownership/ABI fixes, local ingress and
+same-user authority, approved dependency/SDK admission changes, exact minimum-Go
+compatibility and their passing checkpoints remain intact. The earlier complete
+35-package normal/race/minimum, vet0 and JS632 results are dated evidence, not a
+new passing claim for later source/test changes. My AI request-context propagation
+is the current bounded implementation slice: its original RED evidence remains
+preserved; the production call is implemented and focused normal/race/minimum
+checks PASS. Full affected/build/live acceptance now PASS after maintainer port release; exact
+evidence is in build/p7-http-context-completion and the current checkpoint above. That slice closes none of
+the seven broader workstreams below.
+
+| Workstream | Current unresolved gate | Safe independent work | Separate prerequisite |
+| --- | --- | --- | --- |
+| R23 maximum fragmented MCP input | Approved1.27.5 still has30sFAIL; evaluated1.26.12 passes same SDK workload/bounds/currentfull35race | Diagnostic/evaluation and B1 correction completed above; retain old failure and concrete selection proposal | Explicit production compiler selection, then same-output candidate scan/live parity; no waiver |
+| R03/R04/R20 identity and permission migration | Legacy ID/IP/name claims and issuer/history attribution do not become authenticated grants | Generated-copy migration design and negative fixtures; one principal/grant owner and explicit cutover map | Approve durable schema/compatibility/cutover; approve actual user-data migration separately |
+| Android secure identity and interoperability | Android secure profile/dependency integration remains HELD under DEV-041/044 | Shared public DER/protocol golden cases and JVM/OEM acceptance design; read-only source review | Explicitly lift the Android hold and approve exact dependency/profile/permissions; selected Android device/runner |
+| Nearby and WAN trust boundaries | Authenticated metadata is not operation authorization; durable WAN revoke/re-import/auth rules are unverified | Bound-operation design, memory TLS/fake-backend failure/restart/stale-sync fixtures | Approve wire/grant/authority semantics; separate test-project/rules/backend access and real network trials |
+| R15 desktop ZIP aggregate policy | zip.OpenReader precedes bounded metadata preflight; aggregate entry/concurrency/transient-disk policy is undecided | Measure generated worst-metadata/copy peaks and review one shared ledger design | Approve concrete input/concurrency/disk quotas before changing accepted transfers |
+| Browser/hardware/two-machine/deployed validation | Positive physical and deployed evidence is NOT RUN for the remaining full-scope matrix | Generated-profile browser/mock-media checks and synthetic failure/crash fixtures | Selected devices/machines/OS roles, consent and bounded activation/data-retention/test-project scope |
+| R24 complete dependency/local SDK security review | Local SDK replacement is version-unidentified to the scanner; zero recorded IDs is limited coverage | Exact base/patch/manual advisory review, controlled analysis snapshot, offline upstream/conformance/fuzz fixtures | Any additional tool/dependency installation requires approval; physical/OEM/backend findings follow their own gates |
+
+### 1. R23: establish a compatible performance fix
+
+Keep the approved production policies:16MiB per frame,16 outstanding ordinary
+messages and32MiB conservatively charged retained input, close-on-overflow,
+legacy batch/session hooks, cancellation/EOF and actual worker/write ownership.
+The admission implementation and its passing tests do not resolve the separate
+maximum-fragment race failure. Preserve the original30s stress deadline and raw
+failure; do not reduce the cap, raise the deadline, patch verified tools, select
+JSON experiments or replace parsing merely to obtain PASS.
+
+The following diagnostic plan is now EXECUTED (dated results and candidate
+selection proposal above); its invariants remain binding. It uses the already
+installed absolute Go1.25.0 executable
+and approved GCC in a fresh ignored evidence root. Preserve the five original
+workloads,16MiB maximum input, first-read gate,30s caller wait, retirement checks
+and100s/120s test/process watchdogs. The existing probe explicitly asserts1.27.5;
+change only that guard in the diagnostic copy, record the one-line patch/both
+hashes and label the workload guard-adapted. Inventory actual default experiments,
+selected encoding/json files, compiler/runtime/buildcfg hashes and process-only
+environment; select no new experiment/debug override. Faster1.25 execution would
+be a configuration comparison, not proof of a sole cause or a secure production
+recommendation. Production remains on approved1.27.5.
+
+After diagnosis, prepare an exact supported patched-toolchain proposal or a
+compatible framed-input design if evidence warrants it. A new tool installation
+or changed SDK parsing/framing responsibility needs specific approval. Plain
+bufio buffering does not prove coalescing; ReadFull/large Peek can wait after a
+complete short request while its client waits for a response. Any framing design
+must preserve complete requests without a trailing newline, multiline/whitespace,
+partial input/EOF, malformed/noncanonical input, all three legacy protocols,
+batches, cancellation and retained-backing accounting. Acceptance requires the
+original maximum-fragment race case, exact/over bounds, unread stdout, cancellation
+and all existing four-tool/full-wire/old-client fixtures plus affected/full checks.
+Rollback only recorded owned source/options/tool selection; never alter original
+failure evidence or treat a caller timeout as worker completion.
+
+### 2. Legacy identity, permissions and issuer/history migration
+
+Source anchors are internal/nearbycontrol/identity*.go and protocol.go, existing
+pinned-adapter grants, and legacy ID/IP trust consumers. The strict opt-in channel
+currently exposes windows.control.describe; it is not proof that old grants or
+media/data channels are authenticated. A cryptographic key fingerprint must own
+future authenticated principal/resource/action/session/generation bindings.
+
+Prepare a generated-copy migration specification with one authoritative writer:
+legacy records stay explicitly unverified, require fresh authenticated pairing
+and scoped consent, and cannot auto-promote from ID/IP/name/address reuse. A
+changed key receives no inherited access/history attribution. Define versioned
+on-disk validation, ambiguous/corrupt-record refusal, cancellation, revoke/late
+reply rejection, backups and reversible cutover. Restart restores no live lease,
+session or observation. Identity corruption must not silently regenerate trust.
+
+Approve durable schema/cutover/compatibility before implementing production
+permission semantics; actual user-data migration needs its own reviewed copy and
+rollback authorization. Acceptance covers spoof/replacement/IP reuse/downgrade,
+old-grant denial, stale generation, concurrent revoke and restart, issuer-scoped
+history/dedup and zero provider calls after denial. Synthetic success does not
+certify a real migration. Rollback retains original copies and reverses only
+owned schema/adapter hunks; never dual-write competing trust stores.
+
+### 3. Android secure identity and protocol interoperability
+
+DEV-041/044's Android/dependency hold remains in force. No Android source,
+permission, profile or Gradle dependency change is authorized by this plan.
+The cached BC1.79 opaque-key builder fixture proves limited mechanics only; the
+historical1.87 candidate needs fresh exact-version/module/hash/license/transitive/
+size/D8 evidence before any new dependency decision.
+
+Prepare shared Go/public DER and protocol negative goldens without private keys:
+strict-v1 P256 signing, exact KeyUsage/both EKUs, pin/profile/version/expiry/key
+replacement failures and no plaintext/downgrade fallback. The proposed Android
+integration keeps native Keystore keys nonexportable/opaque, signs through its
+native provider, and does not replace the global TLS/provider stack or add bctls
+or unrelated BLE permissions. Android-specific builder/profile choice remains a
+proposal until explicitly approved.
+
+After hold/dependency/profile approval, implement and test Keystore certificate
+construction, X509ExtendedKeyManager/SSLContext selection and cross-platform
+handshake/negotiation. Selected Android/OEM/API-level devices or approved runners
+must establish actual opaque-key TLS use, APK/DEX packaging and Windows interop,
+re-pair/revoke/restart and wrong-pin/profile rejection. Record exact versions and
+binary hashes. No real key export or silent fallback. Rollback owned platform/
+dependency/profile changes together while preserving original user identities.
+
+### 4. Nearby operation binding and WAN durable trust
+
+Nearby: specify one selected authenticated operation before extending the current
+metadata-only channel. Bind the same proven principal, request, resource, action,
+selection incarnation and revoke generation through admission to the actual
+control/data/media session. A prior authenticated hello followed by an unbound
+socket is insufficient. Preserve explicit target selection, one owner and WAN
+chat/file-only policy. Legacy Android home_screen still checks trusted ID OR IP;
+adding an optional secure endpoint alone cannot close that migration. New wire
+operations and permission cutover require their concrete compatibility decision.
+Use memory TLS/forged request/address reuse/disconnect/revoke/late-result fixtures
+before separately authorized two-machine trials.
+
+WAN: internal/wan/wan_sessions.go retains RAM-first removal and best-effort
+backend deletes. Existing in-flight revision protections and guarded local-store
+tests remain evidence; they do not certify durable backend revoke or restart
+re-import. Specify authenticated backend issuer/authority, a durable local deny/
+tombstone generation and reconciliation outcome before changing persistent trust.
+Fake-backend503, partial delete, failed local persistence, stale sync, cross-issuer
+and restart fixtures can be designed safely now. Required behavior is immediate
+local denial, explicit unconfirmed backend outcome on failure, and no stale
+re-import of a revoked generation; failed persistence must not imply durable
+confirmation. Production schema/backend/rules changes and access to a real test
+project need explicit approval. No live Firebase configuration or credentials are
+used by this plan. Rollback is selective source/synthetic state restoration;
+real backend/data reversal requires separately approved ownership and recovery.
+
+### 5. Desktop ZIP aggregate security policy - proposal, NOT APPROVED
+
+Keep existing decimal10GB file/compressed/expanded ceilings and traversal/symlink/
+actual-write checks. Proposed conservative aggregate policy for review:10,000
+entries counting directories/duplicates/empty entries;4MiB encoded central
+directory;8 data operations across HTTP/TCP/outgoing with at most2 archive owners;
+32GiB managed transient ledger attributed to actual volumes;1GiB free-space
+headroom per affected volume. These numbers are NOT approved, measured capacity
+or current production limits. A100,000-entry/32MiB metadata alternative requires
+worst-name/extra/comment measurements. The existing short-name/zero-payload10k
+probe's median2,808,720 allocated bytes is not worst-case heap or throughput.
+
+After policy approval, implement one runtime-owned injected admission/reservation
+ledger across all receive/send paths. Reserve HTTP before ParseMultipartForm;
+unknown Content-Length requires conservative accounting. Preserve separate
+control/chat availability. Regular TCP staging/publication may need two copies;
+HTTP multipart can add a third, potentially on different volumes. Account archive
+compressed/expanded copies explicitly; do not promise every10GB archive fits the
+proposed32GiB aggregate budget. No automatic deletion of committed user files.
+
+Before zip.NewReader/OpenReader, perform cancellable bounded preflight of actual
+central-directory headers, variable metadata/ZIP64/ranges using the SAME open file
+handle. EOCD advertised counts alone and len(reader.File) after opening are too
+late to bound allocation. Preserve supported ZIP64/data-descriptor/SFX behavior;
+no unapproved compression-ratio incompatibility. Retain reservations through
+actual close/delete/publication; failed cleanup remains owned/faulted. Restart
+recounts or quarantines owned staging, restores no live leases and does not
+silently remove user data.
+
+Acceptance includes advertised/actual count mismatch, ZIP64 and long metadata,
+exact/over bounds, duplicates/empty entries, cancellation before decoder/extraction,
+simultaneous HTTP/TCP/outgoing, unknown lengths, cross-volume accounting, disk-full,
+failed cleanup and restart. Bounded denial does not trigger retries or fallback.
+Rollback only policy/ledger/preflight owned hunks after reconciling actual owned
+staging; never reset stores or release reservations while work/files still exist.
+
+### 6. Browser, hardware, two-machine and deployed evidence
+
+Safe independent tests may use generated profiles, a real local browser with
+mock media/providers, and synthetic crash/failure fixtures. Apply the available
+browser workflow before browser execution. Such tests establish browser behavior,
+not camera/microphone/native-driver or physical communication. Existing source/
+VM DOM tests, saved-state consumers and idle/lifecycle measurements remain scoped.
+
+Create a finite fixture matrix before requesting activation: selected machines/
+OS/OEM/device models, exact source/binary/toolchain hashes, route/transport role,
+positive and denial cases, bounded duration/payload retention and observable stop/
+revoke/reconnect/restart criteria. LAN and Android DirectP2P require separate
+actual interface/group/route evidence. RFCOMM, BLE GATT, USB/serial, NFC/gateway,
+scale, native audio/camera/media and grouped synchronization each need their
+selected role/protocol and device; enumeration/OS pairing is not communication or
+NearMitra consent. BLE permissions follow only the approved selected role.
+
+Physical activation, Android build/install/profile trials, actual deployed builds,
+backend test-project/rules access and destructive/power-loss trials require exact
+maintainer approval/resources. Ordinary synthetic process-crash tests can proceed
+without real user data; real power loss requires an approved disposable device/VM.
+Record successful and failed stop acknowledgments without converting a timeout
+into native completion. Hardware/browser/two-machine/deployed checks stay NOT RUN
+until executed; older binaries or synthetic counts do not become current evidence.
+Cleanup touches only verified test-owned profiles/processes/artifacts, with no
+installed-app stop, user-data pruning, publication or release preparation.
+
+### 7. Complete dependency and local SDK security review
+
+Preserve the recorded17-module selected graph,10 external production module
+identities/35 packages,23 notice texts and the approved SDK1.9.1 base plus narrow
+local admission patch. Compare the exact229-file base and all local changes,
+including new files; retain the three changed base production files, attribution,
+licenses and refresh obligations. A zero-ID scan with the local SDK reported as
+(devel)/version-unidentified does not clear that patch or all its dependencies.
+
+An analysis-only fixture may snapshot current source/embedded assets into a fresh
+bounded ignored root, resolve ONLY cached official1.9.1 and selected versions,
+vendor them offline, then overlay the exact actual patched SDK. Remove the local
+replace only in the snapshot; verify every compiled SDK file/path/hash against
+the real local patch and verify the loader's declared base identity. Clearly label
+BASE+PATCH analysis, never unmodified official source/binary provenance. Do not
+forge production module metadata, ldflags, checksums or cache contents. If the
+loader/identity cannot be established, retain the coverage gap. Even a successful
+source fixture leaves current production binary version identification as a
+separate limit.
+
+Manually reconcile current authoritative advisory ranges/symbols with the exact
+base and patch, review cancellation/batch/accounting/parser changes, and run
+bounded upstream normal/race, existing conformance and focused fuzz fixtures using
+approved cached tools. Keep four-tool schemas/full-wire/three legacy protocols/
+old SDK client, blocked stdout/overflow/cancel/EOF/revoke/cleanup compatibility.
+Do not download an npm conformance suite or new scanner/tool dependency implicitly.
+Any required new install needs exact version/hash/footprint/approval. Record all
+findings/errors and scope; scans/patch review do not establish unknown-bug,
+native/OEM, legal or distribution clearance. This is security review only, not
+release preparation. Remove only verified analysis-owned snapshots on rollback;
+production dependencies/notices/source remain unchanged by the analysis.
+
+### Dependency-ordered execution and completion evidence
+
+1. Complete the current My AI context fix with focused/affected normal+race,
+   exactminimum and unchanged-consumer acceptance; record the actual result.
+2. In parallel, finish bounded R23 diagnosis and the exact dependency/SDK review
+   fixture/manual review. Produce a concrete mitigation decision when evidence
+   supports one; retain FAIL and scan gaps otherwise.
+3. Prepare copy-only identity/grant/issuer and WAN revoke/cutover specifications,
+   shared Android golden cases and ZIP worst-metadata/copy-accounting evidence.
+   Present separately reviewable durable/wire/Android/dependency/ZIP policy
+   decisions with rollback; no approval inferred from generic continuation.
+4. After each required decision, implement that bounded slice behind existing
+   owners/consumers and run its positive/negative/restart/compatibility gates.
+   Use independent synthetic work while a device or approval prerequisite is held.
+5. Execute the approved finite browser/physical/two-machine/deployed matrix with
+   selected resources, then review one current-graph full regression/race/
+   instrumented-client/security/soak evidence set after source stabilization.
+
+Every workstream must report implementation, automated evidence, approval state,
+physical/deployed evidence, remaining findings and selective rollback separately.
+No unconditional completion date or percentage is established while decisions and
+devices are missing. Passing a synthetic slice does not waive another gate. P7
+closes only after its original required gates are resolved with actual evidence
+and an explicit final review; no failed/unrun gate is silently accepted or removed.
+
+## My AI HTTP request context - scoped acceptance PASS after port release
+
+14 December / DEV-154. The only production change is
+`handleAIQuery` calling `GenerateResponseContext(r.Context(), body.Prompt)`.
+Existing provider cancellation, late-result rejection and synchronous cleanup
+are reused. No new worker, policy, permission, dependency or response contract.
+Successful intentional text, static error/credential JSON and manual Ollama
+Offline with a live parent remain compatible. Uncooperative work and blocked
+Body.Close stay owned until actual completion; a deadline is not native Stop.
+
+The committed regression is unchanged. Its earlier RED source bytes match this
+slice's beforecopy: six failing leaves/two positives. Current focused normal and
+race runs each repeat3 PASS24context leaf executions/48top-level executions
+across the two affected packages; race warnings0. Exactminimum1.25 filtered run
+PASS8context leaves/16top-level executions. Full vet0, gofmt, exact one-line diff
+and independent review PASS. MCP dependency graph256including itself excludesUI;
+the MCP binary does not require a rebuild for this UI-only source change.
+
+Full UI+AI normal/race and existing desktop/current-binary parity remain BLOCKED
+BEFORE test execution: installed NearMitra PID5540 occupies43880/43889. The
+maintainer was asked to close it; no installed process was stopped. No current
+full-suite/build/live PASS is inferred. Prior full35/JS632 and fixed-binary/soak
+evidence remain historical. Real browser disconnect/model/native cancellation
+are not established by the injected handler fixtures.
+
+Evidence root `build/p7-http-context-completion`:5existing beforecopies,
+all1380starting hashes at HEAD0342bbd/develop, reused RED, source freeze, exact
+commands/results and port blocker. The context test, AI service, dependencies,
+maintainer inputs and both fixed binaries remain unchanged. Rollback only the
+one context-call hunk and owned documentation, or matching beforecopies; preserve
+the GitHub checkpoint and all prior work. No commit/push, settings/data migration,
+Android/Flutter, physical resource, new EXE or release in this slice.
+
+### Completed acceptance after maintainer closed the installed app
+
+The earlier port blocker above is historical. Ports were verified free and the
+remaining whole affected UI+AI normal and race suites PASS15.481s/101.684s,
+respectively, using approved Go1.27.5; zero race warnings. Only the existing
+current desktop output was rebuilt, SHA256
+3d93fee036c0f52845859c341cc5525f1a45d54d9640e337cce86f06efd9d16a.
+MCP stays9c11e36c...94d5244b; no extra application EXE path. Actual isolated same-PC
+CLI/four-MCP/originalSDK1.0 fixture PASS:12two-client commands and6new+1old saved
+reads add0adapter requests;2explicit SIMULATED22.5C reads, fresh restart selection/
+no restored live state or autoreads, revoke/stale-selection denial, exit0/closed/
+EOF and all owned children closed. Four30s idle samples, desktopCPU0.015625s
+unchanged, one loopback TCP/noUDP/noGUI; bounded samples, not peak/leak/capacity.
+Raw acceptance-complete.json, build and live evidence are in the context root.
+This closes only the bounded context source slice; P7/full physical gates stay open.
+
+## R23 minimum-toolchain comparison - diagnostic PASS; production failure OPEN
+
+14 December. The original1.27.5 16MiB/4KiB fragmented race failure remains FAIL.
+The installed1.25.0 compiler ran the same five finite stdlib workloads with only
+the probe's explicit runtime-version guard adapted. Original SHA9ab60538...;
+adapted82370f3e...; exact one-line patch retained. No JSON experiment/debug flag,
+tool source, production parser, SDK input cap or timeout was changed.
+
+| Workload | Go1.25.0 normal seconds | Go1.25.0 race seconds |
+| --- | --- | --- |
+|16MiB natural reads |0.134500 |1.244740 |
+|1MiB,4KiB fragments |0.015851 |0.169967 |
+|2MiB,4KiB fragments |0.046459 |0.301933 |
+|4MiB,4KiB fragments |0.045831 |0.548518 |
+|16MiB,4KiB fragments |0.120185 |1.735355 |
+
+Each completed within the unchanged30s caller wait with exact decoded/input
+bytes, zero input before the gate, actual Decode retirement, label1->0,
+activeReads0 and Close1. Normal/race test processes exited0; no skips, source
+changes or watchdog termination. Profiling/gating/atomic/GC costs are included;
+these are one-run diagnostics, not throughput/capacity or peak-memory guarantees.
+The largest race case allocated about86.5MB in the instrumented interval; the
+32MiB MCP retained-input quota is not a hard process-memory budget.
+
+This compares whole compiler/runtime/stdlib configurations and does not prove
+JSONv2 alone causes the difference. Captured1.25 source selection uses stream.go;
+the earlier1.27.5 baseline enables JSONv2.1.25.0 stays compatibility/diagnostic
+only; it is not selected for secure production. Current application tools,
+dependencies and binaries remain unchanged. Actual MCP parsing/batching/admission
+and old-client compatibility need their own checks on any candidate toolchain.
+
+First harness preflight was stopped before tests: Get-Content build-tag strings
+carried provider metadata into deep PowerShell JSON serialization. Preserve
+`build/p7-fragment-minimum-comparison/normal/preflight-blocked.json`; it is not a
+new parser performance verdict. Retry uses plain IO strings and a45s preflight/
+180s outer watchdog, retaining120s Go/100s test/30s await limits. Both retry stages
+PASS without watchdogs. Evidence/patches/hashes/selected-source inventory and
+comparison are in `build/p7-fragment-minimum-comparison-retry1`; original probe,
+failure and first-attempt artifacts remain intact. No recursive cleanup.
+
+### R23 supported-toolchain evaluation proposal - APPROVED for isolated evaluation
+
+Official metadata checked14December lists stable Go1.26.12, released8December,
+and the release policy retains support until two newer major versions exist.
+This is a candidate evaluation, not a verified performance fix or advisory
+clearance. Sources: [download metadata](https://go.dev/dl/?mode=json),
+[release policy/history](https://go.dev/doc/devel/release). Its
+[source experiment baseline](https://raw.githubusercontent.com/golang/go/go1.26.12/src/internal/buildcfg/exp.go)
+omits JSONv2; actual binary defaults/selected sources must still be verified.
+
+The maintainer explicitly approved this isolated setup and tests in the next
+reply. Production compiler selection remains separately gated. Setup/evaluation
+results are recorded below; the following pin/budget remains binding.
+
+Approved developer-only official Windows amd64 ZIP:
+`go1.26.12.windows-amd64.zip`,75,203,661bytes (71.72MiB), SHA256
+`9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4`.
+Use one isolated `build/p7-tools/go1.26.12` root. Archive plus extracted-tool
+logical ceiling583.72MiB:71.72MiB archive plus512MiB extraction ceiling; shared
+build-cache/temporary test growth is separate. Reject extraction if actual ZIP
+paths/types/expanded sizes exceed policy; verify pinned hash, exact compiler
+version and retained Go license before running. No installer, global PATH/default
+Go change, production module/minimum change or production compiler selection.
+
+After explicit installation approval, run the same guard-adapted finite normal/
+race probes with no experiment override and unchanged deadline, then actual SDK
+fragment/boundary/EOF/cancel/unread-output and old-client compatibility checks.
+If performance passes, complete current-graph regression/race/vet/advisory checks
+before presenting a separate concrete production-toolchain decision. Keep every
+failure; do not rebuild production-like current outputs with this candidate
+without that selection. A verified existing exact runner is an alternative to
+installation. Historical proposal state: no download had occurred at drafting; approved setup/
+evaluation is now completed above. Execution Plan section4 and
+the maintainer's no-install-without-approval instruction require this decision.
+Rollback stops using only these process-local test commands; cleanup, if later
+requested, verifies exact owned roots and preserves shared cache/user files.
+
+## Local SDK security analysis fixture - scoped PASS; full review remains OPEN
+
+14 December. `build/p7-sdk-security-review` contains an isolated BASE1.9.1 plus
+the exact actual NearMitra admission patch source analysis. Production manifests,
+SDK/cache metadata, binaries and private settings were not rewritten. The only
+replace removal was in the new snapshot. Offline vendor used cached exact pins;
+no tools or application dependencies were installed or downloaded.
+
+All234 actual SDK files match the overlay byte-for-byte:229official base files,
+three changed base files and five additions. The loader verified52unique compiled
+SDK files across10SDK packages, including all four production patch files. Every
+selected SDK file/path/hash matches the real patch; its declared analysis base
+identity is v1.9.1. The source/vendor snapshot is12,171,403bytes under128MiB.
+No binary was copied to a new EXE path; installer source was excluded because it
+embeds an existing application executable. No tests or providers were executed.
+
+govulncheck1.11.0/Go1.27.5 source-symbol scan of desktop and MCP entry patterns
+completed with0finding records/IDs and0scanner errors. Its SBOM identifies base
+SDKv1.9.1;204raw advisory metadata records are not204findings. Database timestamp
+2026-12-11T21:51:05Z. Commands exited0 and owned processes retired. Independent
+review rehashed723snapshot app inputs,234SDK files and1172snapshot files.
+
+An additional actual-application loader comparison matched317unique tracked
+source/embed files (552selections), but found the ignored owner-only
+`internal/wan/firebase_config.local.go` absent from the sanitized snapshot.
+Its contents were not copied or inspected. Thus the analysis snapshot is not an
+exact current-production caller graph. A separate local scan of the ACTUAL same
+desktop/MCP source patterns also returned0finding IDs/errors, but its SBOM lists
+the SDK as a local replacement path without an official version. These are two
+qualified evidence sets; do not combine them into blanket current-app clearance.
+
+Remaining: production-binary SDK version identification, caller-graph parity of
+the sanitized fixture, complete manual custom-patch/advisory review and any still
+unexecuted bounded fuzz/conformance gates. Native/OEM/backend/legal/deployed and
+unknown custom-code bugs are not cleared by either scan. No risk exception or
+P7/P8/release decision follows. Exact scripts, tool/config/SBOM/findings, loader
+maps, before/after hashes, private-config exclusion and independent review are
+retained in the evidence root. Rollback merely stops using the analysis fixture;
+any cleanup must verify its exact owned root and preserve production/user files.
 
 ## Historical 13 December regular closeout and rejected scope proposal
 

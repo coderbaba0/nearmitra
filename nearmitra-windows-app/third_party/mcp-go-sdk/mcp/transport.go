@@ -901,7 +901,7 @@ func (t *ioConn) Read(ctx context.Context) (jsonrpc.Message, error) {
 	}
 	var frame *incomingFrame
 	if t.budget != nil {
-		frame, err = t.admitFrame(raw, msgs)
+		frame, err = t.admitFrame(raw, msgs, batch)
 		if err != nil {
 			return nil, err
 		}

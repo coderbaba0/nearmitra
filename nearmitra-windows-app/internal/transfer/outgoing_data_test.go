@@ -242,7 +242,7 @@ func TestOutgoingDataTempCleanupFailureSuppressesCompletion(t *testing.T) {
 	for _, ack := range []bool{false, true} {
 		t.Run(map[bool]string{true: "confirmed", false: "unconfirmed"}[ack], func(t *testing.T) {
 			ts, h := dataFixture(t)
-			defer controlStop(t, h, nil)
+			defer controlStop(t, h, errRuntimeCleanup)
 			src := t.TempDir()
 			if err := os.WriteFile(filepath.Join(src, "value"), []byte("fixture"), 0600); err != nil {
 				t.Fatal(err)
@@ -269,5 +269,112 @@ func TestOutgoingDataTempCleanupFailureSuppressesCompletion(t *testing.T) {
 				t.Fatal("temp cleanup error became completion or erased delivery evidence", err)
 			}
 		})
+	}
+}
+
+func TestOutgoingDataTempCleanupFaultBlocksReadmission(t *testing.T) {
+	for _, ack := range []bool{false, true} {
+		for _, callerCancel := range []bool{false, true} {
+			name := map[bool]string{true: "confirmed", false: "unconfirmed"}[ack] + "/" + map[bool]string{true: "caller_cancelled", false: "live_caller"}[callerCancel]
+			t.Run(name, func(t *testing.T) {
+				ts, h := dataFixture(t)
+				// Teardown handles the pre-fix RED state too; the required fault
+				// and shutdown outcomes are asserted explicitly below.
+				defer func() {
+					ts.mu.RLock()
+					faulted := ts.controlFault
+					ts.mu.RUnlock()
+					var want error
+					if faulted {
+						want = errRuntimeCleanup
+					}
+					controlStop(t, h, want)
+				}()
+				src := t.TempDir()
+				if err := os.WriteFile(filepath.Join(src, "value"), []byte("synthetic owned archive"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				temp := folderArchiveTemp(t)
+				var owned string
+				validOwner := func(dir string) bool {
+					absolute, err := filepath.Abs(dir)
+					root, rootErr := filepath.Abs(temp)
+					return err == nil && rootErr == nil && filepath.Dir(absolute) == root && strings.HasPrefix(filepath.Base(absolute), "nearmitra-folder-")
+				}
+				t.Cleanup(func() {
+					// Test-only recovery after the sending stack and runtime have
+					// retired. Never call the failed production cleanup a success.
+					if owned != "" {
+						if !validOwner(owned) {
+							t.Error("owned fixture cleanup escaped its exact temporary parent")
+							return
+						}
+						if err := os.RemoveAll(owned); err != nil {
+							t.Error(err)
+						}
+					}
+				})
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				conn := &controlTestConn{receiveContextConn: &receiveContextConn{input: bytes.NewReader([]byte(`{"type":"delivery_ack","status":"delivered","msg_id":"id"}`))}}
+				var dials, removes, completes atomic.Int32
+				ts.controlPorts.delivery = func(h *models.WireHeader, _ string) { h.RequireAck = ack }
+				ts.controlPorts.dial = func(context.Context, string, string) (net.Conn, error) {
+					dials.Add(1)
+					return conn, nil
+				}
+				cleanupErr := errors.New("synthetic retained-temp cleanup failure")
+				ts.controlPorts.removeTemp = func(dir string) error {
+					removes.Add(1)
+					if !validOwner(dir) {
+						t.Error("archive cleanup owner escaped fixture parent")
+						return cleanupErr
+					}
+					owned = dir
+					if callerCancel {
+						cancel()
+					}
+					// Deliberately retain the real, tiny archive. An error does
+					// not establish deletion or permit capacity reuse.
+					return cleanupErr
+				}
+				err := ts.sendFolder(ctx, "192.0.2.17", src, func(p models.TransferProgress) {
+					if p.Complete {
+						completes.Add(1)
+					}
+				}, models.ChatMessage{ID: "id"})
+				if !errors.Is(err, cleanupErr) || !IsDeliveryUncertain(err) || IsDeliveryConfirmed(err) != ack || IsSendCancellation(err) != callerCancel || dials.Load() != 1 || removes.Load() != 1 || completes.Load() != 0 || conn.closes.Load() != 1 {
+					t.Fatal("cleanup fault changed original cause, delivery/caller evidence or completion", err)
+				}
+				if !validOwner(owned) {
+					t.Fatal("missing retained fixture owner")
+				}
+				entries, statErr := os.ReadDir(owned)
+				if statErr != nil || len(entries) != 1 || entries[0].IsDir() {
+					t.Fatal("failed cleanup did not retain the actual owned archive", statErr)
+				}
+				ts.mu.RLock()
+				faulted, remaining := ts.controlFault, ts.outgoingControls
+				ts.mu.RUnlock()
+				if !faulted || remaining != 0 {
+					t.Fatal("failed archive cleanup returned capacity without terminal admission fault")
+				}
+				if next, nextErr := ts.beginOutgoingControl(context.Background()); next != nil || !errors.Is(nextErr, errRuntimeCleanup) {
+					if next != nil {
+						next.done()
+					}
+					t.Fatal("retained archive cleanup failure allowed readmission", nextErr)
+				}
+				controlStop(t, h, errRuntimeCleanup)
+				controlStop(t, h, errRuntimeCleanup)
+				if next, nextErr := ts.StartOwnedContext(context.Background()); next != nil || !errors.Is(nextErr, errRuntimeCleanup) {
+					t.Fatal("retained cleanup fault allowed restart", nextErr)
+				}
+				listener, ok := h.run.listener.Listener.(*reviewTransferListener)
+				if !ok || listener.closeCalls.Load() != 1 || removes.Load() != 1 || conn.closes.Load() != 1 {
+					t.Fatal("fault shutdown repeated an actual close or cleanup attempt")
+				}
+			})
+		}
 	}
 }

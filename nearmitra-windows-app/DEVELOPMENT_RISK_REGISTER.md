@@ -1,5 +1,82 @@
 # Development risk register
 
+## Current maintainer decision — scoped P7 closure approved
+
+14 December 2026. The maintainer explicitly states: **"I approve the scoped P7 final closure."**
+P7 is **SCOPED COMPLETE — Independent Windows Headless Resource Core Readiness**,
+on the accepted source/test epoch in [the final report](P7_INDEPENDENT_CORE_ACCEPTANCE.md).
+This supersedes the earlier correction hold and pending-closure status below;
+all historical PASS/FAIL/DEFERRED results and integration requirements are preserved.
+It does not certify hardware, browser, Android, WAN, deployed or release readiness.
+
+The next authorized step is repository audit and a reviewable migration proposal,
+following the complete [GitHub management document](NearMitra_GitHub_Management.md).
+See [the repository audit and migration plan](../docs/REPOSITORY_RESTRUCTURING_PLAN.md).
+**PLAN ONLY: no file moves, branch/commit/push, P8, public SDK or release work.**
+The maintainer must approve the restructuring plan first; migration and its validation
+must finish before a separate P8 decision. No runtime test/build was rerun for this
+documentation update. All closure-pending statements below are historical snapshots.
+
+## Historical decision — correction hold superseded by explicit closure approval
+
+14 December 2026. The maintainer selected **Keep P7 open for corrections**.
+Status: **OPEN — CORRECTIONS REQUESTED; closure is not approved.** The scope
+remains Independent Windows Headless Resource Core Readiness. Specific correction
+items have not yet been supplied; a concise clarification request is pending.
+Do not invent a correction list or infer approval from the earlier technical
+assessment. Preserve all source, checkpoints and executed PASS/FAIL/DEFERRED evidence.
+The engineering assessment below remains subject to the requested corrections.
+No P8, public SDKs, GitHub restructuring or release preparation may start.
+This decision changes documentation status only; no test or build was rerun.
+
+
+## Accepted scoped technical disposition — approval recorded above
+
+14 December2026. Maintainer-approved scope: Independent Windows Headless Resource
+Core Readiness. Full current37normal/race/minimum, actual MCPchild, SDKnormal/race/
+fuzz/admission/retirement, checkptr/vet/module/JS, H: Core storage, graph/isolation,
+selectedGo1.26.12 fragment stress and actual builds/scans/live PASS. Full evidence
+and limits: P7_INDEPENDENT_CORE_ACCEPTANCE.md. No Core-specific technical blocker
+demonstrated; final scoped maintainer closure is now approved above.
+
+| Risk/boundary | Current scoped disposition |
+| --- | --- |
+| R10 | Independent Core command/ResourceHost/CLI graph excludes UI/WAN/transfer/ZIP/private initializer; desktop compatibility entry remains combined |
+| R07/R15 | Actual H: native/DPAPI/recovery boundaries PASS; first-use preference-parent bug fixed. ZIP aggregate policy and historical transfer directory rename DEFERRED integration after isolation proof, never called fixed/PASS |
+| R08/R09/R11/R14/R18 | Existing actual completion ownership/retained capacity and new joined-cleanup exit classification verified; no forced native/physical stop claim |
+| R23 | Current selected1.26.12 frame/count/retained-input/cancel/EOF/blocked-output/maximumfragment performance PASS; original1.27.5FAIL preserved.32MiB is not wholeprocessRAM |
+| R24 | Exact229base/234local review + current actual/mapped scoped scans0IDs, zero supported-Core source/import gaps; actualSDKdevel attribution and legal/deployed limits retained |
+| R03/R04/R17/R20 integration | Legacy/Android/WAN migration DEFERRED; no active legacy peer/provider/import/privileged routes in supported Core. Pinned adapter/local authority remain current owners |
+| R22/browser/hardware/deployed | Explicitly DEFERRED/NOT RUN, not PASS; no P8 or release readiness inferred |
+
+Earlier full-scope rows below are historical and not erased. No user-data/backend/
+Android/dependency/privilege migration or risk exception is inferred. P8/public SDK/release remain held. Repository audit/planning is authorized;
+implementation still requires review and approval of its concrete plan.
+
+## Current disposition - 14 December 2026, after safe archive source fixes
+
+Original full-scope P7 IN_PROGRESS; no exceptions/deferred risk acceptance.
+P8/publicSDK/release remain held. Historical rows below do not supersede this.
+
+| Risk/gate | Current evidence | Required remaining work |
+| --- | --- | --- |
+| R15 archive cleanup | RED4 then current normal/race/full/minimum/vet and fixeddesktop compatibility PASS; retained cleanup faults admission before release, ACK/caller semantics preserved | Aggregate quotas/preflight/one reservation owner require explicit boardB decision; no full ZIP security claim |
+| R15 observed source types | Actual Windows file/directory symlink RED2 then GREEN0header/targetbytes, regularpositive PASS | TOCTOU/ancestor/junction/reparse and physical storage guarantees unverified; H:AccessDenied remains retained/unresolved |
+| R03/R04/R20 shared profile | Seven public corpus/test assets; fixed TEST clock, strict-v1/pin/expiry/replacement callbacks PASS across approved/minimum compilers | Legacy authenticated identity/grant/issuer cutover and actual Android TLS/Keystore still pending; no old-claim promotion |
+| R23 | Prior B1quota/SDK/race/fuzz/compat PASS preserved; original1.27.5maxfragment FAIL OPEN | Explicit1.26.12production selection was auto-review rejected before execution; specific question pending, no bypass |
+| R24 | Fresh current234SDK/52compiledfiles/10packages BASE1.9.1+patch source scan0IDs/errors; currentGo1.27.5actualsource/desktop scans0IDs | Private-source caller gap/localSDKbinary version attribution/native/legal/deployed limitations retained; future Android dependency review/verification not executed |
+| Nearby/WAN durable trust | Existing tests explicitly show failed deletion/restart re-import limitations; no false fix claim | BoardA authority/schema/generation/cutover policy and selected backend/issuer; real-user migration separately reviewed |
+| Android | Public metadata pins BC1.87threeJAR9.082MiB/strict-v1/API29+proposal; actual artifact bodies0download | BoardC narrow DEV041/044lift/dependencies/code/JVM/D8; selected AndroidOEM/device/runtime/Windowspeer tests |
+| Browser/physical/deployed | Mock browser8-case fixture prepared/syntax only; actual connection blocked beforeJavaScript | Restore browser tool; select peer/devices/backend/deployed targets and bounded consent; NOTRUN remains blocking |
+
+Current fullGo35/1554top, affected4race/522top, exactminimum2packages, vet0 and
+same-output compatibility PASS. These do not turn every P7 gate PASS. Initial
+H:package failure is retained separately from fresh C:success; no retry/AV/ACL
+change. Full candidate35race predates the later archive fixes; no current-candidate
+full-suite claim. No new Android/tool/source/permission/backend/user migration.
+Exact proposals, resources, consequences and rollback: P7_PENDING_APPROVALS.md;
+current evidence build/p7-seven-workstreams. Approval questions are pending.
+
 ## Current checkpoint - 14 December 2026; full-scope risks retained
 
 The maintainer REJECTED limited-source closure and all proposed risk/failed-test
