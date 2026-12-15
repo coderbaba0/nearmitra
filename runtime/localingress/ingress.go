@@ -4,6 +4,7 @@ package localingress
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -119,12 +120,16 @@ func wrap(next http.Handler, port int, authorized func(*http.Request) bool, bind
 			// cannot prevent a handler from acting on a short valid prefix.
 			controller := http.NewResponseController(w)
 			_ = controller.SetReadDeadline(time.Now().Add(10 * time.Second))
-			body, readErr := io.ReadAll(io.LimitReader(r.Body, limit+1))
-			if int64(len(body)) > limit || readErr != nil {
+			// Inform net/http when the limit is hit so its existing graceful-close
+			// path can deliver the rejection before closing unread chunked input.
+			body, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+			var limitErr *http.MaxBytesError
+			oversize := errors.As(readErr, &limitErr)
+			if readErr != nil {
 				_ = controller.SetReadDeadline(time.Now())
 			}
 			_ = r.Body.Close()
-			if int64(len(body)) > limit {
+			if oversize {
 				Reject(w, "Local control request exceeds its size limit", http.StatusRequestEntityTooLarge)
 				return
 			}

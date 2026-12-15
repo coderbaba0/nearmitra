@@ -62,7 +62,7 @@ func listenJSONAt(path, sid string, snapshot func() any) (net.Listener, error) {
 
 func listenJSONAtContext(ctx context.Context, path, sid string, snapshot func() any) (net.Listener, error) {
 	owner, err := startSnapshotListener(ctx, func() (net.Listener, error) {
-		return winio.ListenPipe(path, &winio.PipeConfig{SecurityDescriptor: pipeSecurity(sid), InputBufferSize: maximumSnapshot, OutputBufferSize: maximumSnapshot})
+		return listenSnapshotPipe(path, sid)
 	}, snapshot)
 	if owner == nil {
 		return nil, err

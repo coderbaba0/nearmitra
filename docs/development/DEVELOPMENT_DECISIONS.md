@@ -2024,3 +2024,181 @@ run. Old stage-only functions move verbatim into test-only experiments. All earl
 failures/history/source/private exclusions/licenses and integration deferrals stay.
 Actual correction still requires all8 hosted PASS before integration. No P8,
 release, dependency/minimum/tool-pin change or permission-policy waiver.
+
+## DEV-181 - Accept exact source/PR validation; stop on the new merged-develop failure
+
+15 December 2026. Actual native correction2681488 passes all eight required hosted
+checks, and PR14 independently passes its eight PR checks. The authorized merge
+creates develop75fe397 with parents0342bbd/2681488 and exactly the validated tree;
+1832088/d848020 and all history are retained. No main-specific history is removed.
+
+The required postmerge validation then fails its full Windows race command in
+core/resource, package0.215s/exit1. All eight original strict ACL variants pass
+in the same execution. The unchanged tree and prior PASS do not override this
+new FAIL. Exact failing test, assertion/panic/race warning and cause remain
+unknown: the reporter's exact (Package, Test) filter can hide named output on a
+package-only failure, and this completed run has no uploaded evidence artifact.
+No flake classification or automatic rerun is justified by the available record.
+
+Apply the maintainer's explicit stop/report rule: no main PR/merge, feature
+creation, additional push or P8 implementation. Preserve the completed merge and
+failed receipts; no reset/revert/history rewrite is inferred. Save local notes
+and narrow Android runner-document clarification without staging/committing them.
+On continuation, first review bounded package-failure reporting with structured
+events/synthetic controls, then capture the actual failed diagnostic before
+choosing an underlying fix. Only genuinely corrected, fully validated subsequent
+PR/postmerge results can resume integration. Remote settings remain unchanged.
+Evidence: target-refresh merge-pr-14/stop-state/hosted49499631370 and the empty
+develop-failed-artifacts listing. All earlier failed and deferred states remain.
+
+## DEV-182 - Synchronize the demonstrated fixture read and preserve package failure context
+
+15 December 2026. The maintainer explicitly requests diagnosing/fixing the sole
+merged-develop race failure. Bounded20-repeat local reproduction on unchanged
+resource source captures a real race: refreshLocked writes selected under mu,
+while the late-phone/reselection test reads selected/epoch without mu despite
+the independent local provider still being able to complete. The original hosted
+stack was not retained; do not invent it or claim a different production fault.
+
+Keep the existing production owner and all assertions. Capture the same nil-safe
+route/session/originalEpoch+2 condition under mu, unlock before t.Fatal, and leave
+the pending provider/drain/history/late-result behavior intact. No production Go
+change, sleep, suppression, retry, skipped assertion or changed timeout is needed.
+
+Repair CI projection separately: retain structured bounded failure metadata and
+all failed-package output, reassemble fragmented named-test text, retain recent
+panic/race context outside the log tail and bound escaped JSON bytes/field counts.
+Recent run events are diagnostics, not active-owner authority. Original command
+exit and failure/race require gates remain unchanged. Actual race replay remains
+exit1 while now exposing the warning, test name and both source locations.
+
+Whole-package race20 PASS2,060/35.864s/zero warnings, normal/minimum103 each,
+vet0/gofmt and12 runner controls PASS; independent reviews find no demonstrated
+blocker. Opt-in workload measurements remain skipped. Preserve original race,
+reporter RED/flood RED and external-cache setup failure; use only owned process-
+local cache for corrected preparation, never alter global configuration or ACLs.
+Publish this complete narrow candidate normally for actual hosted validation,
+then require corrective PR and merged-develop checks before main/feature work.
+No P8 implementation, tool/dependency upgrade, remote settings or release.
+Evidence/scoped rollback: build/core-race-fix-20261215; restore only owned test,
+runner and continuity hunks together, preserving all accepted native/Core history.
+
+## DEV-183 - Preserve the demonstrated fixture correction; stop on newly exposed gates
+
+15 December 2026. Publish reviewed test/reporter correction8523cff normally after
+actual local race RED, fixed20-repeat GREEN, affected normal/minimum/vet/gofmt and
+12 reporting controls/independent reviews. Retain its six-path checkpoint and
+exact remote readback. The current full hosted result then fails minimum native
+bootstrap Close (120s) and race Nearby active-cancellation error identity. Neither
+is the previously captured resource read/write race; neither is established as
+a new data race, metadata leak, OS permission cause or harmless flake.
+
+The corrected reporter preserves exact test names, panic stack and assertion,
+without changing exit codes, so report these gates honestly. Stop integration:
+no corrective PR, merge, new push, feature branch or P8 implementation. Save local
+continuity notes; preserve mainf3bacc5/develop75fe397 and all history. Do not revert
+the justified fixture mutex or suppress either newly observed failure merely to
+obtain green. No timeout, tool pin, dependency, trust/wire/permission policy change.
+
+On continuation, first capture actual native Accept/Close transitions/error/errno
+through the existing test-only listener injection and reproduce cancellation error
+mapping with controlled transport gates. Bounded shutdown uncertainty must remain
+pending/failure until actual native completion. Choose only the correction proved
+necessary, then require complete relevant validation and all eight hosted source,
+PR and merged-develop gates. Evidence: build/core-race-fix-20261215/hosted and the
+independent native stack review. Existing source/SDK/security/deferred limits stay.
+
+## DEV-184 - Retire native acceptance before Close; preserve actual cancellation during setup
+
+15 December 2026. Maintainer explicitly continues both corrections. Native proxy
+RED captures errno995 after Close entry, acceptDone true, rawClose pending and
+listenerRoutine back at outer select. Pinned go-winio0.6.2 consumes a one-shot
+close signal inside connect but does not classify every cancellation result as
+listener termination. [Upstream source](https://github.com/microsoft/go-winio/blob/v0.6.2/pipe.go)
+and [Windows cancellation semantics](https://learn.microsoft.com/en-us/windows/win32/fileio/cancelioex-func)
+support the observed boundary; no library/tool upgrade or cache patch is selected.
+
+Use one private native-ingress coordinator at the existing snapshot listener.
+Serialize Accept, latch stopping before later native admission, and wake a pending
+Accept with one retained same-path/current-user verified connection. Hold it until
+actual Accept and rejected-server cleanup return, join its own cleanup, then call
+raw Close once without a concurrent Connect. Stop cannot dispatch a snapshot.
+Failed wake must stay honestly pending until independent actual return, never
+trigger unsafe fallback Close, a retry or successful timeout. Error/owner checks
+retain static completed faults. Existing root/IPC lifetimes, two-second budgets,
+ACL/remote rejection, buffers, public contracts and pinned dependencies stay.
+
+A test first caught overbroad suppression of a real wake failure after an Accept
+completed; only cancellation of an unneeded dial may be ignored. Owner errors on
+returned connections and other real failures always fault. Retain that RED.
+Deterministic lifecycle tests plus final384-owner native cycles per compiler/mode
+prove actual retirement and unchanged response/callback counts in executed scope.
+
+For Nearby metadata, cancellation can Close the carrier before SetDeadline. Check
+ctx.Err only on that setup failure, preserving caller cancellation/deadline and all
+live setup-error classifications. Deterministic RED/positive controls prove zero
+IO and one actual Close; original actual-client/fallback tests remain intact.
+
+Final affected normal29+28 separately, minimum57/race57/zero warnings, vet0/gofmt
+and independent review PASS. Native1920-loop compatibility evidence is separate
+from final suites; no capacity claim. Sandboxed DPAPI preparation failed, then
+same-source actual-user/synthetic-profile checks passed, with no global/ACL/data
+change. Preserve all source/history/licenses/SDK pins and raw failures. Publish
+the complete narrow candidate; actual hosted source/PR/postmerge gates remain
+required before main/feature. No P8 implementation, release or remote settings.
+Evidence/scoped rollback: build/ci-two-gates-fix-20261215; reverse only the ingress
+helper/factory/new tests, three-line client check and owned continuity hunks.
+
+## DEV-185 - Explicit private nil rejection avoids a Windows hardware exception
+
+15 December 2026. Hosted candidate07618c8 fails normal AND race at the same
+intentional nil-certificate test; the exception handler runs below its goroutine
+stack and traceback printing subsequently faults. The installed approved runtime
+contains the exact guard; [official Go issue81238](https://github.com/golang/go/issues/81238)
+documents this failure class. This runner's CPU and lack of prior corruption are
+not proved. Local unchanged count2000 PASS does not reproduce or erase hosted FAIL.
+
+Choose a nil check and ordinary static panic in the existing private fingerprint
+wrapper before dereference. Preserve nil->panic/no fingerprint and valid/empty
+SPKI hashing, TLS/pin/key/identity/grant behavior. Its invalid-call panic type/value
+had no caller contract; it now becomes a fixed string. Keep the original test's
+panic assertion and additionally require the explicit path. Old runtime.errorString
+fails deterministic RED; all five identity contracts count200 then pass1,000top.
+Do not pad test stacks, skip/retry, suppress fatal guards, patch runtime/compiler
+or change dependencies to make the check green. This is a narrow avoidance of the
+demonstrated deliberate fault, not a general upstream-runtime repair or clearance.
+
+Full affected extension/identity normal215/23.461s, minimum215/28.985s and
+race215/48.550s/zero warnings, vet0/gofmt and independent/cumulative reviews PASS.
+Publish the complete five-path correction normally, retain failed076 and all prior
+receipts, then require all eight actual source, PR and postmerge checks before
+main/feature. Keep current develop/main/history, private configs/licenses/SDK pins
+and all P7 integration deferrals. No P8 implementation or remote setting change.
+Evidence/scoped rollback: build/ci-nil-certificate-fix-20261215; reverse only the
+two owned source/test hunks and matching continuity additions after hash checks.
+
+## DEV-186 - Signal HTTP overflow through the existing net/http response owner
+
+15 December 2026. Hosted6004d04 is seven PASS/one minimum-Go FAIL: unchanged
+oversized chunked UI fixture gets connection reset before reading413. Actual
+local unchanged count200 reproduces it. Pinned net/http body.Close can time out
+without earlyClose, allowing immediate close/unread framing to reset the response;
+the previous LimitReader did not signal requestBodyLimitHit.
+
+Use eager ReadAll(http.MaxBytesReader(w,r.Body,limit)) before dispatch. Its typed
+MaxBytesError retains static413/Connection:close and tells the same response owner
+to use its existing graceful-close path. Keep authorization/binding, whole-body
+preflight/valid-prefix rejection, exact1MiB/1KiB/4KiB limits and maximum limit+1
+underlying read, bulk exemptions, deadline/error projection and original Close.
+No replacement listener/owner, custom sleep/retry, cap/deadline/tool change or
+universal TCP-delivery claim. [Standard API](https://pkg.go.dev/net/http#MaxBytesReader)
+and the actual pinned server.go/request.go define this integration.
+
+Do not weaken the failing fixture: keep original payload AND CRLF, open socket,
+missing final chunk, three-second bound and413/close/no-dispatch assertions.
+Minimum count100 PASS54.405s; normal/minimum/race ingress+Core host+UI363 each,
+zero race warnings, vet0/gofmt and independent composition/lifecycle review PASS.
+Original ResponseWriter reaches net/http in both current compositions. Preserve all prior
+failures and require all eight actual source/PR/postmerge checks before promotion.
+No P8 implementation, private/generated publication, remote settings or release.
+Evidence/beforecopies/scoped rollback: build/ci-ingress-close-fix-20261215.

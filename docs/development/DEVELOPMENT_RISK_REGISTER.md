@@ -1,5 +1,148 @@
 # Development risk register
 
+## Current ingress candidate - standard overflow-close signaling; no assertion removed
+
+15 December 2026. Candidate6004d04 normal/race and five other hosted checks PASS;
+minimum fails the exact oversized chunked UI request with an immediate TCP reset.
+Original local count200 reproduces it. Eager LimitReader preflight detected the
+cap but did not set net/http's body-limit state; expired-deadline Close could then
+skip its graceful-close path while unread chunk framing races the response.
+
+ReadAll(MaxBytesReader) now signals the same cap before dispatch and projects
+typed overflow to the same413/Connection:close. Authorization/order, whole-body
+preflight, all three limits, bulk/stream behavior, errors/deadlines and original
+body cleanup stay. Existing stdlib500ms close behavior is retained through actual
+connection cleanup; no custom retry/delay or new quota. Exact original network
+test, bytes, CRLF, missing final chunk, deadline and all assertions are unchanged;
+minimum count100 PASS54.405s. Normal/minimum/race363 each/zero warnings, vet0/gofmt
+and independent composition/read-bound/lifecycle review PASS.
+
+This avoids the demonstrated response-discard path; it does not guarantee delivery
+against every continuing/malicious peer. Keep all failed receipts and actual hosted
+source/PR/postmerge gates; no merge/main/feature/P8 while a required check fails.
+Pins/licenses/SDK/private exclusions and all deferred integration requirements
+remain. Evidence/scoped rollback: build/ci-ingress-close-fix-20261215, only the
+shared ingress read/classification hunk and matching continuity additions.
+## Current correction - deliberate nil fault avoided; hosted gates remain required
+
+15 December 2026. Candidate07618c8 normal/race hosted tests both abort at the
+intentional nil-certificate fingerprint call. Runtime handler SP is below the
+goroutine stack; unsafe.Slice occurs during its traceback. This matches
+[Go's Windows exception-stack issue81238](https://github.com/golang/go/issues/81238),
+but this runner's CPU and absence of prior corruption are not established. Local
+original count2000 PASS is not a reproduction of that hosted fatal or a waiver.
+
+An explicit static Go panic before the private nil dereference preserves nil
+rejection without requesting that hardware exception. Existing panic assertion
+remains, now with a deterministic explicit-panic RED/GREEN; valid/empty SPKI and
+all TLS/pin/permission policy stay. Final affected normal/minimum/race215 each,
+zero race warnings, vet0/gofmt and independent reviews PASS. This does not fix or
+clear the upstream runtime generally. No other matching intentional recovered nil
+hardware fault was found in the reviewed project test owners.
+
+All eight source/PR/merged-develop hosted gates are still mandatory. Preserve both
+failed076 lanes, earlier resource/native-close/cancellation receipts, SDK/pins and
+all deferred integration/hardware/browser/deployed requirements. Main/feature/P8
+stay gated; no retry-to-green, tool/runtime patch, suppression or release. Evidence:
+build/ci-nil-certificate-fix-20261215 and prior hosted run49514475157.
+
+## Current candidate - native ingress quiescence and cancellation identity verified locally
+
+15 December 2026. Local native RED captures Accept995 after Close while raw Close
+still waits; same outer-select topology matches the hosted stall. One owned
+same-pipe wake now retires pending acceptance before the unchanged raw Close,
+with exact same-user owner/ACL checks and no snapshot/provider call. Failed wake
+or native cleanup remains pending/static fault until actual completion; a bounded
+wait is never closure. No retry, dependency upgrade, permission or timeout change.
+
+The separate SetDeadline cancellation race is deterministically RED then GREEN:
+actual cancelled callers keep ctx.Err while live setup failures retain the old
+static unavailable classification. Existing trust/wire/fallback contracts remain.
+Affected normal29+28 (separate), minimum57/race57 and vet0 pass; actual native and
+controlled pending/fault/one-attempt assertions remain exact. Old failed helper/
+sandbox setup and all hosted failures remain. This is a reviewed local candidate,
+not hosted/deployed acceptance; source/PR/postmerge gates still precede main and
+feature work. P8 and every deferred integration requirement stay held as before.
+
+## Current hosted blockers - native IPC close stall and cancellation-error assertion
+
+15 December 2026. Candidate8523cff is published with the narrow resource test-lock
+correction and bounded package-failure reporting, but required hosted minimum and
+race gates FAIL. Minimum's bootstrap sanitization test times out in deferred
+listener.Close; raw go-winio Close waits for doneCh while listenerRoutine is at
+outer select. Actual Accept error/errno is unknown. Race's Nearby control active-
+cancellation test receives static unavailable instead of context.Canceled; this
+is an error-identity assertion, not a reported data race or proved disclosure.
+
+The original local resource DATA RACE and fixed count20 PASS remain valid scoped
+records. New failures cannot be called flakes, waived or hidden by that success.
+No library/tool change, deadline increase, retry, test exclusion or source fix is
+implemented for these new observations. Main/develop remain unchanged since PR14,
+and no corrective PR/feature/P8 implementation proceeds. Preserve all failed logs.
+See [the current stop and diagnostic plan](DEVELOPMENT_STATUS.md); independent
+native read-only review gives a mechanism hypothesis, not a confirmed root cause.
+
+## Current race candidate - reproduced test-fixture race fixed locally; hosted gate open
+
+15 December 2026. The explicit fix request resumes the stopped race investigation.
+Bounded local reproduction captures an unsynchronized private selected/epoch read
+in the phone reselection test while the actual Workspace worker refreshes selection
+under its existing mutex. The correction observes the same assertion under that
+mutex; no production Go, permission, dependency or public contract changes.
+
+Whole resource package race count20 PASS2,060/zero warnings, normal/minimum PASS103
+each, vet0 and independent review PASS. Reporter package-only fallback, bounded
+escaped JSON/context and actual retained race replay pass12 controls without
+changing failure status; old failures remain. The exact original hosted stack is
+unavailable, and current hosted acceptance remains OPEN until the reviewed actual
+candidate passes. Local success does not override develop75fe397's failed race.
+
+The external-cache preparation AccessDenied is retained separately; owned process-
+local GOCACHE resolves test preparation without global/ACL changes. Main/feature,
+P8/public SDK/release and all deferred integration gates remain unchanged. Evidence:
+build/core-race-fix-20261215; previous stop/review records below remain historical.
+
+## Current integration blocker - merged develop full race fails in core/resource
+
+15 December 2026. After source2681488 and PR14 each pass all eight checks, the
+authorized two-parent merged develop75fe397 independently FAILS the full Windows
+race command in core/resource (package0.215s, exit1). Exact test/root cause and
+whether a race warning/assertion/panic occurred are UNKNOWN. The package tree
+matches the validated source. All eight strict native ACL variants pass in this
+same execution; do not reclassify this as the demonstrated ACL duplication issue.
+
+The CI reporter can omit named-test output on package-only failures; no artifact
+is uploaded for this run, leaving only the package FAIL/exit1 visible. Preserve
+the failed receipt and correct bounded evidence projection before another
+authorized diagnostic run. Do not weaken gates, label this flaky or rerun for a
+green result. Final seven PASS/one race FAIL, including Android PASS, cannot
+authorize main.
+No main PR, feature branch, further push/merge or P8 implementation. See current
+[status and exact next steps](DEVELOPMENT_STATUS.md). Earlier source-acceptance
+and resolved-ACL observations below keep their bounded historical scope.
+
+## Native replacement finding - resolved in the executed hosted Windows scope
+
+15 December 2026. Actual correction `2681488` passes all eight required hosted
+checks, including full normal/race/minimum and all eight unchanged strict native
+staging cases in each Windows lane. The demonstrated legacy-target refresh
+preserves exact captured controls/principals/ordered ACEs and stable metadata
+before ordinary native replacement. Earlier failed candidates remain FAIL.
+
+This closes the demonstrated supported-Core publication finding for the executed
+source/synthetic scope. Additional WRITE_DAC for legacy inherited targets,
+documented obsolete API rationale, cooperating-writer/nonhostile-directory
+boundary and unqueried SACL contents remain explicit. Actual AccessCheck and
+backup future propagation are NOT RUN. No privilege workaround, broad effective
+access/security clearance, deployed guarantee or H: transfer-folder incident fix.
+
+PR14 passes all eight PR checks and merges as develop75fe397; its independent
+postmerge verdict is seven PASS/one race FAIL, detailed in the current blocker
+above. Main promotion remains stopped. Missing remote branch protection/security features are
+recorded and unchanged, never treated as waived project validation. P8/public
+SDK/release and all deferred integration gates remain. The earlier OPEN sections
+below record their original epochs and are superseded only by this bounded result.
+
 ## Native legacy descriptor - demonstrated preservation correction awaiting hosted acceptance
 
 15 December 2026. Same-parent hosted experiments on e9366cb identify an exact

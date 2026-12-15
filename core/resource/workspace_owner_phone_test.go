@@ -129,7 +129,12 @@ func TestWorkspacePhonePortDiscardsLateResultsAfterCancelOrReselection(t *testin
 					if err := w.SelectPeer("phone-a"); err != nil {
 						t.Fatal(err)
 					}
-					if w.selected.RouteIP != originalPeer.RouteIP || w.selected.DiscoverySession != originalPeer.DiscoverySession || w.epoch != originalEpoch+2 {
+					// The local provider may still refresh selection while the phone
+					// is blocked. Observe the owner state under its existing mutex.
+					w.mu.Lock()
+					sameSelection := w.selected != nil && w.selected.RouteIP == originalPeer.RouteIP && w.selected.DiscoverySession == originalPeer.DiscoverySession && w.epoch == originalEpoch+2
+					w.mu.Unlock()
+					if !sameSelection {
 						t.Fatal("fixture did not return to the same route/session in a new selection epoch")
 					}
 				}
