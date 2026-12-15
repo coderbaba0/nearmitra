@@ -68,6 +68,9 @@ func describeStream(ctx context.Context, raw net.Conn, local *Identity, serverPi
 	defer stopCancel()
 	deadline, _ := ctx.Deadline()
 	if raw.SetDeadline(deadline) != nil {
+		if ctx.Err() != nil {
+			return Description{}, ctx.Err()
+		}
 		return Description{}, ErrUnavailable
 	}
 	conn := tls.Client(raw, &tls.Config{

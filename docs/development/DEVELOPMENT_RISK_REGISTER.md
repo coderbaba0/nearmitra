@@ -1,5 +1,41 @@
 # Development risk register
 
+## Current candidate - native ingress quiescence and cancellation identity verified locally
+
+15 December 2026. Local native RED captures Accept995 after Close while raw Close
+still waits; same outer-select topology matches the hosted stall. One owned
+same-pipe wake now retires pending acceptance before the unchanged raw Close,
+with exact same-user owner/ACL checks and no snapshot/provider call. Failed wake
+or native cleanup remains pending/static fault until actual completion; a bounded
+wait is never closure. No retry, dependency upgrade, permission or timeout change.
+
+The separate SetDeadline cancellation race is deterministically RED then GREEN:
+actual cancelled callers keep ctx.Err while live setup failures retain the old
+static unavailable classification. Existing trust/wire/fallback contracts remain.
+Affected normal29+28 (separate), minimum57/race57 and vet0 pass; actual native and
+controlled pending/fault/one-attempt assertions remain exact. Old failed helper/
+sandbox setup and all hosted failures remain. This is a reviewed local candidate,
+not hosted/deployed acceptance; source/PR/postmerge gates still precede main and
+feature work. P8 and every deferred integration requirement stay held as before.
+
+## Current hosted blockers - native IPC close stall and cancellation-error assertion
+
+15 December 2026. Candidate8523cff is published with the narrow resource test-lock
+correction and bounded package-failure reporting, but required hosted minimum and
+race gates FAIL. Minimum's bootstrap sanitization test times out in deferred
+listener.Close; raw go-winio Close waits for doneCh while listenerRoutine is at
+outer select. Actual Accept error/errno is unknown. Race's Nearby control active-
+cancellation test receives static unavailable instead of context.Canceled; this
+is an error-identity assertion, not a reported data race or proved disclosure.
+
+The original local resource DATA RACE and fixed count20 PASS remain valid scoped
+records. New failures cannot be called flakes, waived or hidden by that success.
+No library/tool change, deadline increase, retry, test exclusion or source fix is
+implemented for these new observations. Main/develop remain unchanged since PR14,
+and no corrective PR/feature/P8 implementation proceeds. Preserve all failed logs.
+See [the current stop and diagnostic plan](DEVELOPMENT_STATUS.md); independent
+native read-only review gives a mechanism hypothesis, not a confirmed root cause.
+
 ## Current race candidate - reproduced test-fixture race fixed locally; hosted gate open
 
 15 December 2026. The explicit fix request resumes the stopped race investigation.

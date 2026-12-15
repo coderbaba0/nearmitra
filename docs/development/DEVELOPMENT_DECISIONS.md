@@ -2082,3 +2082,69 @@ then require corrective PR and merged-develop checks before main/feature work.
 No P8 implementation, tool/dependency upgrade, remote settings or release.
 Evidence/scoped rollback: build/core-race-fix-20261215; restore only owned test,
 runner and continuity hunks together, preserving all accepted native/Core history.
+
+## DEV-183 - Preserve the demonstrated fixture correction; stop on newly exposed gates
+
+15 December 2026. Publish reviewed test/reporter correction8523cff normally after
+actual local race RED, fixed20-repeat GREEN, affected normal/minimum/vet/gofmt and
+12 reporting controls/independent reviews. Retain its six-path checkpoint and
+exact remote readback. The current full hosted result then fails minimum native
+bootstrap Close (120s) and race Nearby active-cancellation error identity. Neither
+is the previously captured resource read/write race; neither is established as
+a new data race, metadata leak, OS permission cause or harmless flake.
+
+The corrected reporter preserves exact test names, panic stack and assertion,
+without changing exit codes, so report these gates honestly. Stop integration:
+no corrective PR, merge, new push, feature branch or P8 implementation. Save local
+continuity notes; preserve mainf3bacc5/develop75fe397 and all history. Do not revert
+the justified fixture mutex or suppress either newly observed failure merely to
+obtain green. No timeout, tool pin, dependency, trust/wire/permission policy change.
+
+On continuation, first capture actual native Accept/Close transitions/error/errno
+through the existing test-only listener injection and reproduce cancellation error
+mapping with controlled transport gates. Bounded shutdown uncertainty must remain
+pending/failure until actual native completion. Choose only the correction proved
+necessary, then require complete relevant validation and all eight hosted source,
+PR and merged-develop gates. Evidence: build/core-race-fix-20261215/hosted and the
+independent native stack review. Existing source/SDK/security/deferred limits stay.
+
+## DEV-184 - Retire native acceptance before Close; preserve actual cancellation during setup
+
+15 December 2026. Maintainer explicitly continues both corrections. Native proxy
+RED captures errno995 after Close entry, acceptDone true, rawClose pending and
+listenerRoutine back at outer select. Pinned go-winio0.6.2 consumes a one-shot
+close signal inside connect but does not classify every cancellation result as
+listener termination. [Upstream source](https://github.com/microsoft/go-winio/blob/v0.6.2/pipe.go)
+and [Windows cancellation semantics](https://learn.microsoft.com/en-us/windows/win32/fileio/cancelioex-func)
+support the observed boundary; no library/tool upgrade or cache patch is selected.
+
+Use one private native-ingress coordinator at the existing snapshot listener.
+Serialize Accept, latch stopping before later native admission, and wake a pending
+Accept with one retained same-path/current-user verified connection. Hold it until
+actual Accept and rejected-server cleanup return, join its own cleanup, then call
+raw Close once without a concurrent Connect. Stop cannot dispatch a snapshot.
+Failed wake must stay honestly pending until independent actual return, never
+trigger unsafe fallback Close, a retry or successful timeout. Error/owner checks
+retain static completed faults. Existing root/IPC lifetimes, two-second budgets,
+ACL/remote rejection, buffers, public contracts and pinned dependencies stay.
+
+A test first caught overbroad suppression of a real wake failure after an Accept
+completed; only cancellation of an unneeded dial may be ignored. Owner errors on
+returned connections and other real failures always fault. Retain that RED.
+Deterministic lifecycle tests plus final384-owner native cycles per compiler/mode
+prove actual retirement and unchanged response/callback counts in executed scope.
+
+For Nearby metadata, cancellation can Close the carrier before SetDeadline. Check
+ctx.Err only on that setup failure, preserving caller cancellation/deadline and all
+live setup-error classifications. Deterministic RED/positive controls prove zero
+IO and one actual Close; original actual-client/fallback tests remain intact.
+
+Final affected normal29+28 separately, minimum57/race57/zero warnings, vet0/gofmt
+and independent review PASS. Native1920-loop compatibility evidence is separate
+from final suites; no capacity claim. Sandboxed DPAPI preparation failed, then
+same-source actual-user/synthetic-profile checks passed, with no global/ACL/data
+change. Preserve all source/history/licenses/SDK pins and raw failures. Publish
+the complete narrow candidate; actual hosted source/PR/postmerge gates remain
+required before main/feature. No P8 implementation, release or remote settings.
+Evidence/scoped rollback: build/ci-two-gates-fix-20261215; reverse only the ingress
+helper/factory/new tests, three-line client check and owned continuity hunks.

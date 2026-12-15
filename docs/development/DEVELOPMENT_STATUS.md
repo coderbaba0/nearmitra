@@ -1,6 +1,118 @@
 # Development status
 
-## Current race correction - actual local reproduction fixed; hosted confirmation next
+## Current two-gate correction - both failures reproduced; affected validation PASS
+
+15 December 2026. Maintainer continuation explicitly requests correcting both
+remaining hosted failures. Exact diagnostic RED now captures the native close
+stall locally: three of five finite minimum-Go diagnostic executions return
+Accept errno995 after Close starts, with acceptDone true but raw Close/drained
+still pending and the library listener back at its outer select. The original
+hosted stack is preserved; this local observation supplies the missing errno.
+The first384-owner diagnostic passed and did not establish a repair; later RED
+receipts remain FAIL. No native/library source or dependency pin was altered.
+
+The snapshot ingress now explicitly serializes native Accept and fences later
+acceptance at stop. One owned connection to the exact same-user pipe wakes an
+already pending Accept and is held until actual return; shutdown connections are
+closed before callback admission. Existing protected ACL, reject-remote policy,
+owner verification, buffers, listener/parent ownership and two-second budgets stay.
+Only after acceptance/wake cleanup actually finishes is raw Close called once.
+Failed wake retains pending ownership rather than racing Close, retrying or
+claiming timeout success. Verification/Close errors remain static faults; no new
+provider request, snapshot on stop, registry, endpoint or permission is introduced.
+
+Cancellation RED is deterministic: cancel during SetDeadline, wait for the actual
+cancel-hook Close, then return net.ErrClosed. The old branch returned unavailable.
+The three-line correction returns ctx.Err when actually cancelled; a live caller's
+ordinary/timeout/protocol/unauthorized deadline-setup errors remain ErrUnavailable.
+No TLS/wire/pin/challenge/identity policy, fallback or attempt-count change.
+
+Final affected local acceptance PASS: audioipc29 normal7.050s; nearbycontrol28
+normal2.898s (separate executions), both packages57 minimumGo1.25.0 21.365s and
+57 raceGo1.26.12 30.965s/zero race warnings; vet0/1.885s and gofmt PASS. Native
+diagnostic initially verifies1,920 owners after the new shutdown sequence; final
+normal/minimum/race suites each verify384 fresh native owners and all original
+bootstrap/security/drain/cancellation regressions. These are sequential fixture
+counts, not installed capacity or hardware/deployed readiness. Deterministic
+ingress tests cover queued acceptance, exactly-once Close/wake, pending/failed wake,
+actual wake Close, owner/accepted-Close faults and idle zero work.
+
+An early helper revision incorrectly ignored a real wake failure if independent
+Accept completed first; its new fault regression failed, then error handling was
+tightened and final affected suites pass. An initial sandboxed nearby identity
+execution failed DPAPI setup; the same source and synthetic profiles passed under
+the actual user token. Preserve both receipts without changing user data, global
+configuration or ACLs. Independent code/lifecycle review finds no demonstrated
+blocker. Public safeguards enumerate1,464 files/zero listed findings; all234SDK,
+module/minimum/dependency pins/licenses and unrelated application source preserved.
+
+Evidence/beforecopies: build/ci-two-gates-fix-20261215. Publish only this complete
+reviewed correction on the existing migration branch, then require actual hosted
+source/PR/merged-develop checks. Main/feature creation stays gated; no P8, release,
+remote configuration or deferred-integration waiver. Keep1832088/d848020, current
+develop75fe397 and every failed historical checkpoint. Earlier STOP sections below
+record preceding observations and are superseded only by this explicit fix scope.
+
+## Current CI STOP - race-fixture correction published; two other hosted gates fail
+
+15 December 2026, 14:47 IST. Reviewed correction
+`8523cff3231cb666415632c255c5e7ba5ac1fe83` is committed and normally pushed to the
+existing migration branch; independent remote readback matches. Its test-only
+mutex correction and bounded reporter are locally validated as recorded below.
+The actual new hosted run is NOT accepted: six PASS, two FAIL, none pending or
+missing. Android/native PASS. No corrective PR, further merge or push.
+
+[Windows run49503758004](https://github.com/coderbaba0/nearmitra/actions/runs/49503758004)
+now exposes exact failure context through the corrected reporter:
+
+- Minimum Go1.25.0: platform/windows/audioipc times out at the unchanged120s bound
+  in TestUIBootstrapInvalidProviderResultsAreSanitized/unavailable_with_ticket.
+  The test has reached deferred listener.Close; snapshot Shutdown waits for drain,
+  raw go-winio Close waits for doneCh, and its listenerRoutine is back at its outer
+  select. Exact Accept error/errno is absent, so this is an observed native cleanup
+  stall, not an established dependency/Windows root cause or permission waiver.
+- Race Go1.26.12: protocols/nearbycontrol
+  TestControlClientCancellationAndNoPlaintextFallback/active_cancellation expects
+  context.Canceled but gets the static 'nearby control channel unavailable' error
+  at control_test.go457. This is a cancellation-error contract assertion failure,
+  not a reported DATA RACE or demonstrated metadata disclosure. The complete
+  untruncated failure-event list names this package only; it does not repeat the
+  earlier resource fixture race.
+
+Both portable lanes, normal Windows, runtime/MCP, security and Android PASS. The original
+resource race RED and its fixed count20 GREEN remain their actual executions;
+new failures do not relabel those receipts. Later SDK/actual-child race stages
+after the failing full command are NOT RUN on this candidate. No retry-to-green,
+assertion removal, timeout increase, Go/dependency change or new workaround.
+
+Apply the explicit failed-check stop rule. Main remains
+`f3bacc5d810135ee17be8b64f9f86360b839c872`; develop remains
+`75fe39730bd533e85d28fad67532416ca387ce19`. No develop-to-main PR or P8 feature
+branch exists. No P8 implementation. Preserve all history and1832088/d848020.
+
+Prepared next diagnostic scope, pending continuation:
+
+1. Capture raw native Accept/Close entry/return, actual error classification,
+   acceptDone/drained and a stack through a TEST-ONLY listener proxy at the existing
+   injected factory. Keep the current client path and exact deadlines; bounded
+   pending cleanup is FAIL/pending, never successful closure. The source-consistent
+   consumed-stop/nonterminal-Accept scenario is only a hypothesis until captured.
+2. Reproduce the active-cancellation error mapping with controlled transport gates
+   and inspect its actual return path. Preserve cancellation identity, one transport
+   attempt, no plaintext fallback and existing wire/trust/permission policy.
+3. Select only evidence-justified corrections, validate affected normal/race/minimum,
+   then require all eight source/PR/merged-develop gates before main/feature work.
+
+Evidence: build/core-race-fix-20261215/{baseline,candidate-review,checkpoint,
+push-result,scope-review}, original/fixed local race receipts and reporter controls;
+hosted/152400518421-minimum-job.log, minimum-failure-diagnostics.json,
+49503758004-failed.log and8523cff snapshots. Independent read-only IPC review
+confirms the stack topology and qualifies the missing errno; no IPC/protocol code
+was edited or tested after these new failures. Current continuity updates remain
+local/uncommitted. Remote settings and all deferred integration requirements remain
+unchanged. Earlier candidate/STOP sections below are historical observations.
+
+## Local correction and publication evidence - actual resource race fixed
 
 15 December 2026. The maintainer explicitly requests fixing the sole failed
 merged-develop race check. Its original package-only FAIL remains historical FAIL.
