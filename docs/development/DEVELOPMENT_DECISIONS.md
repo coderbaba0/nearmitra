@@ -2202,3 +2202,27 @@ Original ResponseWriter reaches net/http in both current compositions. Preserve 
 failures and require all eight actual source/PR/postmerge checks before promotion.
 No P8 implementation, private/generated publication, remote settings or release.
 Evidence/beforecopies/scoped rollback: build/ci-ingress-close-fix-20261215.
+
+## DEV-187 - Complete authorized history-preserving integration; hold P8 implementation
+
+15 December 2026. After eight exact-source and eight PR15 checks PASS, merge the
+migration correction into develop 38bb319 with parents 75fe397/f055d4b. After its
+eight actual postmerge checks PASS, create PR16; after all eight PR16 checks PASS,
+merge into main 2972970 with parents f3bacc5/38bb319. Actual main's eight checks also
+PASS. Both actual trees equal validated 56bec526c987ea6091e4ae9d86d3255010b75e6c;
+1832088/d848020, all previous history and branches remain. No squash/rebase/force,
+admin bypass, branch deletion, remote setting or release operation.
+
+Create/push feature/p8-dynamic-ui from exact verified develop 38bb319, then record
+this final documentation-only continuity checkpoint with unchanged production/
+test/dependency/SDK/license/workflow hashes. Feature's docs tip differs from its
+recorded branchpoint; final SHA/readback is in final-remote-verification.json.
+Its push has hostedCI NOT RUN under unchanged filters. Check documents and source
+preservation rather than repeat successful regressions for documentation only.
+
+P8 implementation remains NOT STARTED pending plan approval. Core and existing
+functional UI stay preserved; all deferred integrations and historical failures
+retain their status. Remote protections/security services retain their actual
+unchanged settings; manually require every project gate, never count disabled
+services as PASS. Evidence/scoped rollback: build/ci-ingress-close-fix-20261215,
+final-docs owned beforecopies/hashes; reverse only these continuity additions.

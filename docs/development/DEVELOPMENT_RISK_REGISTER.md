@@ -1,5 +1,27 @@
 # Development risk register
 
+## Current GitHub source gates PASS - integration requirements remain explicit
+
+15 December 2026. Final correction source, PR15, actual merged develop 38bb319,
+PR16 and actual main 2972970 each passed all eight required hosted contexts.
+Both merge trees equal the reviewed source; complete history/branches remain.
+Previously failed resource/native-close/cancellation/nil-fault/ingress executions
+remain failed historical evidence; no retry, weakened assertion or waiver.
+
+P8 feature branch starts at verified develop 38bb319; its final continuity-only
+checkpoint changes no source/test/SDK/license/dependency/workflow input. Feature
+push hosted CI is NOT RUN under unchanged filters; do not relabel it PASS. No P8
+implementation or release. Upstream Windows exception recovery is not generally
+repaired by the explicit private nil guard; HTTP rejection does not promise
+universal delivery under arbitrary TCP conditions. All accepted P7 integration,
+hardware/browser/deployed/distribution deferrals remain required in their scope.
+
+Remote branch protections/rules and security-service settings are unchanged;
+disabled hosted secret scanning/push protection/Dependabot are not successful
+checks. Manual eight-context gates and limited current-source safeguards retain
+their actual scope, without whole-history/binary/global security clearance.
+Final receipts: build/ci-ingress-close-fix-20261215/final-remote-verification.json.
+
 ## Current ingress candidate - standard overflow-close signaling; no assertion removed
 
 15 December 2026. Candidate6004d04 normal/race and five other hosted checks PASS;

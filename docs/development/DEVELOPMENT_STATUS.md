@@ -1,5 +1,50 @@
 # Development status
 
+## Current GitHub integration COMPLETE - validated main/develop; P8 implementation held
+
+15 December 2026. All eight required hosted checks PASS on final correction source
+f055d4b185b24e5fa7435cb14270c8bd7d903d20, its corrective PR, actual merged develop,
+the main promotion PR AND actual merged main. Five automatic workflows supply
+these eight contexts; the manual Synthetic benchmarks workflow was NOT RUN.
+Historical failed runs remain FAIL with their exact receipts and source epochs.
+No successful local regression was repeated for this documentation-only finish.
+
+- [PR15](https://github.com/coderbaba0/nearmitra/pull/15) merged migration into
+  develop 38bb319fc53228f8fc64ac5d014378e06989e42c; parents 75fe397 and f055d4b.
+- [PR16](https://github.com/coderbaba0/nearmitra/pull/16) merged verified develop
+  into main 2972970e56a55a98c6d0ae18ac55ebf7c59e89bc; parents f3bacc5 and 38bb319.
+- Both actual merge trees equal validated 56bec526c987ea6091e4ae9d86d3255010b75e6c.
+  Checkpoints 1832088/d848020, main's 19 previously unique commits, all existing
+  history and every branch are preserved; no force/rebase/squash/delete/release.
+- feature/p8-dynamic-ui was created and normally pushed from exact verified
+  develop 38bb319. The subsequent continuity checkpoint changes only these three
+  development documents; all production, test, dependency, SDK 234/license and
+  workflow inputs remain byte-identical. Final feature tip and independent remote
+  readback are recorded in build/ci-ingress-close-fix-20261215/final-remote-verification.json.
+
+The feature documentation push has hosted CI NOT RUN under unchanged push filters
+(main/develop/chore branches); it is not a new source-test PASS. Limited public
+source safeguards, changed-document links/whitespace and unchanged-input hashes
+are checked for this finish. Source normal/race/minimum: 1,593 top-level passes
+each; SDK normal/race: 451 each; actual MCP child: 2. Their executed results were
+independently retained in source-hosted-acceptance.
+These are scoped source/synthetic/hosted results, not hardware/deployed capacity.
+
+Remote settings remain unchanged: branch rules/protections remain absent; hosted
+secret scanning, push protection and Dependabot security updates remain disabled.
+All eight project gates were enforced manually; disabled services are not PASS.
+Accepted restructuring/README-only reservations, source/license/private/generated
+exclusions and independent Core/existing functional UI remain preserved.
+
+P8 IMPLEMENTATION NOT STARTED. Next action is maintainer approval/correction of
+[the P8 implementation plan](../P8_DYNAMIC_WINDOWS_UI_PLAN.md). Do not infer UI,
+public SDK/platform implementation, release or integration approval from branch
+creation. All Android identity/legacy trust/Nearby/WAN/ZIP/H: transfer/hardware/
+two-machine/browser/deployed/distribution requirements retain their existing
+DEFERRED/NOT RUN/UNRESOLVED scope in [the accepted P7 report](P7_INDEPENDENT_CORE_ACCEPTANCE.md).
+Evidence: build/ci-ingress-close-fix-20261215 plus preserved prior failure roots.
+Earlier current/candidate/STOP entries below are historical source snapshots.
+
 ## Current ingress correction - exact reset reproduced; affected validation PASS
 
 15 December 2026. Candidate6004d04's final hosted matrix is seven PASS/one FAIL.
