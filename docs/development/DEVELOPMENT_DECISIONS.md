@@ -2148,3 +2148,31 @@ the complete narrow candidate; actual hosted source/PR/postmerge gates remain
 required before main/feature. No P8 implementation, release or remote settings.
 Evidence/scoped rollback: build/ci-two-gates-fix-20261215; reverse only the ingress
 helper/factory/new tests, three-line client check and owned continuity hunks.
+
+## DEV-185 - Explicit private nil rejection avoids a Windows hardware exception
+
+15 December 2026. Hosted candidate07618c8 fails normal AND race at the same
+intentional nil-certificate test; the exception handler runs below its goroutine
+stack and traceback printing subsequently faults. The installed approved runtime
+contains the exact guard; [official Go issue81238](https://github.com/golang/go/issues/81238)
+documents this failure class. This runner's CPU and lack of prior corruption are
+not proved. Local unchanged count2000 PASS does not reproduce or erase hosted FAIL.
+
+Choose a nil check and ordinary static panic in the existing private fingerprint
+wrapper before dereference. Preserve nil->panic/no fingerprint and valid/empty
+SPKI hashing, TLS/pin/key/identity/grant behavior. Its invalid-call panic type/value
+had no caller contract; it now becomes a fixed string. Keep the original test's
+panic assertion and additionally require the explicit path. Old runtime.errorString
+fails deterministic RED; all five identity contracts count200 then pass1,000top.
+Do not pad test stacks, skip/retry, suppress fatal guards, patch runtime/compiler
+or change dependencies to make the check green. This is a narrow avoidance of the
+demonstrated deliberate fault, not a general upstream-runtime repair or clearance.
+
+Full affected extension/identity normal215/23.461s, minimum215/28.985s and
+race215/48.550s/zero warnings, vet0/gofmt and independent/cumulative reviews PASS.
+Publish the complete five-path correction normally, retain failed076 and all prior
+receipts, then require all eight actual source, PR and postmerge checks before
+main/feature. Keep current develop/main/history, private configs/licenses/SDK pins
+and all P7 integration deferrals. No P8 implementation or remote setting change.
+Evidence/scoped rollback: build/ci-nil-certificate-fix-20261215; reverse only the
+two owned source/test hunks and matching continuity additions after hash checks.

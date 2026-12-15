@@ -1,5 +1,28 @@
 # Development risk register
 
+## Current correction - deliberate nil fault avoided; hosted gates remain required
+
+15 December 2026. Candidate07618c8 normal/race hosted tests both abort at the
+intentional nil-certificate fingerprint call. Runtime handler SP is below the
+goroutine stack; unsafe.Slice occurs during its traceback. This matches
+[Go's Windows exception-stack issue81238](https://github.com/golang/go/issues/81238),
+but this runner's CPU and absence of prior corruption are not established. Local
+original count2000 PASS is not a reproduction of that hosted fatal or a waiver.
+
+An explicit static Go panic before the private nil dereference preserves nil
+rejection without requesting that hardware exception. Existing panic assertion
+remains, now with a deterministic explicit-panic RED/GREEN; valid/empty SPKI and
+all TLS/pin/permission policy stay. Final affected normal/minimum/race215 each,
+zero race warnings, vet0/gofmt and independent reviews PASS. This does not fix or
+clear the upstream runtime generally. No other matching intentional recovered nil
+hardware fault was found in the reviewed project test owners.
+
+All eight source/PR/merged-develop hosted gates are still mandatory. Preserve both
+failed076 lanes, earlier resource/native-close/cancellation receipts, SDK/pins and
+all deferred integration/hardware/browser/deployed requirements. Main/feature/P8
+stay gated; no retry-to-green, tool/runtime patch, suppression or release. Evidence:
+build/ci-nil-certificate-fix-20261215 and prior hosted run49514475157.
+
 ## Current candidate - native ingress quiescence and cancellation identity verified locally
 
 15 December 2026. Local native RED captures Accept995 after Close while raw Close

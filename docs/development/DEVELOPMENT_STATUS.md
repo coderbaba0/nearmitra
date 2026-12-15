@@ -1,5 +1,49 @@
 # Development status
 
+## Current nil-certificate correction - affected suites PASS; hosted acceptance pending
+
+15 December 2026. Continuation diagnoses candidate07618c8's normal AND race hosted
+failures at TestIdentityContractNilCertificateStillPanics in runtime/extensions.
+Both abort with 'exception dispatched below goroutine stack bottom'; the later
+unsafe.Slice fault is in runtime traceback printing. The private wrapper directly
+dereferences the intentional nil input. Approved Go1.26.12 contains this exact
+Windows exception-stack fatal guard; [upstream Go issue81238](https://github.com/golang/go/issues/81238)
+documents the matching failure class. This runner's CPU is unverified; do not
+claim a demonstrated AMX host, preceding-memory-corruption exclusion or a repaired
+Go runtime. A local unchanged-test count2000 passed, so the hosted fatal itself
+was NOT reproduced locally. Original hosted failures remain FAIL.
+
+The private fingerprint wrapper now explicitly panics on nil BEFORE dereference.
+Nil still receives no fingerprint; valid/empty SPKI hashing, TLS/pin/identity and
+grant policy remain unchanged. Only the invalid private call's previously
+unspecified panic value becomes a fixed string. The original panic assertion is
+retained and strengthened to require that explicit Go panic. Deterministic RED
+records the old runtime.errorString; GREEN covers all five identity contracts
+count200/1,000 top-level PASS. No stack padding, suppression, skip, retry, timeout
+increase, compiler/runtime patch or dependency change is used.
+
+Final affected extension+portable-identity acceptance PASS: normalGo1.26.12
+215/23.461s, exactminimumGo1.25.0 215/28.985s, raceGo1.26.12 215/48.550s with zero
+race warnings; vet0/1.321s and gofmt PASS. Independent source/caller and cumulative
+corrective-PR reviews find no demonstrated blocker. Other reviewed project test
+owners have no matching intentional recovered hardware nil dereference requiring
+this correction; this is scoped review, not proof against unrelated native faults.
+
+Evidence/beforecopies: build/ci-nil-certificate-fix-20261215; original job152437418668
+and Windows run49514475157 logs remain in build/ci-two-gates-fix-20261215/hosted.
+The preceding candidate's final hosted result is six PASS/two FAIL: minimum,
+portable2, runtime/MCP, security and Android PASS. Its normal/race failures
+name runtime/extensions only and do not repeat the earlier resource, native-close
+or cancellation assertion. Stages after the failed full command were NOT RUN.
+
+Next: publish only this complete five-path reviewed correction on the existing
+migration branch; verify all eight actual source checks, then corrective PR checks
+and merged develop before any main promotion or feature branch. Preserve1832088,
+d848020/all history, develop75fe397/mainf3bacc5 and private/generated exclusions.
+Hosted acceptance is PENDING, not inferred from local PASS. No P8 implementation,
+UI change, release, remote setting or deferred integration waiver. Older current/
+STOP sections below preserve their historical evidence and source epochs.
+
 ## Current two-gate correction - both failures reproduced; affected validation PASS
 
 15 December 2026. Maintainer continuation explicitly requests correcting both

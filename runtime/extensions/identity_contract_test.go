@@ -59,8 +59,11 @@ func TestIdentityContractEmptySPKIIsStillOnlyAHash(t *testing.T) {
 
 func TestIdentityContractNilCertificateStillPanics(t *testing.T) {
 	defer func() {
-		if recover() == nil {
+		failure := recover()
+		if failure == nil {
 			t.Error("nil synthetic certificate unexpectedly acquired a fingerprint")
+		} else if reason, ok := failure.(string); !ok || reason != "nil extension certificate" {
+			t.Errorf("nil certificate must use an explicit Go panic, got %T", failure)
 		}
 	}()
 	fingerprint(nil)

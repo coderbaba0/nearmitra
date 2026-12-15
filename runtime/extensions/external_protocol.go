@@ -33,6 +33,11 @@ func ExternalManifest() Manifest {
 	return m
 }
 func fingerprint(cert *x509.Certificate) string {
+	// Preserve nil rejection without asking Windows to dispatch a hardware fault
+	// on the goroutine's stack before Go can recover the panic.
+	if cert == nil {
+		panic("nil extension certificate")
+	}
 	return identity.FingerprintSPKI(cert.RawSubjectPublicKeyInfo)
 }
 func instanceID(pin string) string { return "simulator." + pin }
