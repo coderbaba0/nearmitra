@@ -1894,3 +1894,50 @@ strictly checking empty-stage policy before payload and after replacement. Publi
 only the reviewed diagnostic/reporting and completed cache preparation; keep the
 demonstrated native defect OPEN until actual hosted evidence supports a validated
 preservation correction. Never infer clearance from a different-token local PASS.
+
+## DEV-176 - Stop conditional integration at the confirmed native replacement failure
+
+15 December 2026.8242c24 normally published the complete pinned-SDK test-cache
+preparation and reviewed strict stage-boundary diagnostics, preserving all history.
+Final hosted result is5PASS/3FAIL, all8 completed with none missing: portable
+Core2/security/protocol-MCP/Android-Flutter PASS; three Windows lanes still FAIL. On the natural
+parent fixture every variant passes exact empty-stage policy before payload, then
+ReplaceFileW yields6 entries from3. All forced-legacy variants pass. Descriptor
+cloning is therefore not a proven correction; the privileged natural-parent
+condition and replacement inheritance need a reviewed preservation proposal.
+
+Apply the maintainer's explicit failed-check stop: no PR/merge or P8 branch/code,
+no further speculative native implementation or incomplete-fix push. Keep the
+failure/assertions/evidence, unchanged production code and completed preparation
+fixes. Status/risk record exact next steps; closeout notes remain local/uncommitted.
+Resume implementation only from a complete reviewed proposal and faithful failing
+context, retaining policy/owner/identity/byte/creation-metadata/recovery constraints.
+No blanket deduplication, merge-error suppression, privileges or release authority.
+
+## DEV-177 - Correct native replacement through the completed owned stage
+
+15 December 2026. The maintainer explicitly requests a proper fix for the supported
+Core native permission failure. This supersedes DEV-176's implementation stop for
+diagnosis/correction and reviewed normal candidate publication only; all failed
+integration gates, history and P8 restrictions remain.
+
+Choose temporary protection of the completed unpublished stage immediately before
+ordinary ReplaceFileW(flags0). A private same-object guard verifies metadata,
+principals and ordered ACEs, accepting only temporary protection/inherited-marker
+bookkeeping. The original target/parent and prepayload stage/marker/create paths
+are untouched. Original target DACL/protection/inherited markers, creation metadata
+and backup rules remain exact final requirements. Unknown failure retains the
+existing pending barrier, with no automatic stage restore/retry or ACL repair.
+
+The first new sharing tests caught security-only handles bypassing payload share
+checks; GENERIC_READ|WRITE_DAC now matches ReplaceFile's existing access needs.
+Complete config98 normal/race/minimum plus strict config+DPAPI103/vet0 pass after
+the correction. All failure receipts retained; no credential/privilege/dependency
+policy change. Independent review found no demonstrated blocker. A48-case local
+matrix proves compatibility, not the unreproduced hosted failure's repair.
+
+Publish the complete candidate for actual hosted confirmation; do not declare the
+finding fixed or integrate before all required checks pass. Evidence/proposal and
+scoped rollback ownership: build/native-acl-fix-20261215. Roll back only the added
+native call/helper/tests and owned continuity hunks as a unit, preserving all prior
+changes and immutable receipts. No source restructuring, P8 or release authority.

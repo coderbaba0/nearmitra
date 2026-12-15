@@ -307,6 +307,12 @@ func (nativeDiskOps) replace(target, stage, backup string) error {
 	if err != nil {
 		return err
 	}
+	// Freeze only the completed, unpublished stage's inherited grants. The
+	// ordinary replacement still transfers the target's original DACL and
+	// metadata; neither the target nor its parent is edited before publication.
+	if err := protectConfigReplacementStage(stage); err != nil {
+		return err
+	}
 	// No unsupported WRITE_THROUGH, ignore-ACL/merge, copy or truncating flags.
 	result, _, callErr := replaceConfigFile.Call(uintptr(unsafe.Pointer(destination)), uintptr(unsafe.Pointer(source)), uintptr(unsafe.Pointer(old)), 0, 0, 0)
 	runtime.KeepAlive(destination)

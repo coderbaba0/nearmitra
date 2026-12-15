@@ -1,5 +1,115 @@
 # Development status
 
+## Native Windows permission preservation - reviewed local candidate PASS; hosted verification next
+
+15 December 2026. The maintainer explicitly asks to fix the demonstrated hosted
+Windows permission failure correctly. Resume diagnosis and a narrow, evidenced
+native correction from8242c24; preserve the three inherited uncommitted closeout
+documents and every earlier receipt. Baseline/beforecopies/public tracked hashes:
+build/native-acl-fix-20261215/baseline.json. No merge or P8 implementation starts
+before the required validation gates pass.
+
+First isolate parent inheritance from natural-vs-legacy descriptor preparation:
+the previous generated legacy parent also changed its ACL. Test same-parent
+fixtures and exact opened-object policy/owner/group before payload and after
+publication. Investigate only the owned stage, keeping original target/parent
+permissions unchanged. A candidate must preserve final ordered ACEs/rights/flags,
+protection, principals, file identity/complete bytes, creation metadata, backup and
+pending recovery behavior. No privilege enablement, deduplication of failed policy,
+ignore-ACL flags, dependency/tool-pin changes or real-user file operations.
+
+Review the concrete native proposal before adoption. Validate the reproduced
+failure and focused package normal/race/exact-minimum/native safety tests, then
+the necessary current-candidate and hosted gates. Prior5PASS/3FAIL stays historical;
+this new authorization is not a PASS or approval of a particular unproved fix.
+
+The reviewed candidate now protects only the completed unpublished stage inside
+native replace, then uses the same flags0 ReplaceFileW. Its same opened-object
+checks retain identity, byte extent, creation/write metadata, principals and every
+ordered ACE except permitted temporary inherited-marker clearing/protection.
+The original target/parent, initial empty stage, locks, markers, first-create and
+recovery rules stay unchanged. Final published DACL/protection/inherited markers
+remain subject to every existing strict assertion; no duplicate is accepted.
+
+Local complete config98top-level tests PASS on Go1.26.12 normal7.511s/race27.703s
+and exact minimum1.25.0 normal8.587s, zero skip/race warnings. Complete config+DPAPI
+strictcheckptr2 PASS103top/8.464s; configvet PASS0/0.782s. New native coverage checks
+target/backup policy, identity/bytes/creation time, stage idempotence, sharing and
+unsupported-object refusal, retained recovery/fresh-owner refusal/no retry, and
+negative ACE/principal/default/control changes. Existing8 stage experiments are
+byte-unchanged. Independent code/recovery review found no demonstrated blocker.
+
+Initial restricted local run FAILED: current-user DPAPI cases and two new sharing
+tests. The sharing tests exposed security-only opens not establishing payload
+exclusion; the helper now requests GENERIC_READ|WRITE_DAC, already required by
+ReplaceFile. Final isolated actual-user runs pass. Preserve the failed receipt;
+no production credential policy changed. The 48-case standalone matrix establishes
+local compatibility only: ordinary replacement also passed locally and hosted
+duplication was not reproduced. Hosted natural-parent checks remain decisive.
+
+Evidence: build/native-acl-fix-20261215/proposal.json, repro, local-*.json,
+strict-*.json, baseline/beforecopies and review/checkpoint receipts. Candidate files:
+platform/windows/config/persistence_native_windows.go plus new private
+replacement_stage_windows.go/replacement_stage_windows_test.go and the three
+continuity documents. Publish only this complete reviewed candidate for the eight
+required hosted contexts; keep any new failure FAIL. No merge/P8/settings/release.
+
+## Integration STOPPED at required hosted failure - replacement boundary identified
+
+15 December 2026. Latest normally published and independently verified migration
+checkpoint: `8242c2470afdd9827c8ab1396d55a178360a424c`, parent16ae8cc, branch
+chore/monorepo-migration-20261214. Checkpoints1832088/d848020 and all history remain.
+Fresh remote main/develop still equal f3bacc5/0342bbd; feature/p8-dynamic-ui is absent.
+No PR/merge, force push, branch deletion, settings change, release or P8 code.
+The maintainer's failed-CI stop condition prevents the conditional integrations.
+
+SDK-cache correction is now confirmed by the complete hosted protocol/MCP PASS:
+[run49477681851](https://github.com/coderbaba0/nearmitra/actions/runs/49477681851).
+Both portable Core lanes, security and Android/Flutter PASS. Final result:
+5 of8 required checks PASS; Windows normal/minimum/race FAIL:
+[run49477681839](https://github.com/coderbaba0/nearmitra/actions/runs/49477681839).
+All8 checks have completed on8242c24; none is missing or pending. Current Android
+success is [run49477681828](https://github.com/coderbaba0/nearmitra/actions/runs/49477681828),
+independently verified after its earlier running snapshot. Previous16ae8cc results
+remain separate historical evidence.
+
+The new strict hosted diagnostic localizes the native failure: all descriptor
+variants preserve the exact empty-stage DACL/principals before payload; the natural
+inherited fixture changes3 entries into6 only after ReplaceFileW. Captured, AI-aware,
+DACL-only and explicit-principal copies all fail that final check. All four forced
+legacy variants pass, so neither the descriptor's visible legacy bits nor local
+unprivileged PASS alone faithfully explains the hosted natural-parent condition.
+No clone variant is an established fix. No production storage/permission code
+has been changed, no duplicate entry has been accepted, and the blocker is OPEN.
+
+Evidence: build/github-ci-resume-20261215/hosted/*-job.log and timestamped8242c24
+snapshots; staging-checkpoint/checkpoint.json/push-result.json/review.json;
+review/staging-regression-review.json; native-config/staging-regression. The actual
+empty-stage/publication test is
+platform/windows/config/native_staging_acl_windows_test.go. All eight experiment
+outcomes are reported even when successful variants share a failed package.
+Local diagnostic runs pass normal/minimum/strict checks but do not clear hosted
+Windows. All earlier failed attempts and successful accepted results are preserved.
+
+Exact next work after this stop is a reviewed preservation proposal based on the
+hosted replacement/parent-inheritance behavior. Establish natural-parent ACL/control
+and effective inheritance behavior, actual owner/group and legacy-vs-natural
+differences before selecting an implementation. Preserve exact requested policy,
+owner/group, atomic identity/bytes, creation metadata, sharing and recovery rules.
+Do not blindly deduplicate ACEs, ignore merge errors, switch replacement APIs,
+enable privileges, alter user ACLs or exclude the failing tests. A proposed native
+change must demonstrate the failing context and pass its focused normal/race/
+minimum/native gates plus all8 hosted checks before any integration resumes.
+
+Final hosted snapshot and closeout manifest:
+build/github-ci-resume-20261215/integration-stop.json. Remote main/develop/migration
+hashes were read again unchanged; no feature/p8-dynamic-ui remote branch exists.
+Current closeout notes in status/decisions/risk are local and uncommitted; index
+empty. No further code/publication is performed after reporting this blocking
+required failure. Remote already-started CI may finish independently. Local owned
+test processes have completed; no installed app was stopped. All deferred
+integration requirements remain unchanged. P8 plan approval is still required.
+
 ## Current hosted gate - four PASS; native ACL preservation remains blocking
 
 15 December 2026. Reviewed test/tooling checkpoint

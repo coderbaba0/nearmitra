@@ -1,5 +1,36 @@
 # Development risk register
 
+## Native replacement preservation - locally validated correction; hosted OPEN
+
+15 December 2026. Explicit maintainer fix authorization resumes the blocked native
+finding. Candidate protects only the completed owned stage before unchanged
+flags0 ReplaceFileW; target/parent permissions and durable recovery rules are
+unchanged. Same-object validation rejects changed grants/principals/metadata.
+Final original DACL/protection/inherited markers must still pass exact assertions.
+Local config98 normal/race/exactminimum and config+DPAPI strict103/vet0 PASS;
+negative policy and actual native recovery/exclusion tests added. Earlier local
+failure and all hosted failures remain. The48-case local matrix did not reproduce
+the hosted condition, so this is not yet hosted clearance or a closed finding.
+No policy waiver, deduplication, privilege, data migration, dependency or P8 change.
+See [current candidate status](DEVELOPMENT_STATUS.md) and
+build/native-acl-fix-20261215 for proposal, ownership, reviews and executed receipts.
+
+## Hosted replacement boundary confirmed - native preservation OPEN
+
+15 December 2026,8242c24. Final hosted result5PASS/3FAIL; all8 completed, none missing.
+Portable Core2, security, Android/Flutter and complete SDK/protocol validation PASS. All three
+Windows lanes still FAIL. New natural-parent fixtures keep exact policy on the
+empty stage and diverge3 inherited entries ->6 only after ReplaceFileW; all four
+creator-descriptor variants fail publication while forced-legacy counterparts pass.
+This localizes the observed boundary but does not yet establish a safe production
+repair or the full effective/parent-policy consequences. No source permission
+change or risk exception has been implemented. Do not normalize this failure away.
+Conditional PR/main/develop integration and P8 remain stopped under the maintainer's
+failed-check rule. See [the current stop checkpoint](DEVELOPMENT_STATUS.md).
+Any native correction must retain owner/group, policy, atomic metadata and recovery
+properties with a faithful failing-context proof. Existing accepted scope/history,
+all licenses/private exclusions and deferred integration requirements are intact.
+
 ## Current hosted native ACL finding - OPEN; integration blocked
 
 15 December 2026. At16ae8cc, Windows normal/race/minimum fail the supported Core
