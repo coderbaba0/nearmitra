@@ -1,6 +1,53 @@
 # Development status
 
-## Native Windows permission preservation - first candidate disproved; exact-stage candidate IN VALIDATION
+## Native Windows permission preservation - stage-only candidates disproved; source-boundary diagnosis
+
+15 December 2026. Hosted minimum on cfa823a FAILS the unchanged exact ACL gates.
+The new boundary log proves stored stage AI did change0x8004->0x8404, yet raw final
+target policy still becomes3 inherited entries ->6. Stage bookkeeping alone is
+therefore not the established fix. V2 removes the additional protection-induced
+ordinary-save failures; the original supported-Core ACL finding remains OPEN.
+Preserve both failed candidates and all logs; do not integrate either as repaired.
+
+Next is a same-parent diagnosis-only matrix using the raw flags0 native call:
+untouched replacement, stage-only DACL, explicit unprotected stage, target-only
+DACL, both, and target-only copied AI metadata. Target changes are TEST-ONLY on
+generated files; no production target/parent rewrite is approved or implemented.
+Require exact policy/principals/metadata before each operation and report actual
+stored controls/final exact preservation, with every existing strict assertion
+unchanged. This will distinguish original-target inheritance state from stage
+state before another production correction is selected. No merge/P8/release.
+
+The complete diagnosis-only matrix is now implemented in
+platform/windows/config/replacement_inheritance_mechanism_windows_test.go:
+one untouched owned parent, six fresh target/stage/backup sets, exact empty-stage
+and pre-replacement policy/principals/metadata, raw ReplaceFile(flags0), final
+literal ACL result plus mandatory bytes/identity/creation/principal/backup checks.
+Parent permissions must remain unchanged. TEST-ONLY target updates do not authorize
+production target normalization, which could require new WRITE_DAC on the target,
+affect future inheritance or leave changed metadata after an uncommitted failure.
+
+Final diagnostic execution PASS1top/6variants each: normal2.117s, minimum2.204s,
+strictcheckptr2 1.983s; initial executions remain separate receipts. This proves
+safe local execution, not native repair: the
+ordinary local raw case also passes. Exact-test bounded CI reporting emits at most
+12 rows/2304characters each, reassembles fragmented test2json Output lines before
+applying row bounds, preserves genuine command failures and filters other
+tests/markers; synthetic positive/failure/overflow controls PASS. An initial
+report-control worker exceeded Windows command-line length before execution;
+corrected owned-file payload/control passed, with original preparation evidence
+retained. No production source/pin/dependency/permission changes in this diagnostic
+slice. Evidence/beforecopies: build/native-acl-fix-20261215/mechanism. Hosted
+same-parent phase evidence is required before selecting the next actual repair.
+
+Current normally published candidate: `cfa823a0f2021eff69ca39fb6d0a23f2064ab3fd`,
+verified remote migration head; parent689ee46 and all accepted history preserved.
+Both portable Core checks PASS on this exact commit; other hosted checks are
+running. [Windows run49489263106](https://github.com/coderbaba0/nearmitra/actions/runs/49489263106).
+Revised candidate full local config98 normal/race/minimum and strict config+DPAPI
+103/19.503s plus vet0/0.541s PASS. Publication/review receipts are under
+build/native-acl-fix-20261215/v2. This observation is local/uncommitted pending
+the actual hosted verdict; no merge, feature branch or P8 implementation.
 
 15 December 2026. Hosted689ee46 normal/minimum FAIL: temporary stage protection
 does not stop natural-parent3->6 entry duplication. Additional ordinary-save

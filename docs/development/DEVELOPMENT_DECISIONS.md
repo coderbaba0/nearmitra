@@ -1965,3 +1965,26 @@ the complete reviewed candidate for actual hosted proof. Preserve all failed
 checks and stop dependent integrations until all required validation passes.
 Evidence and scoped ownership: build/native-acl-fix-20261215/v2, duplicate-probe,
 local/strict source-hash receipts. No permission policy waiver or P8 authority.
+
+## DEV-179 - Isolate original-target inheritance before another native correction
+
+15 December 2026. Hosted cfa823a disproves stage-only stored AI as a repair:
+before/after stage controls are0x8004/0x8404 but publication still changes3 entries
+into6. The protection and stored-stage candidates remain failed evidence; the
+additional protection regression is removed. Do not claim either as fixed.
+
+Run a diagnosis-only matrix of six fresh ordinary files in one unchanged parent,
+using raw flags0 replacement: untouched, stage DACL, stage explicitly unprotected,
+target DACL, both, target copied AI descriptor. All target mutations are TEST-ONLY;
+require unchanged policy/principals/metadata before replacement. Record final
+literal ACL drift while retaining mandatory bytes/identity/creation/backup guards
+and every existing strict application publication assertion. Bounded exact-test
+reporting must retain matrix outcomes without converting any command failure.
+
+The local matrix runs normal/minimum/strict successfully but does not reproduce
+hosted failure. Publish this complete diagnostic for actual mechanism evidence,
+not an unproved production target rewrite. Target normalization would require
+separate review of target WRITE_DAC, held readers, future inheritance and known
+uncommitted1175/1176 recovery semantics. No dedup/permission waiver, additional
+privilege, replacement-API switch, P8 or integration authority follows from this
+diagnostic. Evidence/ownership: build/native-acl-fix-20261215/mechanism.

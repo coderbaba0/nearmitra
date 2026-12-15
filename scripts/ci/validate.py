@@ -110,6 +110,16 @@ class Validation:
                        "native staging diagnostic:" in v.get("Output", "")]
             if staging:
                 print(json.dumps({"nativeStagingDiagnostics": staging[-16:]}, ensure_ascii=True), flush=True)
+            # test2json may split one long t.Log line across Output events.
+            # Reassemble this exact test's bounded stream before selecting rows.
+            inheritance_output = "".join(v.get("Output", "") for v in events
+                                         if v.get("Action") == "output" and
+                                         v.get("Test") == "TestNativeConfigReplacementInheritanceMechanisms")
+            inheritance = [line[:2304] for line in inheritance_output.splitlines()
+                           if any(marker in line for marker in
+                                  ["native inheritance parent:", "native inheritance mechanism:"])]
+            if inheritance:
+                print(json.dumps({"nativeInheritanceDiagnostics": inheritance[-12:]}, ensure_ascii=True), flush=True)
         self.results.append(record)
         (self.out / (label + ".json")).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         if result.returncode or (tests and (record["failureEvents"] or record["raceWarnings"])):

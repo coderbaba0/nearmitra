@@ -1,5 +1,18 @@
 # Development risk register
 
+## Native source/stage boundary - both stage-only candidates disproved
+
+15 December 2026. Hosted cfa823a proves actual stored stage AI0x8404 still yields
+the original3->6 publication failure. P protection and stage-only AI are not
+established repairs; the P-induced ordinary-save regression is removed in cfa.
+No original ACL assertion has been relaxed. A same-parent six-variant raw-native
+diagnostic now distinguishes original-target metadata from stage metadata; all
+target updates are confined to generated test files. Production target updates
+would add WRITE_DAC/future-inheritance/failed-save concerns and need a reviewed
+preservation proposal with evidence, not a silent policy change. Local normal/
+minimum/strict diagnostic execution and bounded reporting controls PASS; hosted
+mechanism evidence and the actual safe correction remain OPEN. No merge/P8/release.
+
 ## Native replacement - protection candidate REJECTED; exact stage candidate OPEN
 
 15 December 2026. Hosted689ee46 disproves completed-stage protection: original
