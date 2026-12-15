@@ -1,5 +1,28 @@
 # Development risk register
 
+## Current ingress candidate - standard overflow-close signaling; no assertion removed
+
+15 December 2026. Candidate6004d04 normal/race and five other hosted checks PASS;
+minimum fails the exact oversized chunked UI request with an immediate TCP reset.
+Original local count200 reproduces it. Eager LimitReader preflight detected the
+cap but did not set net/http's body-limit state; expired-deadline Close could then
+skip its graceful-close path while unread chunk framing races the response.
+
+ReadAll(MaxBytesReader) now signals the same cap before dispatch and projects
+typed overflow to the same413/Connection:close. Authorization/order, whole-body
+preflight, all three limits, bulk/stream behavior, errors/deadlines and original
+body cleanup stay. Existing stdlib500ms close behavior is retained through actual
+connection cleanup; no custom retry/delay or new quota. Exact original network
+test, bytes, CRLF, missing final chunk, deadline and all assertions are unchanged;
+minimum count100 PASS54.405s. Normal/minimum/race363 each/zero warnings, vet0/gofmt
+and independent composition/read-bound/lifecycle review PASS.
+
+This avoids the demonstrated response-discard path; it does not guarantee delivery
+against every continuing/malicious peer. Keep all failed receipts and actual hosted
+source/PR/postmerge gates; no merge/main/feature/P8 while a required check fails.
+Pins/licenses/SDK/private exclusions and all deferred integration requirements
+remain. Evidence/scoped rollback: build/ci-ingress-close-fix-20261215, only the
+shared ingress read/classification hunk and matching continuity additions.
 ## Current correction - deliberate nil fault avoided; hosted gates remain required
 
 15 December 2026. Candidate07618c8 normal/race hosted tests both abort at the

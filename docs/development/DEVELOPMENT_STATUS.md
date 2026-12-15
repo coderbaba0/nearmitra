@@ -1,5 +1,47 @@
 # Development status
 
+## Current ingress correction - exact reset reproduced; affected validation PASS
+
+15 December 2026. Candidate6004d04's final hosted matrix is seven PASS/one FAIL.
+Normal AND race now pass, including the explicit nil-certificate rejection; the
+sole minimum-Go failure is the unchanged UI test
+TestLocalIngressRejectsOversizeChunkedControlWithoutWaitingForFinalChunk. It gets
+an immediate Windows connection reset while reading413, not a final-chunk timeout.
+The same original fixture reproduces a reset in a bounded local count200 run.
+Both failed receipts remain FAIL; no corrective PR or further merge has occurred.
+
+The shared ingress used LimitReader to detect overflow but did not notify
+net/http's response owner. Its expired-deadline body Close can finish without
+marking earlyClose; unread/continuing chunk framing then permits an immediate TCP
+reset to discard the response. Pinned stdlib server/request source documents this
+boundary. Eagerly ReadAll through [MaxBytesReader](https://pkg.go.dev/net/http#MaxBytesReader)
+now reports the existing limit to net/http; its typed overflow still returns the
+same static413/Connection:close before dispatch. The whole-body preflight remains,
+so a valid JSON prefix cannot bypass the cap. Limits1MiB/1KiB/4KiB, actual maximum
+limit+1 read, authorization/binding order, bulk exemptions, read-error/deadline
+handling and actual original body Close remain. net/http's existing500ms graceful
+close path is engaged; no custom sleep/retry, timeout increase or new drain owner.
+
+The exact existing wire fixture is byte-unchanged, including post-payload CRLF,
+missing terminating chunk, open caller socket, three-second deadline, mandatory
+413/close and zero dispatch. Minimum-Go count100 now PASS54.405s; a reset is never
+accepted as PASS. Whole ingress/independent ResourceHost/desktop UI normal363
+PASS30.358s, minimum363 PASS14.176s, race363 PASS135.449s/zero warnings,
+vet0/1.506s and gofmt PASS. Independent review confirms original ResponseWriter
+forwarding in both actual compositions, same error precedence and retained cleanup.
+No source/test assertion, golden, compiler/dependency pin or permission was weakened.
+This correction concerns the demonstrated overflow response; it is not universal
+TCP delivery, broader untrusted-input or deployed readiness certification.
+
+Evidence/beforecopies: build/ci-ingress-close-fix-20261215; original hosted
+job152445391824/run49516780203 logs remain in build/ci-nil-certificate-fix-20261215.
+After this affected acceptance and independent review, publish only the complete narrow
+candidate on the existing migration branch and require all eight actual source,
+PR and merged-develop checks. Mainf3bacc5/develop75fe397,1832088/d848020/all history,
+SDK234/licenses/private/generated exclusions and deferred integrations stay.
+No P8 implementation, release or remote settings. Earlier entries retain their
+actual source epochs and failures, not a claim that this candidate is hosted PASS.
+
 ## Current nil-certificate correction - affected suites PASS; hosted acceptance pending
 
 15 December 2026. Continuation diagnoses candidate07618c8's normal AND race hosted

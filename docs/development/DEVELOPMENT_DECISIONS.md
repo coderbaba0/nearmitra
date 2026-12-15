@@ -2176,3 +2176,29 @@ main/feature. Keep current develop/main/history, private configs/licenses/SDK pi
 and all P7 integration deferrals. No P8 implementation or remote setting change.
 Evidence/scoped rollback: build/ci-nil-certificate-fix-20261215; reverse only the
 two owned source/test hunks and matching continuity additions after hash checks.
+
+## DEV-186 - Signal HTTP overflow through the existing net/http response owner
+
+15 December 2026. Hosted6004d04 is seven PASS/one minimum-Go FAIL: unchanged
+oversized chunked UI fixture gets connection reset before reading413. Actual
+local unchanged count200 reproduces it. Pinned net/http body.Close can time out
+without earlyClose, allowing immediate close/unread framing to reset the response;
+the previous LimitReader did not signal requestBodyLimitHit.
+
+Use eager ReadAll(http.MaxBytesReader(w,r.Body,limit)) before dispatch. Its typed
+MaxBytesError retains static413/Connection:close and tells the same response owner
+to use its existing graceful-close path. Keep authorization/binding, whole-body
+preflight/valid-prefix rejection, exact1MiB/1KiB/4KiB limits and maximum limit+1
+underlying read, bulk exemptions, deadline/error projection and original Close.
+No replacement listener/owner, custom sleep/retry, cap/deadline/tool change or
+universal TCP-delivery claim. [Standard API](https://pkg.go.dev/net/http#MaxBytesReader)
+and the actual pinned server.go/request.go define this integration.
+
+Do not weaken the failing fixture: keep original payload AND CRLF, open socket,
+missing final chunk, three-second bound and413/close/no-dispatch assertions.
+Minimum count100 PASS54.405s; normal/minimum/race ingress+Core host+UI363 each,
+zero race warnings, vet0/gofmt and independent composition/lifecycle review PASS.
+Original ResponseWriter reaches net/http in both current compositions. Preserve all prior
+failures and require all eight actual source/PR/postmerge checks before promotion.
+No P8 implementation, private/generated publication, remote settings or release.
+Evidence/beforecopies/scoped rollback: build/ci-ingress-close-fix-20261215.
