@@ -139,6 +139,7 @@ func TestNativeConfigNormalizesInheritedACLFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal("cannot inspect synthetic inherited-ACL fixture")
 	}
+	initialPrincipals := nativeTargetPrincipals(t, path, initial)
 	ops := &observedNativeSettings{}
 	cm := &ConfigManager{path: path, disk: &configDiskStore{path: path, ops: ops}}
 	cm.load()
@@ -151,7 +152,11 @@ func TestNativeConfigNormalizesInheritedACLFixture(t *testing.T) {
 		t.Fatalf("normalization did not publish expected synthetic bytes; native steps=%+v", ops.steps)
 	}
 	if nativeAccessSignature(initial.security) != nativeAccessSignature(after.security) {
+		logNativeAccessDifference(t, initial.security, after.security)
 		t.Fatal("normalization changed inherited access")
+	}
+	if nativeTargetPrincipals(t, path, after) != initialPrincipals {
+		t.Fatal("normalization changed the inherited fixture owner/group")
 	}
 	if checkConfigPending(path) != nil {
 		t.Fatal("successful normalization left a recovery marker")

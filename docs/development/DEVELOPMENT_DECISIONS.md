@@ -1831,3 +1831,36 @@ recorded as disabled, not silently enabled or treated as proof of clearance.
 Preserve1832088/d848020, private/generated exclusions/licenses, independent Core,
 functional UI and every integration deferral. Rollback uses reviewed owned hunks
 or a normal revert, never history rewrite. P8 remains plan-only.
+
+## DEV-174 - Resume CI diagnosis from the preserved pause checkpoint
+
+15 December 2026. The maintainer explicitly resumes the14December pause.
+Retain1739ba7 and all ancestor history, inherited uncommitted ACL tests/harness
+and saved status. Diagnose and complete the remaining CI corrections; do not
+publish incomplete fixes, bypass checks, merge with failing validation or begin
+P8. The earlier conditional PR integration sequence remains subject to its gates.
+
+Fresh remote hashes are unchanged; final1739ba7 hosted results are3PASS/5FAIL.
+Android's native Gradle task succeeded but the post-test PowerShell XML name
+property selected the JUnit attribute instead of the document tag. Correct the
+checker without changing native tests, count/error/skip requirements or pins.
+IPC ACL semantics already passed focused normal/race/minimum; retain those runs.
+Verify the generated temp-path hypothesis and native inherited-access differences
+with isolated fixtures before selecting further changes. Preserve every previous
+failed attempt and all successful local acceptance. No global tool/configuration,
+private settings, deferred integration, public SDK, release or UI authority change.
+Evidence: build/github-ci-resume-20261215. The missing prior pause-state.json is
+explicitly qualified in status; the resumed baseline records actual current bytes.
+
+The extended native probe reproduced two comparison errors without permission
+drift: nonrequested owner/group fields in a DACL-only returned descriptor, and
+INHERITED_ACE clearing after the same held old file loses its final backup name.
+Correct test comparisons to the requested DACL policy while adding explicit
+identity-checked owner/group/defaulted comparisons. Preserve every ordered ACE
+byte and documented DACL control/revision for named/linked files; only permit
+the observed asymmetric ID-clearing transition on the verified zero-link handle.
+Negative controls reject newly added ID, other flags/rights/SIDs/entries/order/
+protection/principal changes. Existing bytes, native identity, sharing, recovery
+and production permissions remain unchanged. Whole config package PASS93top on
+normal/race Go1.26.12 and exact minimum1.25.0; hosted confirmation remains gated.
+Original diagnostic-only receipts are historical steps, not the final patch.

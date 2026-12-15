@@ -63,8 +63,8 @@ func TestPipeSnapshotsAndActualUserACL(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := sd.String()
-	if !strings.Contains(text, "D:P") || strings.Count(text, "(A;") != 1 || !strings.Contains(text, ";;;"+sid+")") || !(strings.Contains(text, "(D;;GA;;;NU)") || strings.Contains(text, "(D;;FA;;;NU)")) {
-		t.Fatalf("pipe ACL is not exclusively current-user/local: %s", text)
+	if err := pipeSecurityDescriptorError(sd, sid); err != nil {
+		t.Fatalf("pipe ACL is not exclusively current-user/local: %v; %s", err, text)
 	}
 	if got := readAt(ctx, path, "S-1-5-18"); got.Available {
 		t.Fatal("client accepted an unexpected pipe owner")

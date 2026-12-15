@@ -60,9 +60,17 @@ class Validation:
         self.env["GOPATH"] = go_path
         self.env["GOMODCACHE"] = os.environ.get("GOMODCACHE") or str(Path(go_path) / "pkg/mod")
         self.env["GOCACHE"] = os.environ.get("GOCACHE") or str(user / "AppData/Local/go-build" if os.name == "nt" else Path.home() / ".cache/go-build")
-        self.temp = Path(tempfile.gettempdir()) / ("NearMitra-Repository-Migration-" + stamp)
+        # Windows runner TEMP may use an 8.3 alias. Production local-file guards
+        # deliberately reject redirected/noncanonical input; create fixtures at
+        # the resolved parent rather than weakening those guards for CI.
+        temporary_parent = Path(tempfile.gettempdir())
+        canonical_parent = temporary_parent.resolve(strict=True)
+        self.temp = canonical_parent / ("NearMitra-Repository-Migration-" + stamp)
         self.temp.mkdir()
         (self.temp / "owner.json").write_text(json.dumps({"purpose": "repository-migration-validation", "ownerToken": self.token}), encoding="utf-8")
+        print(json.dumps({"temporaryParent": str(temporary_parent),
+                          "canonicalTemporaryParent": str(canonical_parent),
+                          "ownedTemporaryRoot": str(self.temp)}), flush=True)
         profile = self.out / "profile"
         for rel in ["AppData/Local/Microsoft/Windows/PowerShell/ScheduledJobs", "AppData/Roaming"]:
             (profile / rel).mkdir(parents=True, exist_ok=True)
@@ -103,8 +111,9 @@ class Validation:
             if tests:
                 failed = {(v.get("Package"), v.get("Test")) for v in record["failureEvents"]}
                 diagnostic = "".join(v.get("Output", "") for v in events
-                                     if v.get("Action") == "output" and
-                                     (v.get("Package"), v.get("Test")) in failed)
+                                     if v.get("Action") == "build-output" or
+                                     (v.get("Action") == "output" and
+                                      (v.get("Package"), v.get("Test")) in failed))
             print(json.dumps({"failedCommand": label, "exitCode": result.returncode,
                               "stdoutTail": diagnostic[-32768:],
                               "stderrTail": stderr.decode("utf-8-sig", errors="replace")[-16384:]},

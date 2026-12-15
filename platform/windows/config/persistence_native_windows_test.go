@@ -7,7 +7,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -25,14 +24,35 @@ func nativeSettingsFixture(t *testing.T) (string, []byte) {
 }
 
 func nativeAccessSignature(sd *windows.SECURITY_DESCRIPTOR) string {
-	// AI is inherited bookkeeping, not an additional ACE or access right.
-	// Compare it exactly after replacement, and access/protection at creation.
-	header, entries, found := strings.Cut(sd.String(), "(")
-	header = strings.ReplaceAll(header, "AI", "")
-	if !found {
-		return header
+	return nativeDACLSignature(sd)
+}
+
+// Called only after an existing synthetic-fixture access assertion fails. Keep
+// the assertion unchanged and expose metadata needed to distinguish native ACL
+// drift from descriptor formatting; never log file contents or real settings.
+func logNativeAccessDifference(t *testing.T, before, after *windows.SECURITY_DESCRIPTOR) {
+	t.Helper()
+	for _, item := range []struct {
+		name string
+		sd   *windows.SECURITY_DESCRIPTOR
+	}{{"before", before}, {"after", after}} {
+		if item.sd == nil {
+			t.Logf("native access diagnostic %s: descriptor=nil", item.name)
+			continue
+		}
+		if !item.sd.IsValid() {
+			t.Logf("native access diagnostic %s: descriptor invalid", item.name)
+			continue
+		}
+		control, revision, controlErr := item.sd.Control()
+		dacl, defaulted, daclErr := item.sd.DACL()
+		aceCount := -1
+		if dacl != nil {
+			aceCount = int(dacl.AceCount)
+		}
+		t.Logf("native access diagnostic %s: control=%#04x revision=%d controlErr=%v daclDefaulted=%t daclErr=%v aceCount=%d sddl=%q",
+			item.name, control, revision, controlErr, defaulted, daclErr, aceCount, item.sd.String())
 	}
-	return header + "(" + entries
 }
 
 func TestNativeConfigInspectReadsIdentityBytesAndDACL(t *testing.T) {

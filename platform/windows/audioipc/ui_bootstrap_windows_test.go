@@ -124,8 +124,8 @@ func TestUIBootstrapSameUserPipeAndOnDemandTickets(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := sd.String()
-	if !strings.Contains(text, "D:P") || strings.Count(text, "(A;") != 1 || !strings.Contains(text, ";;;"+sid+")") || !(strings.Contains(text, "(D;;GA;;;NU)") || strings.Contains(text, "(D;;FA;;;NU)")) {
-		t.Fatalf("bootstrap pipe lacks current-user-only/network-denied DACL: %s", text)
+	if err := pipeSecurityDescriptorError(sd, sid); err != nil {
+		t.Fatalf("bootstrap pipe lacks current-user-only/network-denied DACL: %v; %s", err, text)
 	}
 	if err := verifyOwner(conn, sid); err != nil {
 		t.Fatal("current user pipe owner rejected", err)

@@ -138,7 +138,7 @@ jobs:
           $ciTests = 0; $ciFailures = 0; $ciErrors = 0; $ciSkipped = 0
           foreach ($ciReport in $ciTestReports) {
             [xml]$ciXml = Get-Content -LiteralPath $ciReport.FullName -Raw
-            if ($ciXml.DocumentElement.Name -cne 'testsuite') { throw 'Unexpected native test-report shape' }
+            if ($ciXml.DocumentElement.get_Name() -cne 'testsuite') { throw 'Unexpected native test-report shape' }
             $ciTests += [int]$ciXml.DocumentElement.GetAttribute('tests')
             $ciFailures += [int]$ciXml.DocumentElement.GetAttribute('failures')
             $ciErrors += [int]$ciXml.DocumentElement.GetAttribute('errors')

@@ -1,5 +1,201 @@
 # Development status
 
+## Resumed by maintainer - complete the hosted CI corrections before integration
+
+15 December 2026. The maintainer explicitly resumed the work paused below. HEAD
+and independently refreshed origin migration remain
+`1739ba749ed898aed342d2a1a46d65b12352236f`; remote main/develop still match the
+recorded f3bacc5/0342bbd heads. The inherited four pending test/tooling files and
+the pause-status update are preserved, with an empty index. No PR/merge, feature
+branch or P8 implementation has started. Complete/review fixes before publishing;
+all required hosted checks still gate the authorized integration sequence.
+
+Final hosted1739ba7 result is now observed: **3PASS/5FAIL**. Both portable Core
+lanes and the complete security job PASS. Windows normal/race/minimum and protocol
+FAIL as recorded below. Android also FAILS: its NDK setup, Flutter analyze/tests
+and Gradle native build/unit-test task completed successfully, but the following
+PowerShell report check failed. Existing JUnit XML has a `name` attribute;
+PowerShell's XML adapter returns that attribute through `.Name`, whereas
+`.get_Name()` returns the actual `testsuite` element tag. The one-line checker
+correction passed the existing11-test reports and negative
+controls, retaining all count/failure/error/skip gates. This does not relabel the
+old hosted job PASS. See [Android run49303518798](https://github.com/coderbaba0/nearmitra/actions/runs/49303518798).
+
+The unchanged HTTP profile/composite/Job file tests reproduce3FAIL under an owned
+directory's 8.3 alias and3PASS through its canonical path. Runner normalization
+addresses that proven mechanism; actual hosted TEMP spelling still needs
+observation. Retain the already-passing normal/race/minimum focused IPC ACL runs.
+
+Native comparison failures were subsequently reproduced with a default C: temp
+fixture containing OWNER_RIGHTS entries, after the initial four local parent-ACL
+variants had not reproduced them. Published ACE bytes/order/rights and explicitly
+queried owner/group were unchanged; DACL-only GetSecurityInfo returned different
+incidental O/G descriptor fields. Removing the last backup name also cleared only
+INHERITED_ACE on the same zero-link held object, with principals and rights intact.
+The test correction compares the requested DACL's presence/null/defaulted state,
+protection/AR controls, descriptor/ACL revision and ordered raw ACE bytes, retaining
+the existing AI bookkeeping exception. It separately verifies explicit owner/group
+and defaulted flags on identity-checked opened objects. Only observed ID clearing
+on the same verified zero-link old handle is accepted; added markers, linked-file
+changes, other flags, rights/SID/entry/order/principal changes remain rejected.
+Byte/identity/in-place-write/recovery assertions and production storage are intact.
+Synthetic RED/negative controls and whole config-package Go1.26.12 normal/race,
+exact Go1.25.0 PASS93top each (7.166s/24.076s/19.636s), zero failures/warnings/skips.
+This supersedes the interim diagnostic-only investigation; old receipts remain.
+Focused strict checkptr=2 PASS12top across both modified packages (18.996s) covers
+the new unsafe test helpers; no failed/skip/race-warning events.
+Hosted confirmation remains required; no old failed job is relabeled PASS.
+
+Production file guards, permissions, dependencies/SDK and accepted regression
+receipts remain unchanged. No full passing suite is repeated without a technical
+reason. Next: finish exact candidate/source/private/license review, publish only
+the complete reviewed test/tooling correction and collect required hosted evidence.
+No P8 code; merges remain blocked until every required check actually passes.
+
+Resume evidence: `build/github-ci-resume-20261215/resume-baseline.json`, with exact
+inherited file hashes and beforecopies, plus per-investigation receipts below
+that root. Correction to the historical pause note: the prior turn was interrupted
+after saving the Markdown; `ci-diagnosis/pause-state.json` was never written.
+The new receipt records the actual resumed state and does not reconstruct a
+missing historical manifest. All earlier failures/receipts remain intact.
+Remote security settings and all deferred integration requirements are unchanged.
+
+## PAUSED by maintainer - CI diagnosis and exact resume checkpoint
+
+14 December 2026, 19:40 IST (14:10 UTC). **Work is paused at the maintainer's
+explicit request.** Preserve every committed/uncommitted change and all history.
+No further implementation, tests, commit/push, PR merge or branch creation while
+paused. Do not push the incomplete working tree. Resume only on maintainer
+instruction; P8 implementation still requires separate plan approval.
+
+Current branch: `chore/monorepo-migration-20261214`; HEAD and last independently
+verified origin migration head: `1739ba749ed898aed342d2a1a46d65b12352236f`.
+Its parent is `137d2706c5841ecaa1412fdaac73558678c571b8`; accepted migration
+`d848020b70d32286295a3ef1fdc5bad5186fcaef` and protected P7 checkpoint
+`1832088c8a0d3b7b8123e4ddea0442dffdaa2c3d` remain ancestors. No history rewrite.
+Last audited remote main: `f3bacc5d810135ee17be8b64f9f86360b839c872`;
+develop: `0342bbd24291164388ba23c98fe4586cc5460bb0`. Refresh these on resume;
+local main/develop differ from their origin snapshots and must not be assumed
+current. No migration/develop/main PR or merge, release or feature/p8-dynamic-ui
+branch was created. The earlier conditional merge authorization remains gated.
+
+Completed and already published in1739ba7, BEFORE the pause:
+
+- Fixed race compiler preparation for the pinned upstream archive's one exact
+  zero-byte directory alias `share/nsis/Bin/` and `share/nsis/bin/`. Archive/compiler
+  hashes,9703entries/762570034expanded bytes/9446files remain checked. Original
+  rejection reproduced; corrected listing and10 unsafe-input controls passed.
+- Prefetched the existing selected module graph metadata before offline SDK
+  analysis. Isolated-cache RED/GREEN established the missing metadata and17-module
+  graph; no dependency/manifests/SDK changes or network inside offline analysis.
+- Prepared existing NDK27.0.12077973 and28.2.13676358 only in the disposable hosted
+  runner, verifying exact revisions. No workstation installation, automatic license
+  acceptance or Gradle auto-download. Wrapper/dependency/11native-test gates remain.
+- Added bounded JSON-escaped subprocess failure logs. Nine CI/continuity files
+  reviewed, focused negative/static controls passed;1,214 application inputs and
+  all234SDK files unchanged at that commit. Normal push and exact remote readback
+  passed. Older failed runs/receipts remain intact; successful local regressions
+  were not repeated wholesale.
+
+Latest OBSERVED hosted state for1739ba7, before pausing:
+
+| Required check | Observed result / evidence |
+| --- | --- |
+| Portable Core Go1.25.0 and1.26.12 | Both PASS; [Core run49303518779](https://github.com/coderbaba0/nearmitra/actions/runs/49303518779) |
+| Source, local SDK and dependency security | Complete job PASS, including mapped SDK analysis; [security run49303518737](https://github.com/coderbaba0/nearmitra/actions/runs/49303518737). This is scoped scanner evidence, not global/history/legal clearance. |
+| Windows normal, race and exact minimum | All3 FAIL; [Windows run49303518816](https://github.com/coderbaba0/nearmitra/actions/runs/49303518816). Actual failed-test output is retained; no waiver/skip. |
+| Runtime and MCP compatibility | FAIL at audioipc ACL assertions after compiler setup passed; [protocol run49303518873](https://github.com/coderbaba0/nearmitra/actions/runs/49303518873) |
+| Flutter/native Android | Last observed IN_PROGRESS at native Gradle unit tests; Flutter analyze/tests and both NDK setup checks passed. Final native result NOT YET OBSERVED; [Android run49303518798](https://github.com/coderbaba0/nearmitra/actions/runs/49303518798). |
+
+Already-started hosted jobs may finish while this work is paused. Their later
+results have not been fetched or assumed PASS. No new job/rerun/cancellation was
+requested for the pause. Local focused test processes completed; no installed
+user process was stopped and no owned local test command remains running.
+
+Failure analysis and current uncommitted work:
+
+1. **Confirmed ACL display mismatch:** the hosted Windows account is rendered as
+   `LA` in `O:LAD:P(D;;FA;;;NU)(A;;FA;;;LA)`. Two tests compared SDDL display text
+   against a numeric SID. Pending test-only changes compare binary owner/ACE SIDs,
+   protected DACL, exact deny-NETWORK/allow-user order, masks, flags and entry count.
+   Files: `platform/windows/audioipc/pipe_windows_test.go`,
+   `ui_bootstrap_windows_test.go`, and new `pipe_security_windows_test.go` in that
+   same directory. Four focused groups PASS on Go1.26.12 normal/race and exact
+   Go1.25.0; alias controls plus20 invalid ACL cases preserve/strengthen assertions.
+   Initial sandbox cache AccessDenied and an incorrect arbitrary-domain RID500
+   fixture failure were retained; the final fixture resolves Windows' actual LA
+   SID in memory and passed. Production IPC permissions are unchanged.
+2. **Profile/composite/job file failures:** Windows jobs rejected generated local
+   files; downstream Job approval test panicked after its read returned no value.
+   These paths share the intentional EvalSymlinks/exact-path/ordinary-file guards.
+   A public 8.3 alias locally reproduces the lexical mismatch. Hosted TEMP alias
+   remains a hypothesis because the failed runner did not print its temp root.
+   Pending `scripts/ci/validate.py` canonicalizes the existing temp parent before
+   creating the owned fixture root and prints original/canonical paths. Production
+   file guards stay unchanged. That runner change still needs hosted confirmation;
+   it is not a claimed fix of all file failures. Pending reporting also includes
+   Go build-output events so setup failures remain visible.
+3. **UNRESOLVED native inherited access:** config tests fail inherited-DACL
+   preservation and held-snapshot access checks. A display alias alone does not
+   establish their cause. Affected tests are
+   `TestHistoryPublicationEvidenceNativeFirstCreateAndReplacement`,
+   `TestGuardedHistoryNativePublicationAndLegacySemantics`,
+   `TestNativeConfigNormalizesInheritedACLFixture` and
+   `TestConfigSnapshotRemainsCoherentAcrossGuardedReplacement` in
+   `platform/windows/config`. Existing comparisons remain unchanged. Adding
+   before/after synthetic DACL diagnostics was proposed but NOT applied before
+   pause. Do not normalize away changed ACEs, weaken comparisons or change
+   production storage permissions without establishing the actual delta.
+
+At pause the index is empty. Retain the four pending source/tooling files above
+plus this status update as uncommitted work; do not stage or discard the new
+test helper. No production Go/UI/Android/SDK code or dependency pin was changed.
+Paused-working-tree hashes and the exact modified/untracked inventory are saved
+locally in `build/github-merge-audit-20261214/ci-diagnosis/pause-state.json`.
+
+Exact next steps AFTER an explicit resume:
+
+1. Read this section and pause-state.json; verify branch/HEAD/index/working-tree
+   hashes before editing. Refresh actual remote heads and the last Android result.
+   Preserve all failed attempts. Do not rerun already-passing focused tests without
+   a changed source or specific concern.
+2. Review the pending ACL test/helper and temp-path harness changes. Confirm the
+   hosted original/canonical temp path and reproduce the file guard failure before
+   calling it resolved. Inspect the full retained Windows failures, including the
+   normal audioipc120s timeout and Job-test nil panic; neither is separately cleared.
+3. Establish native config before/after DACL/ACE/control differences using scoped
+   synthetic diagnostics or a faithful local fixture. Classify real permission
+   drift versus representation differences; complete and validate a narrow fix
+   while preserving every access/identity/old-snapshot assertion. Do not publish
+   the current incomplete candidate as a completed fix.
+4. Review the complete final diff/private/generated/license exclusions and current
+   source/SDK preservation. Only after a complete reviewed candidate is ready,
+   use the authorized normal checkpoint/publication workflow and verify exact
+   remote hash. Obtain all8 required hosted PASS results on the applicable
+   candidate; never bypass failed/cancelled/missing checks.
+5. Only then refresh permissions/rules/ancestry and perform live conflict/scope
+   review. Conditional sequence remains PR merge commit migration -> develop,
+   validate merged develop, PR merge commit develop -> main and verify, then
+   create/push feature/p8-dynamic-ui from updated develop. Stop/report any failed
+   gate, missing permission or conflict. No force push, branch deletion or release.
+
+Evidence root: `build/github-merge-audit-20261214/ci-diagnosis`; original remote
+audit is in `authenticated-resume/remote-audit.json`. Keep checkpoint.json,
+push-result.json, timestamped hosted snapshots,49303518816/49303518873 failure logs,
+compiler/result.json, sdk/cache-proof-*/result.json, sdk/file-path-diagnosis,
+android-static-review/result.json, acl/focused-result.json and merge-scope-review.json.
+The focused ACL receipts point to exact commands/source epochs under
+`build/repository-migration-20261214/validation/ci-acl-focused-*`.
+
+Repository settings are unchanged: branches unprotected/no enforced contexts;
+secret scanning, push protection and Dependabot security updates disabled at the
+audit. Project checks still apply. Main's19 unique historical commits have zero
+net file changes from the common ancestor, but live mergeability remains untested.
+Independent Core, functional existing UI, licenses/private exclusions and all
+Android/identity/Nearby-WAN/ZIP/H:transfer/hardware/browser/two-machine/deployed
+integration deferrals remain preserved. **P8 remains preparation only.** Earlier
+progress sections below are historical and do not override this explicit pause.
+
 ## Current GitHub integration gate - failed hosted CI under investigation
 
 14 December 2026. Published migration/planning checkpoint

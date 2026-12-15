@@ -83,6 +83,7 @@ func TestConfigSnapshotRemainsCoherentAcrossGuardedReplacement(t *testing.T) {
 	if err != nil {
 		t.Fatal("cannot initialize temporary guarded owner")
 	}
+	initialPrincipals := nativeTargetPrincipals(t, path, initial)
 	// Use the exact opener/sharing mode consumed by readConfigSnapshot.
 	file, err := openConfigReadFile(path, configSnapshotSharing)
 	if err != nil {
@@ -95,8 +96,11 @@ func TestConfigSnapshotRemainsCoherentAcrossGuardedReplacement(t *testing.T) {
 		t.Fatal("snapshot failed ordinary-file checks before replacement")
 	}
 	oldSecurity, err := windows.GetSecurityInfo(handle, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
-	if err != nil || oldSecurity.String() != initial.security.String() {
+	if err != nil || nativeAccessSignature(oldSecurity) != nativeAccessSignature(initial.security) {
 		t.Fatal("snapshot access metadata is not from the opened object")
+	}
+	if nativeHandlePrincipals(t, handle) != initialPrincipals {
+		t.Fatal("snapshot owner/group is not from the expected opened object")
 	}
 	name, _ := windows.UTF16PtrFromString(path)
 	inPlace, err := windows.CreateFile(name, windows.GENERIC_WRITE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, 0, 0)
@@ -128,8 +132,12 @@ func TestConfigSnapshotRemainsCoherentAcrossGuardedReplacement(t *testing.T) {
 		}
 	}
 	securityAfter, err := windows.GetSecurityInfo(handle, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
-	if err != nil || securityAfter.String() != oldSecurity.String() {
+	if err != nil || !nativeHeldAccessEqual(oldSecurity, securityAfter, oldAfter.NumberOfLinks) {
+		logNativeAccessDifference(t, oldSecurity, securityAfter)
 		t.Fatal("held snapshot changed its opened-object access metadata")
+	}
+	if nativeHandlePrincipals(t, handle) != initialPrincipals {
+		t.Fatal("held snapshot changed its opened-object owner/group")
 	}
 	oldBytes, err := io.ReadAll(file)
 	var oldConfig AppConfig
@@ -139,6 +147,9 @@ func TestConfigSnapshotRemainsCoherentAcrossGuardedReplacement(t *testing.T) {
 	current, err := (nativeDiskOps{}).inspect(path)
 	if err != nil || !bytes.Equal(current.data, next) || current.identity == initial.identity {
 		t.Fatal("guarded replacement did not publish a distinct complete object")
+	}
+	if nativeTargetPrincipals(t, path, current) != initialPrincipals {
+		t.Fatal("guarded replacement changed the published object owner/group")
 	}
 	got, err := ReadAIConfig()
 	if err != nil || got.OllamaModel != "after:latest" {

@@ -51,6 +51,10 @@ func TestGuardedHistoryNativePublicationAndLegacySemantics(t *testing.T) {
 			if err != nil {
 				t.Fatal("cannot inspect generated history before load")
 			}
+			var beforePrincipals nativeAccessPrincipals
+			if before.exists {
+				beforePrincipals = nativeTargetPrincipals(t, path, before)
+			}
 			owner := guardedHistory(t, path)
 			if got := guardedRows(t, owner); got == nil || len(got) != tc.count {
 				t.Fatal("guarded load changed legacy null/empty/row shape")
@@ -86,7 +90,11 @@ func TestGuardedHistoryNativePublicationAndLegacySemantics(t *testing.T) {
 			}
 			after, err := (nativeDiskOps{}).inspect(path)
 			if err != nil || !after.exists || nativeAccessSignature(before.security) != nativeAccessSignature(after.security) || (before.exists && before.identity == after.identity) {
+				logNativeAccessDifference(t, before.security, after.security)
 				t.Fatal("guarded publication failed identity or supported access preservation")
+			}
+			if before.exists && nativeTargetPrincipals(t, path, after) != beforePrincipals {
+				t.Fatal("guarded publication changed the existing target owner/group")
 			}
 			if err := owner.ClearAllChat(); err != nil {
 				t.Fatal("guarded clear failed")

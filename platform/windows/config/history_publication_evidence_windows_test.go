@@ -140,6 +140,7 @@ func checkHistoryPublicationInheritedAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal("cannot inspect inherited-access history fixture")
 	}
+	beforePrincipals := nativeTargetPrincipals(t, path, before)
 	store := newConfigDiskStore(path)
 	if target, err := store.read(); err != nil || !bytes.Equal(target.data, beforeBody) {
 		t.Fatal("prototype owner did not read existing generated history")
@@ -148,7 +149,11 @@ func checkHistoryPublicationInheritedAccess(t *testing.T) {
 	result := store.write(next)
 	after, err := (nativeDiskOps{}).inspect(path)
 	if result.outcome != committed || result.err != nil || result.warning != nil || err != nil || nativeAccessSignature(before.security) != nativeAccessSignature(after.security) {
+		logNativeAccessDifference(t, before.security, after.security)
 		t.Fatal("ordinary history fixture replacement changed inherited access or failed")
+	}
+	if nativeTargetPrincipals(t, path, after) != beforePrincipals {
+		t.Fatal("ordinary history fixture replacement changed its owner/group")
 	}
 	assertPublishedHistory(t, path, next)
 	assertPublicationArtifactsClean(t, path)
