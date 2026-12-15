@@ -1,5 +1,59 @@
 # Development status
 
+## Current hosted gate - four PASS; native ACL preservation remains blocking
+
+15 December 2026. Reviewed test/tooling checkpoint
+`16ae8ccc5c9c774aba678171dfa52692a3e8d96f` was normally pushed and independently
+verified on chore/monorepo-migration-20261214. All prior checkpoints/history are
+preserved. No PR/merge, feature/p8-dynamic-ui branch or P8 implementation.
+Local prospective develop/main merge trees are clean and equal the candidate,
+but that does not authorize promotion with failed validation.
+
+Final hosted16ae8cc result: **4PASS/4FAIL**. Both portable Core lanes, the complete
+source/mapped-SDK security job and Flutter/native Android job PASS. The XML getter
+correction is confirmed by hosted Android success. Protocol contract checks PASS78;
+the next SDK-suite setup fails because the cold cache lacks already-pinned
+go-cmp0.7.0/x-tools0.42.0 test sources. A complete preparation fix is locally proven
+on Go1.26.12/1.25.0 with isolated cached sources, unchanged manifests and234SDKfiles:
+prefetch the actual two SDK packages' test graph before offline validation. It is
+currently uncommitted in protocol-ci.yml and the Windows race preparation only.
+Do not download unrelated full-graph modules or add unused checksums.
+
+All three Windows lanes FAIL on a further, genuinely different native condition:
+the existing inherited DACL changes from3 inherited ACEs to6 entries (3 explicit
+plus the original3 inherited). The strengthened comparison correctly rejects
+this; do not deduplicate it or waive inheritance preservation. This is a supported
+Core storage finding, distinct from the deferred H: transfer-folder incident.
+Earlier local descriptor-field/zero-link findings remain valid but do not resolve
+this new hosted delta. Production code has not been changed for it. A bounded
+local matrix preserved exact stage/published policy in24 cases;12 attempts to
+prepare an Administrators-owned target stopped with INVALID_OWNER before staging.
+No privilege/token change was attempted, and those preparation failures are not
+PASS. Local AI-aware copying is therefore not a verified production correction.
+
+A complete diagnosis-only regression now checks natural and deterministic legacy
+fixtures across4 independent descriptor variants (8subcases). It inspects the
+actual empty stage before payload and the published object after ReplaceFile,
+requiring exact DACL/principals/identity/bytes. Test-only legacy fixture setup is
+confined to owned temp files. Focused normal/minimum and strict-checkptr pass;
+that does not clear the hosted defect. Bounded variant outcome reporting is kept
+visible even if that probe passes while another test fails. The next reviewed
+checkpoint combines this reporting/regression with the completed SDK-cache fix;
+it supplies hosted phase evidence without a speculative production permission
+change. No broad grants, new privilege, user-store migration or test suppression.
+
+Evidence: [Windows run49474082013](https://github.com/coderbaba0/nearmitra/actions/runs/49474082013),
+[protocol run49474082011](https://github.com/coderbaba0/nearmitra/actions/runs/49474082011),
+[Android PASS49474081969](https://github.com/coderbaba0/nearmitra/actions/runs/49474081969),
+[security PASS49474082364](https://github.com/coderbaba0/nearmitra/actions/runs/49474082364),
+[Core PASS49474082095](https://github.com/coderbaba0/nearmitra/actions/runs/49474082095).
+Local receipts: build/github-ci-resume-20261215/hosted, sdk-test-cache and
+native-config. Current risk is recorded in [the risk register](DEVELOPMENT_RISK_REGISTER.md).
+Next: establish the exact stage/replacement cause, preserve the requested DACL
+before payload/publication with a reviewed narrow fix, validate it and the complete
+candidate, then obtain all8 hosted PASS results before any conditional integration.
+All prior successful tests/failures and deferred integration requirements remain.
+
 ## Resumed by maintainer - complete the hosted CI corrections before integration
 
 15 December 2026. The maintainer explicitly resumed the work paused below. HEAD

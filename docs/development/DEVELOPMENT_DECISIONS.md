@@ -1864,3 +1864,33 @@ protection/principal changes. Existing bytes, native identity, sharing, recovery
 and production permissions remain unchanged. Whole config package PASS93top on
 normal/race Go1.26.12 and exact minimum1.25.0; hosted confirmation remains gated.
 Original diagnostic-only receipts are historical steps, not the final patch.
+
+## DEV-175 - New hosted ACL duplication is a blocking preservation defect
+
+15 December 2026. Published16ae8cc preserves all history and contains only reviewed
+test/tooling/docs corrections. Hosted4PASS/4FAIL: Core2/security/Android pass;
+protocol reaches SDK tests and needs existing pinned test sources prefetched,
+while Windows3 reveal a named-file DACL changing3 inherited ACEs into6 entries.
+Retain this failure and the strict added-entry/inheritance assertions. It is not
+the earlier incidental descriptor or unlinked-handle bookkeeping difference,
+nor the deferred H: transfer publication incident. Do not weaken policy/tests,
+accept persistent explicit-grant copies or promote branches to pass the gate.
+
+Prepare the exact SDK-test cache before the offline phase without manifest/pin
+changes; isolated loader RED/GREEN on both compilers establishes that correction.
+Investigate legacy native descriptor/stage/replacement behavior with owned local
+fixtures before choosing any production correction. Required behavior remains
+preserving the existing DACL/owner/identity/byte/recovery boundary before payload
+and publication, without broader transient grants or new privileges. Current
+production source is unchanged; no new permission policy is approved by this
+finding. All conditional merges/P8/release gates stay held until validated.
+
+The local matrix could not reproduce the privileged hosted owner:24 completed
+cases kept exact ACLs;12 Administrators-owner preparations were rejected before
+staging, without privilege enablement. No production flag/descriptor change is
+justified by that local result. Add a complete test-only stage-boundary regression
+covering natural/forced-legacy fixtures and independent descriptor variants,
+strictly checking empty-stage policy before payload and after replacement. Publish
+only the reviewed diagnostic/reporting and completed cache preparation; keep the
+demonstrated native defect OPEN until actual hosted evidence supports a validated
+preservation correction. Never infer clearance from a different-token local PASS.

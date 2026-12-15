@@ -102,6 +102,14 @@ class Validation:
                            "failureEvents": [v for v in events if v.get("Action") in ["fail", "build-fail"]],
                            "skipEvents": [v for v in events if v.get("Action") == "skip"],
                            "raceWarnings": (stdout + stderr).count(b"WARNING: DATA RACE")})
+            # Retain this bounded synthetic probe matrix even when its own test
+            # passes but another package test fails; hosted files are ephemeral.
+            staging = [v.get("Output", "")[:1024] for v in events
+                       if v.get("Action") == "output" and
+                       v.get("Test") == "TestNativeConfigStagePreservesInheritedAccessBeforePayload" and
+                       "native staging diagnostic:" in v.get("Output", "")]
+            if staging:
+                print(json.dumps({"nativeStagingDiagnostics": staging[-16:]}, ensure_ascii=True), flush=True)
         self.results.append(record)
         (self.out / (label + ".json")).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         if result.returncode or (tests and (record["failureEvents"] or record["raceWarnings"])):

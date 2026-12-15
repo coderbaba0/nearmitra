@@ -59,7 +59,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go mod download
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Only race runs the external SDK suites after the application tests.
+          # Prefetch exactly their selected test dependencies before going offline.
+          if ($env:NEARMITRA_CI_MODE -ceq 'race') {
+            go list -mod=readonly -deps -test github.com/modelcontextprotocol/go-sdk/mcp github.com/modelcontextprotocol/go-sdk/internal/jsonrpc2
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           go mod verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- go.mod go.sum
           exit $LASTEXITCODE
       - name: Prepare hash-pinned Windows race compiler
         if: matrix.mode == 'race'

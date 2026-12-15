@@ -1,5 +1,32 @@
 # Development risk register
 
+## Current hosted native ACL finding - OPEN; integration blocked
+
+15 December 2026. At16ae8cc, Windows normal/race/minimum fail the supported Core
+storage contract: an existing inherited DACL with3 ACEs becomes6 entries after
+guarded publication (3 explicit copies plus3 inherited entries). The test correctly
+rejects that change. Additional explicit grants could affect later parent-policy
+changes; that consequence is not an executed deployed/revocation test. Do not
+normalize away duplicate ACEs or reclassify this as deferred desktop ZIP/transfer
+work. The actual native-stage/replacement cause and preservation fix remain OPEN.
+No production permission change or real user-file operation has been performed.
+
+The earlier DACL-only descriptor O/G display differences and zero-link inherited
+marker transition were locally reproduced, with explicit principals/rights intact;
+their bounded test corrections do not clear the new named-file duplication.
+Keep named/linked ACE entries/order/flags/rights/SIDs/controls exact, and retain
+explicit owner/group, file identity, coherent-byte, sharing and recovery gates.
+Existing accepted P7/migration runs remain historical evidence, not clearance of
+this newly demonstrated condition. See [current status](DEVELOPMENT_STATUS.md) and
+[hosted Windows failure](https://github.com/coderbaba0/nearmitra/actions/runs/49474082013).
+
+Current hosted4PASS/4FAIL: portable Core2, security and Android PASS; Windows3 and
+protocol FAIL. Protocol's further missing pinned SDK-test cache is a preparation
+defect with a locally verified pending workflow correction, not a new advisory or
+permission waiver. Branches/settings/history remain unchanged except the approved
+normal migration-branch publication. All other integration deferrals remain;
+no PR merge, P8 implementation, public SDK work or release while gates fail.
+
 ## Current P8 preparation risks - proposed controls, no implementation clearance
 
 14 December 2026. Accepted migration is checkpointed locally at d848020 with
