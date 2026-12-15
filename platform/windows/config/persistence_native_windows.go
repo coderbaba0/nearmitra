@@ -307,10 +307,10 @@ func (nativeDiskOps) replace(target, stage, backup string) error {
 	if err != nil {
 		return err
 	}
-	// Freeze only the completed, unpublished stage's inherited grants. The
+	// Prepare only the completed, unpublished stage's inheritance bookkeeping. The
 	// ordinary replacement still transfers the target's original DACL and
 	// metadata; neither the target nor its parent is edited before publication.
-	if err := protectConfigReplacementStage(stage); err != nil {
+	if err := prepareConfigReplacementStage(stage); err != nil {
 		return err
 	}
 	// No unsupported WRITE_THROUGH, ignore-ACL/merge, copy or truncating flags.

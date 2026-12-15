@@ -1,6 +1,38 @@
 # Development status
 
-## Native Windows permission preservation - reviewed local candidate PASS; hosted verification next
+## Native Windows permission preservation - first candidate disproved; exact-stage candidate IN VALIDATION
+
+15 December 2026. Hosted689ee46 normal/minimum FAIL: temporary stage protection
+does not stop natural-parent3->6 entry duplication. Additional ordinary-save
+failures are retained. A new9-case owned probe reproduces their mechanism:
+protecting an already duplicated6-entry stage canonicalizes it to3 explicit
+entries, correctly rejected by the strict guard. DACL-only persistence instead
+retains all6 ordered entries; on a natural3-entry stage it stores AI0x8404 while
+keeping every inherited marker. Evidence: duplicate-probe/result-*.json under
+build/native-acl-fix-20261215. The protection approach is withdrawn, not accepted.
+
+The revised candidate only establishes actual inheritance bookkeeping through
+SetSecurityInfo(DACL_SECURITY_INFORMATION) on the completed owned stage. Require
+literal original ACE bytes/order/count/markers, protection, principals/defaults
+and metadata before publication; only AI bookkeeping may differ. Already protected
+or current-model stages stay untouched. No target/parent mutation, normalizing of
+duplicates, privilege, new replacement API or permission exception. New six-entry
+regression and direct null/empty policy controls accompany the change. Local
+config98 normal18.995s/race31.247s/exact-minimum20.325s PASS; strict native checks
+are recorded separately on the identical candidate. Exact hosted repair is UNPROVED.
+Current baseline/beforecopies: build/native-acl-fix-20261215/v2. No integration/P8.
+
+### Historical first correction candidate - hosted FAIL
+
+15 December 2026. Complete reviewed native correction checkpoint
+`689ee469970a354ad023ff9f294d637af0867cab` was normally pushed to the existing
+migration branch; independent remote readback matches exactly. Parent8242c24,
+accepted1832088/d848020 and all history preserved. Main/develop remain unchanged,
+feature/p8-dynamic-ui absent. All8 hosted checks started on this exact commit;
+no failed gate has been bypassed. Hosted verdict is PENDING, not fixed/PASS yet.
+[Windows CI49487335096](https://github.com/coderbaba0/nearmitra/actions/runs/49487335096).
+Receipts: build/native-acl-fix-20261215/checkpoint.json/push-result.json/hosted.
+This running-status paragraph is local documentation pending final observed results.
 
 15 December 2026. The maintainer explicitly asks to fix the demonstrated hosted
 Windows permission failure correctly. Resume diagnosis and a narrow, evidenced

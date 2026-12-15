@@ -69,27 +69,21 @@ func assertReplacementStageUnchanged(t *testing.T, before, after replacementStag
 	}
 }
 
-func assertReplacementStageProtectedPolicy(t *testing.T, before, after *windows.SECURITY_DESCRIPTOR) {
+func assertReplacementStagePreparedPolicy(t *testing.T, before, after *windows.SECURITY_DESCRIPTOR) {
 	t.Helper()
 	want, got := nativeDACLPolicyFor(before), nativeDACLPolicyFor(after)
-	want.Control |= windows.SE_DACL_PROTECTED
-	if len(want.ACEs) == len(got.ACEs) {
-		for i := range want.ACEs {
-			// Protection can materialize an inherited grant as explicit. No
-			// other flag, grant, principal, byte, entry or order may change.
-			if want.ACEs[i][1]&windows.INHERITED_ACE != 0 && got.ACEs[i][1] == want.ACEs[i][1]&^windows.INHERITED_ACE {
-				want.ACEs[i][1] = got.ACEs[i][1]
-			}
-		}
-	}
 	if !reflect.DeepEqual(want, got) {
 		logNativeAccessDifference(t, before, after)
-		t.Fatal("stage protection changed a grant or more than its permitted inheritance bookkeeping")
+		t.Fatal("stage preparation changed exact ordered permissions or protection")
+	}
+	control, _, err := after.Control()
+	if err != nil || want.Control&windows.SE_DACL_PROTECTED == 0 && control&windows.SE_DACL_AUTO_INHERITED == 0 {
+		t.Fatal("unprotected stage did not retain current inheritance bookkeeping")
 	}
 }
 
-func TestNativeReplacementStageProtectionPreservesPublication(t *testing.T) {
-	for _, fixture := range []string{"natural", "legacy", "protected"} {
+func TestNativeReplacementStagePreparationPreservesPublication(t *testing.T) {
+	for _, fixture := range []string{"natural", "legacy", "protected", "duplicated_inheritance"} {
 		t.Run(fixture, func(t *testing.T) {
 			path, _ := nativeSettingsFixture(t)
 			if fixture == "legacy" {
@@ -104,6 +98,25 @@ func TestNativeReplacementStageProtectionPreservesPublication(t *testing.T) {
 				if err != nil || windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT,
 					windows.DACL_SECURITY_INFORMATION|windows.PROTECTED_DACL_SECURITY_INFORMATION, nil, nil, dacl, nil) != nil {
 					t.Fatal("cannot establish generated protected access")
+				}
+				runtime.KeepAlive(security)
+			}
+			if fixture == "duplicated_inheritance" {
+				path, _ = nativeLegacyStagingFixture(t)
+				user, err := windows.GetCurrentProcessToken().GetTokenUser()
+				if err != nil {
+					t.Fatal("cannot identify the generated duplicate-ACL fixture user")
+				}
+				sid := user.User.Sid.String()
+				security := nativeTestDescriptor(t, "D:AI(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;"+sid+")(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;"+sid+")")
+				dacl, _, err := security.DACL()
+				if err != nil || windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT,
+					windows.DACL_SECURITY_INFORMATION, nil, nil, dacl, nil) != nil {
+					t.Fatal("cannot establish the observed six-entry generated ACL")
+				}
+				actual, err := (nativeDiskOps{}).inspect(path)
+				if err != nil || nativeAccessSignature(actual.security) != nativeAccessSignature(security) {
+					t.Fatal("duplicate fixture lacks the exact three explicit and three inherited entries")
 				}
 				runtime.KeepAlive(security)
 			}
@@ -142,17 +155,17 @@ func TestNativeReplacementStageProtectionPreservesPublication(t *testing.T) {
 			if stageBefore.info.CreationTime == before.info.CreationTime {
 				t.Fatal("fixture did not establish distinct original and stage creation times")
 			}
-			if err := protectConfigReplacementStage(stagePath); err != nil {
-				t.Fatal("cannot protect the completed owned replacement stage")
+			if err := prepareConfigReplacementStage(stagePath); err != nil {
+				t.Fatal("cannot prepare the completed owned replacement stage")
 			}
 			stageAfter := replacementStageSnapshotAt(t, stagePath)
 			if !bytes.Equal(stageBefore.data, stageAfter.data) || !replacementStageStableMetadataEqual(stageBefore.info, stageAfter.info) || stageBefore.principals != stageAfter.principals {
-				t.Fatal("stage protection changed native identity, bytes, principals or file metadata")
+				t.Fatal("stage preparation changed native identity, bytes, principals or file metadata")
 			}
-			assertReplacementStageProtectedPolicy(t, stageBefore.security, stageAfter.security)
+			assertReplacementStagePreparedPolicy(t, stageBefore.security, stageAfter.security)
 			assertReplacementStageUnchanged(t, before, replacementStageSnapshotAt(t, path))
-			if err := protectConfigReplacementStage(stagePath); err != nil {
-				t.Fatal("already protected stage was not accepted idempotently")
+			if err := prepareConfigReplacementStage(stagePath); err != nil {
+				t.Fatal("already prepared stage was not accepted idempotently")
 			}
 			assertReplacementStageUnchanged(t, stageAfter, replacementStageSnapshotAt(t, stagePath))
 			if err := (nativeDiskOps{}).replace(path, stagePath, backupPath); err != nil {
@@ -165,6 +178,9 @@ func TestNativeReplacementStageProtectionPreservesPublication(t *testing.T) {
 				after.info.VolumeSerialNumber != stageBefore.info.VolumeSerialNumber ||
 				after.info.FileIndexHigh != stageBefore.info.FileIndexHigh || after.info.FileIndexLow != stageBefore.info.FileIndexLow {
 				logNativeAccessDifference(t, before.security, after.security)
+				beforeControl, _, _ := stageBefore.security.Control()
+				afterControl, _, _ := stageAfter.security.Control()
+				t.Logf("native replacement preparation diagnostic: stageControlBefore=%#04x stageControlAfter=%#04x", beforeControl, afterControl)
 				t.Fatal("native replacement did not restore exact original policy, principals and creation time on the complete stage object")
 			}
 			backup := replacementStageSnapshotAt(t, backupPath)
@@ -188,7 +204,7 @@ func TestNativeReplacementStagePreparationRefusesSharedOrUnsupportedObjects(t *t
 			beforeTarget := replacementStageSnapshotAt(t, target)
 			stagePath := filepath.Join(filepath.Dir(target), "rejected-replacement-stage.tmp")
 			if fixture == "missing" {
-				if protectConfigReplacementStage(stagePath) == nil {
+				if prepareConfigReplacementStage(stagePath) == nil {
 					t.Fatal("missing replacement stage was accepted")
 				}
 				assertReplacementStageUnchanged(t, beforeTarget, replacementStageSnapshotAt(t, target))
@@ -198,7 +214,7 @@ func TestNativeReplacementStagePreparationRefusesSharedOrUnsupportedObjects(t *t
 				if os.Mkdir(stagePath, 0700) != nil {
 					t.Fatal("cannot prepare the generated directory rejection")
 				}
-				if protectConfigReplacementStage(stagePath) == nil {
+				if prepareConfigReplacementStage(stagePath) == nil {
 					t.Fatal("directory was accepted as a replacement stage")
 				}
 				assertReplacementStageUnchanged(t, beforeTarget, replacementStageSnapshotAt(t, target))
@@ -231,7 +247,7 @@ func TestNativeReplacementStagePreparationRefusesSharedOrUnsupportedObjects(t *t
 					t.Fatal("cannot hold the generated stage observer")
 				}
 			}
-			err := protectConfigReplacementStage(stagePath)
+			err := prepareConfigReplacementStage(stagePath)
 			if shared != nil && shared.Close() != nil {
 				t.Fatal("cannot close the generated stage observer")
 			}
@@ -316,40 +332,42 @@ func TestNativeReplacementStagePolicyRejectsChangedPermissions(t *testing.T) {
 		return value
 	}
 	before := policy(principals + "D:" + inherited)
-	for _, valid := range []string{principals + "D:P" + inherited, principals + "D:PAI" + explicit} {
+	for _, valid := range []string{principals + "D:AI" + inherited} {
 		if !replacementStageSecurityPreserved(before, policy(valid)) {
-			t.Fatal("stage-only protection rejected unchanged effective ordered permissions")
+			t.Fatal("stage-only preparation rejected unchanged exact ordered permissions")
 		}
 	}
 	cases := []struct{ name, sddl string }{
-		{"unprotected", principals + "D:" + inherited},
+		{"missing_auto_inherited", principals + "D:" + inherited},
+		{"changed_protection", principals + "D:PAI" + inherited},
 		{"absent", principals},
 		{"null", principals + "D:NO_ACCESS_CONTROL"},
 		{"empty", principals + "D:P"},
-		{"auto_inherit_request", principals + "D:PAR" + explicit},
-		{"added_entry", principals + "D:P" + explicit + "(A;;FA;;;WD)"},
-		{"removed_entry", principals + "D:P(D;;FR;;;NU)(A;;FA;;;OW)"},
-		{"changed_mask", principals + "D:P(D;;FR;;;NU)(A;;FR;;;OW)(A;;FR;;;SY)"},
-		{"changed_sid", principals + "D:P(D;;FR;;;NU)(A;;FA;;;WD)(A;;FR;;;SY)"},
-		{"changed_type", principals + "D:P(D;;FR;;;NU)(D;;FA;;;OW)(A;;FR;;;SY)"},
-		{"reordered", principals + "D:P(A;;FA;;;OW)(D;;FR;;;NU)(A;;FR;;;SY)"},
-		{"changed_other_flag", principals + "D:P(D;;FR;;;NU)(A;OI;FA;;;OW)(A;;FR;;;SY)"},
-		{"changed_owner", "O:S-1-5-21-111-222-333-1002G:S-1-5-21-111-222-333-513D:P" + explicit},
-		{"changed_group", "O:S-1-5-21-111-222-333-1001G:S-1-5-21-111-222-333-514D:P" + explicit},
+		{"auto_inherit_request", principals + "D:ARAI" + inherited},
+		{"cleared_inherited_markers", principals + "D:AI" + explicit},
+		{"added_entry", principals + "D:AI" + inherited + "(A;;FA;;;WD)"},
+		{"removed_entry", principals + "D:AI(D;ID;FR;;;NU)(A;ID;FA;;;OW)"},
+		{"changed_mask", principals + "D:AI(D;ID;FR;;;NU)(A;ID;FR;;;OW)(A;ID;FR;;;SY)"},
+		{"changed_sid", principals + "D:AI(D;ID;FR;;;NU)(A;ID;FA;;;WD)(A;ID;FR;;;SY)"},
+		{"changed_type", principals + "D:AI(D;ID;FR;;;NU)(D;ID;FA;;;OW)(A;ID;FR;;;SY)"},
+		{"reordered", principals + "D:AI(A;ID;FA;;;OW)(D;ID;FR;;;NU)(A;ID;FR;;;SY)"},
+		{"changed_other_flag", principals + "D:AI(D;ID;FR;;;NU)(A;OIID;FA;;;OW)(A;ID;FR;;;SY)"},
+		{"changed_owner", "O:S-1-5-21-111-222-333-1002G:S-1-5-21-111-222-333-513D:AI" + inherited},
+		{"changed_group", "O:S-1-5-21-111-222-333-1001G:S-1-5-21-111-222-333-514D:AI" + inherited},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			if replacementStageSecurityPreserved(before, policy(test.sddl)) {
-				t.Fatal("replacement protection accepted a changed grant, principal or policy")
+				t.Fatal("replacement preparation accepted a changed grant, principal or policy")
 			}
 		})
 	}
 	// New inherited markers on a previously explicit ACE are never a permitted
-	// stage-protection transformation.
-	if replacementStageSecurityPreserved(policy(principals+"D:"+explicit), policy(principals+"D:P"+inherited)) {
-		t.Fatal("replacement protection accepted newly inherited markers")
+	// stage-preparation transformation.
+	if replacementStageSecurityPreserved(policy(principals+"D:"+explicit), policy(principals+"D:AI"+inherited)) {
+		t.Fatal("replacement preparation accepted newly inherited markers")
 	}
-	base := policy(principals + "D:P" + explicit)
+	base := policy(principals + "D:AI" + inherited)
 	for _, field := range []string{"owner_defaulted", "group_defaulted", "dacl_defaulted", "acl_revision", "descriptor_revision"} {
 		t.Run(field, func(t *testing.T) {
 			changed := base
@@ -369,5 +387,22 @@ func TestNativeReplacementStagePolicyRejectsChangedPermissions(t *testing.T) {
 				t.Fatal("replacement protection accepted changed principal or ACL metadata")
 			}
 		})
+	}
+	// A null DACL grants all access; an empty one grants none. They must never
+	// compare equal, while an unchanged present-null DACL can acquire AI only.
+	nullSD := nativeTestDescriptor(t, principals+"D:NO_ACCESS_CONTROL")
+	nullBefore, err := replacementStageSecurityFor(nullSD)
+	if err != nil {
+		t.Fatal("cannot inspect generated null-DACL policy")
+	}
+	nullAI, err := nullSD.ToAbsolute()
+	if err != nil || nullAI.SetControl(windows.SE_DACL_AUTO_INHERITED, windows.SE_DACL_AUTO_INHERITED) != nil {
+		t.Fatal("cannot prepare generated null-DACL bookkeeping")
+	}
+	nullAfter, err := replacementStageSecurityFor(nullAI)
+	if err != nil || !replacementStageSecurityPreserved(nullBefore, nullAfter) ||
+		replacementStageSecurityPreserved(nullBefore, policy(principals+"D:AI")) ||
+		replacementStageSecurityPreserved(policy(principals+"D:"), nullAfter) {
+		t.Fatal("replacement preparation confused null and empty DACLs")
 	}
 }

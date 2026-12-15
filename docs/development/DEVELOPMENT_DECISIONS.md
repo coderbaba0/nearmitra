@@ -1941,3 +1941,27 @@ finding fixed or integrate before all required checks pass. Evidence/proposal an
 scoped rollback ownership: build/native-acl-fix-20261215. Roll back only the added
 native call/helper/tests and owned continuity hunks as a unit, preserving all prior
 changes and immutable receipts. No source restructuring, P8 or release authority.
+
+## DEV-178 - Reject protection; validate exact stored stage inheritance instead
+
+15 December 2026. Hosted689ee46 normal/minimum/race fail the original natural-parent
+ACL assertions; temporary protection does not repair replacement. A new9-case
+owned probe reproduces its ordinary-save regression: Windows canonicalizes6
+mixed explicit/inherited entries into3 under protection. The guard correctly
+refuses that change. Retain the failed commit/evidence; withdraw that approach.
+
+Use only DACL_SECURITY_INFORMATION to establish current inheritance bookkeeping
+on the completed owned stage. Require actual stored AI plus literally unchanged
+ACE bytes/order/count/markers, protection/defaults, principals and metadata. Skip
+already protected/current-model stages. No inherited-marker-clearing exception
+or duplicate normalization remains in the stage guard. New native6-entry and
+null/empty controls cover the reproduced regression. Original target/parent and
+flags0 ReplaceFileW/metadata/backup/recovery behavior remain untouched.
+
+Independent safety review is qualified PASS; complete local config98 normal/race/
+exact-minimum pass on this revised source, with strict native validation recorded
+separately. These establish safe local behavior, not hosted repair. Publish only
+the complete reviewed candidate for actual hosted proof. Preserve all failed
+checks and stop dependent integrations until all required validation passes.
+Evidence and scoped ownership: build/native-acl-fix-20261215/v2, duplicate-probe,
+local/strict source-hash receipts. No permission policy waiver or P8 authority.

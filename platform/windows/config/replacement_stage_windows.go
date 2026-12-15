@@ -14,11 +14,12 @@ import (
 
 var errConfigReplacementAccess = errors.New("settings replacement stage access could not be preserved")
 
-// Protect only a completed, unpublished replacement stage. ReplaceFile copies
-// the target's original DACL onto this object; protecting its current DACL avoids
-// merging the same inherited grants into its existing unprotected ACL again.
+// Establish current inheritance bookkeeping only on the completed unpublished
+// stage. CreateFile does not retain the supplied descriptor's auto-inherited
+// bit. Require the stored update to preserve every permission byte and control
+// other than that bookkeeping bit before ReplaceFile transfers target metadata.
 // The target, parent, permanent lock and recovery marker are never modified here.
-func protectConfigReplacementStage(path string) (err error) {
+func prepareConfigReplacementStage(path string) (err error) {
 	if err := localConfigPath(path); err != nil {
 		return err
 	}
@@ -48,7 +49,7 @@ func protectConfigReplacementStage(path string) (err error) {
 	if err != nil {
 		return err
 	}
-	if before.control&windows.SE_DACL_PROTECTED != 0 {
+	if before.control&(windows.SE_DACL_PROTECTED|windows.SE_DACL_AUTO_INHERITED) != 0 {
 		return nil
 	}
 	// An absent DACL cannot be preserved by a DACL_SECURITY_INFORMATION write.
@@ -61,8 +62,7 @@ func protectConfigReplacementStage(path string) (err error) {
 		return err
 	}
 	err = windows.SetSecurityInfo(handle, windows.SE_FILE_OBJECT,
-		windows.DACL_SECURITY_INFORMATION|windows.PROTECTED_DACL_SECURITY_INFORMATION,
-		nil, nil, dacl, nil)
+		windows.DACL_SECURITY_INFORMATION, nil, nil, dacl, nil)
 	runtime.KeepAlive(beforeSD)
 	if err != nil {
 		return err
@@ -163,12 +163,11 @@ func replacementStageSecurityFor(sd *windows.SECURITY_DESCRIPTOR) (policy replac
 	return policy, nil
 }
 
-// Temporary protection may clear inherited markers without changing any ordered
-// grant or denial. No new marker, other flag, SID, mask, entry or ordering change
-// is accepted. The published target must separately retain its original DACL.
+// Only the stored auto-inherited bookkeeping bit may change. Preserve every
+// ordered grant/denial byte, including all inherited markers and duplicates.
 func replacementStageSecurityPreserved(before, after replacementStageSecurity) bool {
 	const controls = windows.SE_DACL_PRESENT | windows.SE_DACL_DEFAULTED | windows.SE_DACL_AUTO_INHERIT_REQ | windows.SE_DACL_PROTECTED
-	if after.control&controls != (before.control|windows.SE_DACL_PROTECTED)&controls ||
+	if after.control&windows.SE_DACL_AUTO_INHERITED == 0 || after.control&controls != before.control&controls ||
 		before.revision != after.revision || before.owner != after.owner || before.group != after.group ||
 		before.ownerDefaulted != after.ownerDefaulted || before.groupDefaulted != after.groupDefaulted ||
 		before.daclDefaulted != after.daclDefaulted || before.nullDACL != after.nullDACL ||
@@ -180,13 +179,8 @@ func replacementStageSecurityPreserved(before, after replacementStageSecurity) b
 		if len(prior) != len(current) {
 			return false
 		}
-		for offset, value := range prior {
-			if offset == 1 && current[offset] == value&^windows.INHERITED_ACE {
-				continue
-			}
-			if current[offset] != value {
-				return false
-			}
+		if !bytes.Equal(prior, current) {
+			return false
 		}
 	}
 	return true

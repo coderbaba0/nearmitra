@@ -1,5 +1,23 @@
 # Development risk register
 
+## Native replacement - protection candidate REJECTED; exact stage candidate OPEN
+
+15 December 2026. Hosted689ee46 disproves completed-stage protection: original
+natural fixtures still duplicate3 inherited entries into6. Its ordinary-save
+regression is reproduced locally: protection canonicalizes a pre-existing6-entry
+stage to3, correctly rejected by the strict guard. Preserve that failed candidate
+and all receipts; it is not a supported correction.
+
+Revised candidate persists only the owned stage's current inheritance bookkeeping
+with DACL_SECURITY_INFORMATION alone, requiring every original ACE byte/count/
+order/marker, protection, principal/default and stable metadata unchanged. A9-case
+probe proves this preserves6-entry stages and stores AI on3-entry stages; original
+hosted repair remains UNPROVED. Protected/current-model stages stay untouched.
+Local config98 normal/race/exact-minimum PASS; strict results and prospective
+hosted proof belong to this exact new source epoch. No target/parent update,
+duplicate waiver, privilege, new replacement API, integration or P8 implementation.
+See [current status](DEVELOPMENT_STATUS.md) and build/native-acl-fix-20261215/v2.
+
 ## Native replacement preservation - locally validated correction; hosted OPEN
 
 15 December 2026. Explicit maintainer fix authorization resumes the blocked native
