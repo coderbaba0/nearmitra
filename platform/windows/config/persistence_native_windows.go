@@ -307,11 +307,12 @@ func (nativeDiskOps) replace(target, stage, backup string) error {
 	if err != nil {
 		return err
 	}
-	// Prepare only the completed, unpublished stage's inheritance bookkeeping. The
-	// ordinary replacement still transfers the target's original DACL and
-	// metadata; neither the target nor its parent is edited before publication.
-	if err := prepareConfigReplacementStage(stage); err != nil {
-		return err
+	// Refresh only an existing legacy inherited target, requiring its complete
+	// stored access and metadata to remain unchanged. Preparation is not a
+	// native replacement outcome: never let one of its errors be classified as
+	// a known-uncommitted ReplaceFile error that permits evidence cleanup.
+	if err := refreshConfigReplacementTarget(target); err != nil {
+		return errConfigReplacementAccess
 	}
 	// No unsupported WRITE_THROUGH, ignore-ACL/merge, copy or truncating flags.
 	result, _, callErr := replaceConfigFile.Call(uintptr(unsafe.Pointer(destination)), uintptr(unsafe.Pointer(source)), uintptr(unsafe.Pointer(old)), 0, 0, 0)

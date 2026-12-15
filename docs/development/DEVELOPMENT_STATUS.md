@@ -1,5 +1,63 @@
 # Development status
 
+## Native Windows replacement - preservation route demonstrated; actual correction in validation
+
+15 December 2026. Same-parent hosted mechanism evidence on e9366cb shows raw and
+stage-only replacements change3 entries into6, while target DACL refresh keeps3.
+The legacy SetFileSecurityW copied-descriptor request preserves the actual target
+control0x8004, every ACE/principal/byte/identity/creation field and final3-entry
+policy, unlike a modern target update which changes stored AI. This is observed
+behavior, not a claimed complete attribution of Windows internals.
+
+New correction prepares only a legacy AI-clear target containing inherited ACEs:
+retain a read-sharing object snapshot, obtain existing WRITE_DAC without enabling
+privileges, refresh only the captured DACL through the demonstrated legacy API,
+and verify full captured controls INCLUDING AI plus every ordered ACE/principal and
+stable file metadata unchanged. Verify path/object identity around the setter and
+close all handles before ordinary ReplaceFile(flags0). Protected/modern/wholly
+explicit targets do not request additional DAC access. Any preparation error maps
+to static recovery uncertainty, never a1175/1176 cleanup classification. The
+disproved stage-only I/O helper is retained only as a test experiment.
+
+The additional DAC requirement for legacy inherited targets is a compatibility
+limit: deny safely if unavailable, with no ownership/privilege workaround.
+SetFileSecurityW is documented but obsolete; it is chosen only for this bounded
+legacy-preservation behavior, with exact postconditions. This retains the existing
+cooperating-writer/nonhostile-directory boundary; it is not security CAS against
+independent name/ACL changes or a promise of unchanged audit/security-change time.
+Captured policy is owner/group/DACL and descriptor controls; SACL ACE contents and
+security labels are not queried. The DACL-only API leaves unrequested security
+information unchanged without enabling a security privilege.
+
+Local five-variant propagation observation confirms reference/raw/modern-target/
+legacy-AI-request/legacy-exact all lose the neutral inherited SID entry after parent
+removal; both legacy refreshes keep original stored controls before replacement.
+Actual AccessCheck is NOT RUN, and this is not broad effective-access clearance.
+An initial parent setup guard failed before its intended forced-legacy setup was
+recorded; failed receipt/drafts remain. The actual local token has BA deny-only,
+not owner-capable; no BA fixture or privilege change was attempted in that probe.
+
+Evidence: build/native-acl-fix-20261215/mechanism/hosted/metrics-*.json,
+mechanism/propagation/result-20261215-133006-18b05889.json and target-refresh/baseline.
+Next gates: exact refresh, held readers/denied DAC, native failure/recovery and
+parent-inheritance regressions; complete affected normal/race/minimum/strict/vet,
+independent review and all8 hosted checks on the actual correction. No merge/P8.
+
+Actual correction local acceptance now PASS: complete config107top-level on
+Go1.26.12 normal11.760s/race24.503s and minimum1.25.0 13.138s, no skip/race warnings.
+Complete config+DPAPI strictcheckptr2 PASS112/19.610s, configvet0/0.896s. Owned H:
+target/strict-stage subset PASS9/1.686s; this does not clear the separate historical
+transfer-folder incident. New8 groups cover exact literal refresh/AI, compatible
+held readers and final backup/creation/bytes, genuine denied WRITE_DAC, no-DAC skip
+paths, unsupported objects/writer contention, recovery/no retry/fresh refusal,
+injected1175/1176 after verified actual refresh and reference-vs-published neutral
+parent-entry removal. The native1175/1176 calls are injected outcomes, not actual
+OS failure reproduction. Backup future propagation and actual AccessCheck remain
+unexecuted; initial backup preservation is tested. Independent final review found
+no demonstrated blocker and verified both old stage functions moved verbatim to
+test-only code. Every original exact ACL gate remains unchanged. Publish only this
+complete reviewed correction for final hosted validation; no PASS inferred yet.
+
 ## Native Windows permission preservation - stage-only candidates disproved; source-boundary diagnosis
 
 15 December 2026. Hosted minimum on cfa823a FAILS the unchanged exact ACL gates.

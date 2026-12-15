@@ -1988,3 +1988,39 @@ separate review of target WRITE_DAC, held readers, future inheritance and known
 uncommitted1175/1176 recovery semantics. No dedup/permission waiver, additional
 privilege, replacement-API switch, P8 or integration authority follows from this
 diagnostic. Evidence/ownership: build/native-acl-fix-20261215/mechanism.
+
+## DEV-180 - Preserve the captured legacy target descriptor before ordinary replacement
+
+15 December 2026. Hosted same-parent normal/minimum/race mechanisms demonstrate
+that original-target legacy refresh retains stored control0x8004 and every3 ACEs,
+with exact final target/backup policy, principals, bytes, identity and creation
+metadata. Stage-only changes fail. Choose only that demonstrated compatibility
+route for legacy AI-clear targets containing inherited ACEs; protected/modern/
+wholly explicit targets receive no write-DAC request. The copied AI request is
+part of the proven input; actual stored AI must remain exactly unchanged.
+
+Retain an opened data-read owner, verify a second DAC handle describes the same
+object/policy, verify path identity around the DACL-only legacy setter, then demand
+all captured controls/principals/ordered ACE bytes and stable metadata unchanged.
+Close every handle before unchanged ReplaceFileW(flags0). Never restore over
+unexpected policy drift. Map any preparation/verification/close error to static
+recovery uncertainty so it cannot masquerade as native1175/1176. Existing native
+success/known-uncommitted/unknown classification and journal ownership remain.
+
+[SetFileSecurityW](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-setfilesecurityw)
+is documented but obsolete; its narrow legacy use has an explicit compatibility
+rationale because the modern API changes visible inheritance state. Legacy-target
+WRITE_DAC is required; deny without privilege/owner changes when unavailable.
+This is not security CAS against uncooperating directory/ACL changes or a promise
+of unchanged audit/security-change timestamps. Owner/group/DACL and controls are
+captured; SACL contents/security labels are not queried or directly modified.
+
+Complete local config107 normal/race/minimum and strict112/vet0, owned H: subset9
+and final independent review PASS. New8 native groups cover literal AI preservation,
+denial/skip, held readers, backup/metadata and recovery. Codes1175/1176 are injected
+after actual verified refresh, accurately labeled. Future parent-entry removal
+matches an untouched reference; actual AccessCheck/backup future propagation not
+run. Old stage-only functions move verbatim into test-only experiments. All earlier
+failures/history/source/private exclusions/licenses and integration deferrals stay.
+Actual correction still requires all8 hosted PASS before integration. No P8,
+release, dependency/minimum/tool-pin change or permission-policy waiver.

@@ -12,78 +12,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-var errConfigReplacementAccess = errors.New("settings replacement stage access could not be preserved")
-
-// Establish current inheritance bookkeeping only on the completed unpublished
-// stage. CreateFile does not retain the supplied descriptor's auto-inherited
-// bit. Require the stored update to preserve every permission byte and control
-// other than that bookkeeping bit before ReplaceFile transfers target metadata.
-// The target, parent, permanent lock and recovery marker are never modified here.
-func prepareConfigReplacementStage(path string) (err error) {
-	if err := localConfigPath(path); err != nil {
-		return err
-	}
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		return err
-	}
-	// Request data-read access as ReplaceFile itself does: security-only opens
-	// are exempt from the data-sharing checks and would not establish exclusive
-	// ownership against an already-open payload reader.
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.WRITE_DAC,
-		0, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, windows.CloseHandle(handle)) }()
-	beforeInfo, err := configFileInfo(handle)
-	if err != nil {
-		return err
-	}
-	const information = windows.OWNER_SECURITY_INFORMATION | windows.GROUP_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION
-	beforeSD, err := windows.GetSecurityInfo(handle, windows.SE_FILE_OBJECT, information)
-	if err != nil {
-		return err
-	}
-	before, err := replacementStageSecurityFor(beforeSD)
-	if err != nil {
-		return err
-	}
-	if before.control&(windows.SE_DACL_PROTECTED|windows.SE_DACL_AUTO_INHERITED) != 0 {
-		return nil
-	}
-	// An absent DACL cannot be preserved by a DACL_SECURITY_INFORMATION write.
-	// A present null DACL is distinct and is retained exactly as null.
-	if before.control&windows.SE_DACL_PRESENT == 0 {
-		return errConfigReplacementAccess
-	}
-	dacl, _, err := beforeSD.DACL()
-	if err != nil {
-		return err
-	}
-	err = windows.SetSecurityInfo(handle, windows.SE_FILE_OBJECT,
-		windows.DACL_SECURITY_INFORMATION, nil, nil, dacl, nil)
-	runtime.KeepAlive(beforeSD)
-	if err != nil {
-		return err
-	}
-	afterInfo, err := configFileInfo(handle)
-	if err != nil {
-		return err
-	}
-	afterSD, err := windows.GetSecurityInfo(handle, windows.SE_FILE_OBJECT, information)
-	if err != nil {
-		return err
-	}
-	after, err := replacementStageSecurityFor(afterSD)
-	if err != nil {
-		return err
-	}
-	if !replacementStageMetadataEqual(beforeInfo, afterInfo) || !replacementStageSecurityPreserved(before, after) {
-		return errConfigReplacementAccess
-	}
-	return nil
-}
+var errConfigReplacementAccess = errors.New("settings replacement access could not be preserved")
 
 // Security updates may change the object's security-change time. They must not
 // change its identity, payload extent, file attributes, creation or last-write
@@ -161,27 +90,4 @@ func replacementStageSecurityFor(sd *windows.SECURITY_DESCRIPTOR) (policy replac
 	}
 	runtime.KeepAlive(sd)
 	return policy, nil
-}
-
-// Only the stored auto-inherited bookkeeping bit may change. Preserve every
-// ordered grant/denial byte, including all inherited markers and duplicates.
-func replacementStageSecurityPreserved(before, after replacementStageSecurity) bool {
-	const controls = windows.SE_DACL_PRESENT | windows.SE_DACL_DEFAULTED | windows.SE_DACL_AUTO_INHERIT_REQ | windows.SE_DACL_PROTECTED
-	if after.control&windows.SE_DACL_AUTO_INHERITED == 0 || after.control&controls != before.control&controls ||
-		before.revision != after.revision || before.owner != after.owner || before.group != after.group ||
-		before.ownerDefaulted != after.ownerDefaulted || before.groupDefaulted != after.groupDefaulted ||
-		before.daclDefaulted != after.daclDefaulted || before.nullDACL != after.nullDACL ||
-		before.aclRevision != after.aclRevision || len(before.aces) != len(after.aces) {
-		return false
-	}
-	for index, prior := range before.aces {
-		current := after.aces[index]
-		if len(prior) != len(current) {
-			return false
-		}
-		if !bytes.Equal(prior, current) {
-			return false
-		}
-	}
-	return true
 }

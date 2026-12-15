@@ -1,5 +1,29 @@
 # Development risk register
 
+## Native legacy descriptor - demonstrated preservation correction awaiting hosted acceptance
+
+15 December 2026. Same-parent hosted experiments on e9366cb identify an exact
+legacy descriptor refresh that keeps actual control0x8004 and all3 inherited ACEs
+before successful native replacement; stage-only routes still duplicate them.
+Actual correction is limited to legacy AI-clear inherited targets, verifies full
+captured owner/group/DACL/controls and stable metadata unchanged, and closes its
+retained handles before ordinary flags0 replacement. Other descriptor classes
+avoid additional DAC access. All preparation errors remain recovery uncertainty.
+
+Additional WRITE_DAC on a legacy target is a compatibility requirement, never a
+reason to enable privileges or change ownership. The documented obsolete legacy
+API is narrowly used because modern normalization changes stored inheritance
+state. Path guards retain the existing cooperating-writer boundary, not hostile
+directory/security CAS. No security-audit/change-time or unqueried SACL-content
+measurement is claimed; DACL-only calls leave unrequested information unchanged.
+
+Complete local config107 normal/race/minimum, strict config+DPAPI112/vet0 and
+owned H: subset9 PASS. Tests cover denial/held readers/metadata/backup, retained
+recovery and injected known-uncommitted outcomes. Neutral-entry removal matches
+untouched reference locally; actual AccessCheck and backup future propagation
+are NOT RUN. Existing mandatory ACL assertions stay exact. Finding remains OPEN
+until all required hosted checks accept this actual candidate. No merge/P8/release.
+
 ## Native source/stage boundary - both stage-only candidates disproved
 
 15 December 2026. Hosted cfa823a proves actual stored stage AI0x8404 still yields
