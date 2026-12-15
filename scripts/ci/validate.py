@@ -34,6 +34,85 @@ def require(ok, reason):
     if not ok:
         raise RuntimeError(reason)
 
+
+def diagnostic_text(value, budget, tail=False):
+    """Bound escaped JSON bytes, including non-ASCII test output."""
+    value = value[-budget:] if tail else value[:budget]
+    low, high = 0, len(value)
+    while low < high:
+        size = (low + high + 1) // 2
+        part = value[-size:] if tail else value[:size]
+        if len(json.dumps(part, ensure_ascii=True)) - 2 <= budget:
+            low = size
+        else:
+            high = size - 1
+    return (value[-low:] if tail else value[:low]) if low else ""
+
+
+def diagnostic_rows(values, count, budget):
+    rows, clipped = [], False
+    for value in values[:count]:
+        if isinstance(value, dict):
+            row = {key: diagnostic_text(item, 512) if isinstance(item, str) else item
+                   for key, item in value.items()}
+        else:
+            row = diagnostic_text(value, 512)
+        clipped |= row != value
+        if len(json.dumps(rows + [row], ensure_ascii=True)) > budget:
+            break
+        rows.append(row)
+    return rows, clipped or len(rows) != len(values)
+
+
+def go_failure_diagnostics(events):
+    """Keep package-only crashes/races visible without exporting full logs."""
+    failures = [event for event in events if event.get("Action") in ["fail", "build-fail"]]
+    packages = sorted({event["Package"] for event in failures if event.get("Package")})
+    failed = set(packages)
+    # A halt-on-error race or panic may exit before a named Test fail event.
+    # Preserve all output in the failed package, including named-test events.
+    output = [event for event in events
+              if event.get("Action") == "build-output" or
+              (event.get("Action") == "output" and
+               (not failed or event.get("Package") in failed))]
+    diagnostic = "".join(event.get("Output", "") for event in output)
+    streams, latest_output = {}, {}
+    for index, event in enumerate(output):
+        key = (event.get("Package", ""), event.get("Test", ""))
+        streams.setdefault(key, []).append(event.get("Output", ""))
+        latest_output[key] = index
+    # Reassemble fragmented Output events before finding failure markers. Keep
+    # the marker separately so a long stack cannot push its cause out of tail.
+    contexts = []
+    for (package, test), chunks in streams.items():
+        text = "".join(chunks)
+        for marker in ["WARNING: DATA RACE", "panic:", "fatal error:", "--- FAIL:",
+                       "race detected during execution", "build failed"]:
+            at = text.rfind(marker)
+            if at >= 0:
+                contexts.append((latest_output[(package, test)], at,
+                                 "Package: " + diagnostic_text(package, 512) +
+                                 "\nTest: " + diagnostic_text(test, 512) + "\n" +
+                                 text[max(0, at - 256):at + 1536]))
+    failure_rows, failure_clipped = diagnostic_rows(
+        [{key: event[key] for key in ["Action", "Package", "Test", "Elapsed", "FailedBuild"] if key in event}
+         for event in failures], 128, 16384)
+    package_rows, package_clipped = diagnostic_rows(packages, 64, 8192)
+    # Observed recent run events, not an authoritative inventory of active tests.
+    running = [{key: event[key] for key in ["Package", "Test"] if key in event}
+               for event in events if event.get("Action") == "run" and event.get("Test") and
+               (not failed or event.get("Package") in failed)]
+    running_rows, _ = diagnostic_rows(list(reversed(running))[:32], 32, 8192)
+    return {"failureEvents": failure_rows, "failureEventCount": len(failures),
+            "failureEventsTruncated": failure_clipped,
+            "failedPackages": package_rows, "failedPackageCount": len(packages),
+            "failedPackagesTruncated": package_clipped,
+            "lastRunningTests": list(reversed(running_rows)),
+            "stdoutHead": diagnostic_text(diagnostic, 8192),
+            "stdoutTail": diagnostic_text(diagnostic, 16384, tail=True),
+            "failureContext": diagnostic_text("\n".join(text for _, _, text in sorted(contexts, reverse=True)), 8192)}
+
+
 class Validation:
     def __init__(self, stage):
         self.stage = stage
@@ -125,16 +204,12 @@ class Validation:
         if result.returncode or (tests and (record["failureEvents"] or record["raceWarnings"])):
             # Hosted runners retire the local evidence directory. Surface bounded
             # command output before failing, without exporting profiles or env.
-            diagnostic = stdout.decode("utf-8-sig", errors="replace")
+            diagnostic = {"stdoutTail": diagnostic_text(stdout.decode("utf-8-sig", errors="replace"), 32768, tail=True)}
             if tests:
-                failed = {(v.get("Package"), v.get("Test")) for v in record["failureEvents"]}
-                diagnostic = "".join(v.get("Output", "") for v in events
-                                     if v.get("Action") == "build-output" or
-                                     (v.get("Action") == "output" and
-                                      (v.get("Package"), v.get("Test")) in failed))
+                diagnostic = go_failure_diagnostics(events)
             print(json.dumps({"failedCommand": label, "exitCode": result.returncode,
-                              "stdoutTail": diagnostic[-32768:],
-                              "stderrTail": stderr.decode("utf-8-sig", errors="replace")[-16384:]},
+                              **diagnostic,
+                              "stderrTail": diagnostic_text(stderr.decode("utf-8-sig", errors="replace"), 16384, tail=True)},
                              ensure_ascii=True), flush=True)
         require(result.returncode == 0 or allow_findings, label + " failed; inspect " + str(self.out))
         if tests:

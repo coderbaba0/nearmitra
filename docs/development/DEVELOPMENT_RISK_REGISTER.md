@@ -1,5 +1,66 @@
 # Development risk register
 
+## Current race candidate - reproduced test-fixture race fixed locally; hosted gate open
+
+15 December 2026. The explicit fix request resumes the stopped race investigation.
+Bounded local reproduction captures an unsynchronized private selected/epoch read
+in the phone reselection test while the actual Workspace worker refreshes selection
+under its existing mutex. The correction observes the same assertion under that
+mutex; no production Go, permission, dependency or public contract changes.
+
+Whole resource package race count20 PASS2,060/zero warnings, normal/minimum PASS103
+each, vet0 and independent review PASS. Reporter package-only fallback, bounded
+escaped JSON/context and actual retained race replay pass12 controls without
+changing failure status; old failures remain. The exact original hosted stack is
+unavailable, and current hosted acceptance remains OPEN until the reviewed actual
+candidate passes. Local success does not override develop75fe397's failed race.
+
+The external-cache preparation AccessDenied is retained separately; owned process-
+local GOCACHE resolves test preparation without global/ACL changes. Main/feature,
+P8/public SDK/release and all deferred integration gates remain unchanged. Evidence:
+build/core-race-fix-20261215; previous stop/review records below remain historical.
+
+## Current integration blocker - merged develop full race fails in core/resource
+
+15 December 2026. After source2681488 and PR14 each pass all eight checks, the
+authorized two-parent merged develop75fe397 independently FAILS the full Windows
+race command in core/resource (package0.215s, exit1). Exact test/root cause and
+whether a race warning/assertion/panic occurred are UNKNOWN. The package tree
+matches the validated source. All eight strict native ACL variants pass in this
+same execution; do not reclassify this as the demonstrated ACL duplication issue.
+
+The CI reporter can omit named-test output on package-only failures; no artifact
+is uploaded for this run, leaving only the package FAIL/exit1 visible. Preserve
+the failed receipt and correct bounded evidence projection before another
+authorized diagnostic run. Do not weaken gates, label this flaky or rerun for a
+green result. Final seven PASS/one race FAIL, including Android PASS, cannot
+authorize main.
+No main PR, feature branch, further push/merge or P8 implementation. See current
+[status and exact next steps](DEVELOPMENT_STATUS.md). Earlier source-acceptance
+and resolved-ACL observations below keep their bounded historical scope.
+
+## Native replacement finding - resolved in the executed hosted Windows scope
+
+15 December 2026. Actual correction `2681488` passes all eight required hosted
+checks, including full normal/race/minimum and all eight unchanged strict native
+staging cases in each Windows lane. The demonstrated legacy-target refresh
+preserves exact captured controls/principals/ordered ACEs and stable metadata
+before ordinary native replacement. Earlier failed candidates remain FAIL.
+
+This closes the demonstrated supported-Core publication finding for the executed
+source/synthetic scope. Additional WRITE_DAC for legacy inherited targets,
+documented obsolete API rationale, cooperating-writer/nonhostile-directory
+boundary and unqueried SACL contents remain explicit. Actual AccessCheck and
+backup future propagation are NOT RUN. No privilege workaround, broad effective
+access/security clearance, deployed guarantee or H: transfer-folder incident fix.
+
+PR14 passes all eight PR checks and merges as develop75fe397; its independent
+postmerge verdict is seven PASS/one race FAIL, detailed in the current blocker
+above. Main promotion remains stopped. Missing remote branch protection/security features are
+recorded and unchanged, never treated as waived project validation. P8/public
+SDK/release and all deferred integration gates remain. The earlier OPEN sections
+below record their original epochs and are superseded only by this bounded result.
+
 ## Native legacy descriptor - demonstrated preservation correction awaiting hosted acceptance
 
 15 December 2026. Same-parent hosted experiments on e9366cb identify an exact

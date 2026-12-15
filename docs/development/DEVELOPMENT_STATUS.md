@@ -1,5 +1,153 @@
 # Development status
 
+## Current race correction - actual local reproduction fixed; hosted confirmation next
+
+15 December 2026. The maintainer explicitly requests fixing the sole failed
+merged-develop race check. Its original package-only FAIL remains historical FAIL.
+A bounded local diagnostic on the unchanged core/resource source reproduces a
+real DATA RACE in
+`TestWorkspacePhonePortDiscardsLateResultsAfterCancelOrReselection`, reselection
+subcase: runCheck refreshes selected under Workspace.mu while the test reads
+selected/epoch directly before the local provider has finished. A blocked phone
+provider does not stop the independent local completion. The original hosted
+stack is unavailable, so this is the captured matching local failure, pending
+actual hosted confirmation rather than a reconstructed original receipt.
+
+Only that test observation changes: evaluate the same route, discovery-session
+and exact originalEpoch+2 assertion under the existing mutex, unlock, then report
+failure. Every late-result/provider-count/history/cancellation/ownership assertion
+remains. Production Go, permissions, modules, SDK, wire schemas and UI are unchanged.
+
+CI reporting now retains bounded structured failure events, failed-package output
+including named tests, recent observed test-run names and reassembled panic/race
+context. Escaped JSON byte budgets and recent-marker priority prevent long stacks,
+Unicode or earlier passing-test marker logs from losing the terminal cause.
+Exit codes and existing failure/race gates remain unchanged. No environment/profile
+export, artifact upload, new action/dependency or retry-to-green mechanism.
+
+Local acceptance PASS: full resource package race count20, 2,060 top-level PASS,
+35.864s/zero race warnings; normal Go1.26.12 103/15.558s; minimum Go1.25.0
+103/18.001s; package vet0/1.478s and changed-test gofmt PASS. Existing opt-in
+TestP7WorkloadMeasurements stays skipped (once per repetition), not measurement
+PASS. Twelve actual-runner synthetic/replay controls pass, including the captured
+real race log with exit1 retained. Earlier reporter RED and marker-flood RED remain.
+An initial post-fix run was blocked during setup by external C: cache AccessDenied;
+the corrected run uses an owned process-local workspace GOCACHE, with no global
+configuration/ACL change. It does not relabel that preparation failure PASS.
+
+Independent test/source and reporter review find no demonstrated blocker. Evidence
+and beforecopies: build/core-race-fix-20261215. Publish only the complete reviewed
+six-path candidate on the existing migration branch, then require actual hosted
+checks and a new corrective PR/merged-develop validation. Main promotion and
+feature creation remain gated; no P8 implementation, release or remote setting
+change. Preserve develop75fe397, checkpoints1832088/d848020, all failed receipts
+and existing history. Earlier STOP sections below describe the preceding checkpoint.
+
+## Current integration STOP - merged develop race failure; main and P8 branch held
+
+15 December 2026, 08:52 UTC. Source `2681488` and migration
+[PR14](https://github.com/coderbaba0/nearmitra/pull/14) each passed all eight hosted
+checks before the authorized two-parent merge. Remote develop is now
+`75fe39730bd533e85d28fad67532416ca387ce19`, parents 0342bbd/2681488, with the exact
+validated tree `a0c5fd952a29f7599a659469855f60cc2bbd2280`. Checkpoints 1832088 and
+d848020 and all history remain ancestors. Local HEAD stays on migration2681488.
+
+The merged develop commit's independent
+[Windows race check FAILED](https://github.com/coderbaba0/nearmitra/actions/runs/49499631370/job/152386503052):
+the full Go1.26.12 race command exits1 and reports
+`FAIL nearmitra-windows-app/core/resource 0.215s`. This package's tree is unchanged
+from source2681488. All eight original native staging ACL variants pass every
+strict phase in this failed full-suite execution. The available receipt does NOT
+identify the exact test, an assertion/panic, a DATA RACE warning or root cause;
+do not call it flaky, a new ACL failure or an established production diagnosis.
+
+Reporting gap: validate.py selects output by exact failed (Package, Test) tuples.
+A package-only failure can exclude the named-test output carrying the underlying
+error. Only the package FAIL reached hosted output here. The completed run has
+zero uploaded artifacts, and its annotation only repeats exit1; the ephemeral
+full.stdout cannot be recovered through those APIs. Failed logs and the empty
+artifact listing are preserved, not rewritten or silently rerun.
+
+Final observed merged-develop status: seven PASS, one FAIL, none pending/missing.
+Both portable lanes, normal/minimum Windows, runtime/MCP, security and Android
+run49499631334 PASS. Android success does not clear the failed race gate.
+Main remains exactly
+`f3bacc5d810135ee17be8b64f9f86360b839c872`; migration remains
+`26814885301c5c337a486366a39a8ae727884f68`. Remote hashes independently read back.
+No develop-to-main PR or feature/p8-dynamic-ui branch was created. No further merge,
+push, rerun, application fix or P8 implementation followed the failure.
+
+Exact next steps after maintainer continuation:
+
+1. Review a bounded reporting-only change that retains structured failure events
+   and failed-package output when an exact named-test failure is absent. Verify
+   synthetic package-only/panic/race/fragmentation/bounds controls without changing
+   exit status, assertions, application pins, flags, stress limits or goldens.
+2. Capture the actual failing race evidence in a controlled diagnostic execution;
+   do not repeat already successful suites merely to obtain a green result.
+3. Diagnose the actual failure; implement only the correction justified by captured
+   evidence, then require successful PR and merged-develop validation. Preserve
+   every failure.
+4. Resume main promotion and feature creation only after those gates PASS, using
+   history-preserving merge commits and the verified updated develop base.
+
+Evidence: build/native-acl-fix-20261215/target-refresh, especially merge-pr-14,
+pr-14, hosted/75fe39730bd5 snapshots, hosted/49499631370-failed.log,
+develop-failed-artifacts.json and stop-state receipts. Only four documentation
+files are being updated locally for continuity/runner-description accuracy; no
+staging/commit/push of these pending notes. Remote branch protections/enforced
+contexts, secret scanning, push protection and Dependabot security updates remain
+disabled as audited, unchanged. No bypass, history rewrite, branch deletion,
+release or deferred integration waiver. Earlier sections below are historical
+source-epoch/checkpoint evidence, not current permission to continue integration.
+
+## Source and PR evidence - native Windows correction passes all eight checks
+
+15 December 2026. Exact source checkpoint
+`26814885301c5c337a486366a39a8ae727884f68` passes all eight required hosted checks:
+both portable Go lanes, full Windows normal/race/minimum, runtime/MCP
+compatibility, source/patched-SDK security and Flutter/native Android.
+
+Full Windows executes 1,585 top-level tests in EACH independent lane:
+Go1.26.12 normal 138.625s/race 403.156s and minimum Go1.25.0 124.609s.
+All eight original strict staging variants pass every phase in all three lanes.
+Actual race-instrumented MCP child PASS 2/9.438s; SDK race PASS 451/57.422s,
+normal PASS 451/42.734s. Both portable lanes PASS 104 each. Flutter PASS 136,
+analyzer zero issues; native Gradle PASS 11/zero failures/errors/skips. Existing
+Android/native compiler warnings remain recorded; device/backend validation is NOT RUN.
+
+[Windows validation](https://github.com/coderbaba0/nearmitra/actions/runs/49495370222),
+[portable Core](https://github.com/coderbaba0/nearmitra/actions/runs/49495370283),
+[protocol compatibility](https://github.com/coderbaba0/nearmitra/actions/runs/49495370153),
+[security](https://github.com/coderbaba0/nearmitra/actions/runs/49495370320) and
+[Android companion](https://github.com/coderbaba0/nearmitra/actions/runs/49495370165).
+Logs/metrics: build/native-acl-fix-20261215/target-refresh/hosted.
+Historical protection/stage-only candidates and failed receipts remain FAIL.
+
+The native preservation finding is resolved for this executed source/synthetic
+Windows scope. The correction verifies an exactly preserved legacy target DACL
+before ordinary ReplaceFileW. Additional WRITE_DAC, the documented obsolete API
+choice and cooperating-writer boundary remain explicit. No privilege/ownership
+workaround, permission waiver or generalized effective-access claim. Actual
+AccessCheck and backup future inheritance remain NOT RUN. The separate historical
+H: transfer-folder incident remains unresolved. DEV-180 retains the full limits.
+
+Migration [PR14](https://github.com/coderbaba0/nearmitra/pull/14) passes all eight
+independent PR checks and is MERGED as develop
+`75fe39730bd533e85d28fad67532416ca387ce19`, with parents 0342bbd/2681488 and
+validated source tree `a0c5fd952a29f7599a659469855f60cc2bbd2280` unchanged.
+Remote hash/tree/ancestry are verified. Its independent postmerge verdict is now
+seven PASS/one race FAIL as detailed in the current stop section above. Main
+remains `f3bacc5d810135ee17be8b64f9f86360b839c872`.
+Main/feature work is stopped pending the actual failure evidence and correction.
+Only after those gates create/push feature/p8-dynamic-ui from verified develop.
+Stop on failed checks, changed scope/base/head, conflict or missing permission.
+Preserve checkpoints 1832088/d848020 and all history. Remote protections/security
+features remain as audited, unchanged; absent enforcement is not permission to
+bypass these eight project checks. P8 implementation is NOT STARTED; public SDKs,
+releases and all deferred integration requirements retain their existing gates.
+Earlier sections below are immutable historical checkpoint observations.
+
 ## Native Windows replacement - preservation route demonstrated; actual correction in validation
 
 15 December 2026. Same-parent hosted mechanism evidence on e9366cb shows raw and

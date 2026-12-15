@@ -2024,3 +2024,61 @@ run. Old stage-only functions move verbatim into test-only experiments. All earl
 failures/history/source/private exclusions/licenses and integration deferrals stay.
 Actual correction still requires all8 hosted PASS before integration. No P8,
 release, dependency/minimum/tool-pin change or permission-policy waiver.
+
+## DEV-181 - Accept exact source/PR validation; stop on the new merged-develop failure
+
+15 December 2026. Actual native correction2681488 passes all eight required hosted
+checks, and PR14 independently passes its eight PR checks. The authorized merge
+creates develop75fe397 with parents0342bbd/2681488 and exactly the validated tree;
+1832088/d848020 and all history are retained. No main-specific history is removed.
+
+The required postmerge validation then fails its full Windows race command in
+core/resource, package0.215s/exit1. All eight original strict ACL variants pass
+in the same execution. The unchanged tree and prior PASS do not override this
+new FAIL. Exact failing test, assertion/panic/race warning and cause remain
+unknown: the reporter's exact (Package, Test) filter can hide named output on a
+package-only failure, and this completed run has no uploaded evidence artifact.
+No flake classification or automatic rerun is justified by the available record.
+
+Apply the maintainer's explicit stop/report rule: no main PR/merge, feature
+creation, additional push or P8 implementation. Preserve the completed merge and
+failed receipts; no reset/revert/history rewrite is inferred. Save local notes
+and narrow Android runner-document clarification without staging/committing them.
+On continuation, first review bounded package-failure reporting with structured
+events/synthetic controls, then capture the actual failed diagnostic before
+choosing an underlying fix. Only genuinely corrected, fully validated subsequent
+PR/postmerge results can resume integration. Remote settings remain unchanged.
+Evidence: target-refresh merge-pr-14/stop-state/hosted49499631370 and the empty
+develop-failed-artifacts listing. All earlier failed and deferred states remain.
+
+## DEV-182 - Synchronize the demonstrated fixture read and preserve package failure context
+
+15 December 2026. The maintainer explicitly requests diagnosing/fixing the sole
+merged-develop race failure. Bounded20-repeat local reproduction on unchanged
+resource source captures a real race: refreshLocked writes selected under mu,
+while the late-phone/reselection test reads selected/epoch without mu despite
+the independent local provider still being able to complete. The original hosted
+stack was not retained; do not invent it or claim a different production fault.
+
+Keep the existing production owner and all assertions. Capture the same nil-safe
+route/session/originalEpoch+2 condition under mu, unlock before t.Fatal, and leave
+the pending provider/drain/history/late-result behavior intact. No production Go
+change, sleep, suppression, retry, skipped assertion or changed timeout is needed.
+
+Repair CI projection separately: retain structured bounded failure metadata and
+all failed-package output, reassemble fragmented named-test text, retain recent
+panic/race context outside the log tail and bound escaped JSON bytes/field counts.
+Recent run events are diagnostics, not active-owner authority. Original command
+exit and failure/race require gates remain unchanged. Actual race replay remains
+exit1 while now exposing the warning, test name and both source locations.
+
+Whole-package race20 PASS2,060/35.864s/zero warnings, normal/minimum103 each,
+vet0/gofmt and12 runner controls PASS; independent reviews find no demonstrated
+blocker. Opt-in workload measurements remain skipped. Preserve original race,
+reporter RED/flood RED and external-cache setup failure; use only owned process-
+local cache for corrected preparation, never alter global configuration or ACLs.
+Publish this complete narrow candidate normally for actual hosted validation,
+then require corrective PR and merged-develop checks before main/feature work.
+No P8 implementation, tool/dependency upgrade, remote settings or release.
+Evidence/scoped rollback: build/core-race-fix-20261215; restore only owned test,
+runner and continuity hunks together, preserving all accepted native/Core history.
