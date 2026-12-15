@@ -1,0 +1,150 @@
+name: Android companion CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'chore/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-companion:
+    name: Flutter 3.41.4 and native Android unit tests
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/android
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - name: Require a public checkout without private Firebase configuration
+        run: |
+          foreach ($ciPrivatePath in @('android/app/google-services.json', 'android/google-services.json', 'lib/firebase_options.local.dart')) {
+            if (Test-Path -LiteralPath $ciPrivatePath) { throw 'Private Firebase configuration must be absent from companion CI' }
+          }
+      - name: Prepare the exact official Flutter revision
+        working-directory: ${{ runner.temp }}
+        run: |
+          $flutterRoot = Join-Path $env:RUNNER_TEMP 'nearmitra-flutter-3.41.4'
+          if (Test-Path -LiteralPath $flutterRoot) { throw 'Flutter root already exists' }
+          git clone --filter=blob:none --depth=1 --single-branch --branch 3.41.4 --no-checkout https://github.com/flutter/flutter.git $flutterRoot
+          if ($LASTEXITCODE) { throw 'Official Flutter clone failed' }
+          $actual = (git -C $flutterRoot rev-parse HEAD).Trim()
+          if ($actual -cne 'ff37bef603469fb030f2b72995ab929ccfc227f0') { throw 'Flutter revision mismatch' }
+          git -C $flutterRoot checkout --detach ff37bef603469fb030f2b72995ab929ccfc227f0
+          if ($LASTEXITCODE) { throw 'Pinned Flutter checkout failed' }
+          $flutter = Join-Path $flutterRoot 'bin/flutter.bat'
+          & $flutter --version
+          if ($LASTEXITCODE) { throw 'Flutter bootstrap failed' }
+          $version = (& $flutter --version --machine | Out-String | ConvertFrom-Json)
+          if ($LASTEXITCODE -or $version.frameworkVersion -cne '3.41.4' -or $version.dartSdkVersion -notmatch '^3\.11\.1(?:\s|$)') { throw 'Flutter/Dart version mismatch' }
+          "FLUTTER_ROOT=$flutterRoot" >> $env:GITHUB_ENV
+          (Join-Path $flutterRoot 'bin') >> $env:GITHUB_PATH
+      - name: Verify installed JDK 17
+        run: |
+          if (-not $env:JAVA_HOME_17_X64) { throw 'Hosted JDK 17 is unavailable' }
+          $java = Join-Path $env:JAVA_HOME_17_X64 'bin/java.exe'
+          $version = (& $java -version 2>&1 | Out-String)
+          if ($LASTEXITCODE -or $version -notmatch 'version "17\.') { throw 'JDK 17 verification failed' }
+          "JAVA_HOME=$env:JAVA_HOME_17_X64" >> $env:GITHUB_ENV
+          (Join-Path $env:JAVA_HOME_17_X64 'bin') >> $env:GITHUB_PATH
+      - name: Resolve only the committed dependency lock
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- pubspec.lock pubspec.yaml packages/notification_reply_bridge/pubspec.yaml
+          exit $LASTEXITCODE
+      - name: Analyze existing companion sources
+        run: flutter analyze --no-pub
+      - name: Run Flutter tests without devices or a live backend
+        run: flutter test --no-pub
+      - name: Prepare the declared NDK versions in the disposable runner
+        timeout-minutes: 10
+        working-directory: apps/android/android
+        run: |
+          # AGP 8.7.3 requires its default NDK during configuration; Flutter's
+          # declared 28.2 pin is also retained.
+          # These are existing build pins, not an application upgrade. Setup is
+          # limited to this disposable runner; Gradle auto-download stays off.
+          if ($env:GITHUB_ACTIONS -cne 'true' -or -not $env:RUNNER_TEMP) { throw 'NDK preparation is only authorized in a disposable GitHub runner' }
+          $ciNdkSdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          if (-not $ciNdkSdkRoot -or -not [IO.Path]::IsPathRooted($ciNdkSdkRoot)) { throw 'An existing Android SDK is required' }
+          $ciNdkSdkRoot = [IO.Path]::GetFullPath($ciNdkSdkRoot)
+          $ciNdkManager = Join-Path $ciNdkSdkRoot 'cmdline-tools/latest/bin/sdkmanager.bat'
+          if (-not (Test-Path -LiteralPath $ciNdkManager -PathType Leaf)) { throw 'Use the runner-provided official Android SDK manager' }
+          $ciNdkLicense = Join-Path $ciNdkSdkRoot 'licenses/android-sdk-license'
+          if (-not (Test-Path -LiteralPath $ciNdkLicense -PathType Leaf) -or (Get-Item -LiteralPath $ciNdkLicense).Length -eq 0) { throw 'The runner must already have the required Android SDK license acceptance' }
+          foreach ($ciNdkRevision in @('27.0.12077973', '28.2.13676358')) {
+            $ciNdkProperties = Join-Path $ciNdkSdkRoot "ndk/$ciNdkRevision/source.properties"
+            if (-not (Test-Path -LiteralPath $ciNdkProperties -PathType Leaf)) {
+              # Decline any unexpected license prompt; never accept licenses here.
+              'n' | & $ciNdkManager "--sdk_root=$ciNdkSdkRoot" --channel=0 --install "ndk;$ciNdkRevision"
+              if ($LASTEXITCODE) { throw "Exact existing NDK preparation failed: $ciNdkRevision" }
+            }
+            if (-not (Test-Path -LiteralPath $ciNdkProperties -PathType Leaf)) { throw "Required NDK is still unavailable: $ciNdkRevision" }
+            $ciNdkObserved = @(Get-Content -LiteralPath $ciNdkProperties | Where-Object { $_ -match '^Pkg\.Revision\s*=' })
+            if ($ciNdkObserved.Count -ne 1 -or ($ciNdkObserved[0] -replace '^Pkg\.Revision\s*=\s*', '').Trim() -cne $ciNdkRevision) { throw "NDK revision verification failed: $ciNdkRevision" }
+            Write-Output "Verified existing build NDK pin $ciNdkRevision in disposable runner."
+          }
+      - name: Run native app unit tests with installed SDK 36 and JDK 17
+        working-directory: apps/android/android
+        run: |
+          if (Test-Path -LiteralPath 'app/google-services.json') { throw 'Private Firebase configuration must remain absent' }
+          $ciNativeSdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          if (-not $ciNativeSdkRoot -or -not [IO.Path]::IsPathRooted($ciNativeSdkRoot)) { throw 'Configure the existing Android SDK with the explicitly prepared NDK pins' }
+          $ciNativeSdkRoot = [IO.Path]::GetFullPath($ciNativeSdkRoot)
+          if (-not (Test-Path -LiteralPath (Join-Path $ciNativeSdkRoot 'platforms/android-36/android.jar') -PathType Leaf)) { throw 'Installed Android SDK platform 36 is required' }
+          if (-not $env:JAVA_HOME -or -not (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin/java.exe') -PathType Leaf)) { throw 'Verified JDK 17 is required' }
+          $ciWrapperHash = (Get-FileHash -LiteralPath 'gradle/wrapper/gradle-wrapper.jar' -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($ciWrapperHash -cne '16caeaf66d57a0d1d2087fef6a97efa62de8da69afa5b908f40db35afc4342da') { throw 'Existing Gradle wrapper hash changed' }
+          $ciDistribution = @(Get-Content -LiteralPath 'gradle/wrapper/gradle-wrapper.properties' | Where-Object { $_ -match '^distributionUrl=' })
+          if ($ciDistribution.Count -ne 1 -or $ciDistribution[0] -cne 'distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-all.zip') { throw 'Existing Gradle 8.9 distribution pin changed' }
+          # Only owned, ignored runner configuration; never copy developer settings.
+          $ciProperties = @(
+            ('sdk.dir=' + $ciNativeSdkRoot.Replace('\', '/')),
+            ('flutter.sdk=' + $env:FLUTTER_ROOT.Replace('\', '/'))
+          )
+          [IO.File]::WriteAllLines((Join-Path (Get-Location) 'local.properties'), $ciProperties, [Text.UTF8Encoding]::new($false))
+          $env:ANDROID_HOME = $ciNativeSdkRoot
+          $env:ANDROID_SDK_ROOT = $ciNativeSdkRoot
+          $env:GRADLE_USER_HOME = Join-Path $env:RUNNER_TEMP 'nearmitra-gradle-8.9'
+          $ciGradleArgs = @(
+            '--no-daemon', '--console=plain',
+            '-Pandroid.builder.sdkDownload=false',
+            '-Dorg.gradle.java.installations.auto-download=false',
+            '-Dorg.gradle.java.installations.auto-detect=false',
+            ('-Dorg.gradle.java.installations.paths=' + $env:JAVA_HOME),
+            ':app:testDebugUnitTest'
+          )
+          & .\gradlew.bat @ciGradleArgs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $ciTestReports = @(Get-ChildItem -LiteralPath '../build/app/test-results/testDebugUnitTest' -Filter 'TEST-*.xml' -File)
+          if (-not $ciTestReports.Count) { throw 'Native unit-test reports are missing' }
+          $ciTests = 0; $ciFailures = 0; $ciErrors = 0; $ciSkipped = 0
+          foreach ($ciReport in $ciTestReports) {
+            [xml]$ciXml = Get-Content -LiteralPath $ciReport.FullName -Raw
+            if ($ciXml.DocumentElement.get_Name() -cne 'testsuite') { throw 'Unexpected native test-report shape' }
+            $ciTests += [int]$ciXml.DocumentElement.GetAttribute('tests')
+            $ciFailures += [int]$ciXml.DocumentElement.GetAttribute('failures')
+            $ciErrors += [int]$ciXml.DocumentElement.GetAttribute('errors')
+            $ciSkipped += [int]$ciXml.DocumentElement.GetAttribute('skipped')
+          }
+          if ($ciTests -lt 11 -or $ciFailures -or $ciErrors -or $ciSkipped) { throw 'Native test coverage failed or lost the current 11-test baseline' }
+          @{tests=$ciTests; failures=$ciFailures; errors=$ciErrors; skipped=$ciSkipped; deviceOrBackend='NOT RUN'} | ConvertTo-Json
+          git -C .. diff --exit-code -- pubspec.lock pubspec.yaml packages/notification_reply_bridge/pubspec.yaml
+          exit $LASTEXITCODE

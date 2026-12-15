@@ -1,0 +1,84 @@
+name: Protocol CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'chore/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: protocol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: Runtime and MCP compatibility
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      NEARMITRA_EXPECTED_GO: '1.26.12'
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          check-latest: false
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.13.1'
+          check-latest: false
+          package-manager-cache: false
+      - name: Verify compiler and dependency cache
+        run: |
+          "NEARMITRA_GO=$((Get-Command go).Source)" >> $env:GITHUB_ENV
+          go version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The offline SDK suites need their existing test-only dependencies,
+          # which lazy production-module downloads do not fetch.
+          go list -mod=readonly -deps -test github.com/modelcontextprotocol/go-sdk/mcp github.com/modelcontextprotocol/go-sdk/internal/jsonrpc2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- go.mod go.sum
+          exit $LASTEXITCODE
+      - name: Prepare hash-pinned Windows race compiler
+        run: ./scripts/ci/bootstrap_windows.ps1
+      - name: Cache only the historical test client's declared dependencies
+        run: |
+          $ciLegacyRoot = 'tests/compatibility/mcp-sdk-v1'
+          $ciLegacyPins = @{
+            'go.mod' = '75ea6fa94d61ced2620968db8be61a4bdfd05fd3344863da86183c0def73ba60'
+            'go.sum' = '81c511352bc1dd954cf432005502383ac68ba480c49ebfabe2ae2e02d8c0c755'
+            'main.go' = 'c3b56cc6ab9d3fff229c9a6e0de6f72d0f2bbdd212fbfce86771ab3e2e71baf8'
+          }
+          foreach ($ciLegacyName in $ciLegacyPins.Keys) {
+            if ((Get-FileHash -LiteralPath (Join-Path $ciLegacyRoot $ciLegacyName) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $ciLegacyPins[$ciLegacyName]) { throw 'Original compatibility fixture bytes changed' }
+          }
+          go -C $ciLegacyRoot mod download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go -C $ciLegacyRoot mod verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $ciLegacySdk = (go -C $ciLegacyRoot list -m -json github.com/modelcontextprotocol/go-sdk | Out-String | ConvertFrom-Json)
+          if ($LASTEXITCODE -or $ciLegacySdk.Version -cne 'v1.0.0' -or $ciLegacySdk.Replace) { throw 'Historical test-client SDK selection changed' }
+          foreach ($ciLegacyName in $ciLegacyPins.Keys) {
+            if ((Get-FileHash -LiteralPath (Join-Path $ciLegacyRoot $ciLegacyName) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $ciLegacyPins[$ciLegacyName]) { throw 'Compatibility dependency resolution changed the immutable fixture' }
+          }
+          git diff --exit-code -- tests/compatibility/mcp-sdk-v1/go.mod tests/compatibility/mcp-sdk-v1/go.sum
+          exit $LASTEXITCODE
+      - name: Check golden contracts and real local clients
+        run: python scripts/ci/validate.py protocol

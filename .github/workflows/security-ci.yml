@@ -1,0 +1,84 @@
+name: Security CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'chore/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: Source, local SDK and dependency security
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      NEARMITRA_EXPECTED_GO: '1.26.12'
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          check-latest: false
+          cache: false
+      - name: Verify compiler and dependency cache
+        run: |
+          "NEARMITRA_GO=$((Get-Command go).Source)" >> $env:GITHUB_ENV
+          go version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Explicit version fetches the already-pinned official analysis base,
+          # independent of the application's local SDK replacement.
+          go mod download github.com/modelcontextprotocol/go-sdk@v1.9.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The offline mapped analysis inspects the complete selected module
+          # graph, including metadata not fetched by lazy `go mod download`.
+          # Read the existing graph now; do not change any version or manifest.
+          go list -mod=readonly -m -json all
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- go.mod go.sum
+          exit $LASTEXITCODE
+      - name: Build the isolated pinned advisory scanner
+        run: |
+          $scannerRoot = Join-Path $env:RUNNER_TEMP 'nearmitra-advisory-scanner'
+          if (Test-Path -LiteralPath $scannerRoot) { throw 'Scanner root already exists' }
+          New-Item -ItemType Directory -Path $scannerRoot | Out-Null
+          $env:GOBIN = Join-Path $scannerRoot 'bin'
+          $env:GOMODCACHE = Join-Path $scannerRoot 'modules'
+          $env:GOSUMDB = 'sum.golang.org'
+          $env:GOPROXY = 'https://proxy.golang.org'
+          Push-Location -LiteralPath $scannerRoot
+          try {
+            go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+            if ($LASTEXITCODE) { throw 'Pinned scanner build failed' }
+            $scanner = Join-Path $env:GOBIN 'govulncheck.exe'
+            & $scanner -version
+            if ($LASTEXITCODE) { throw 'Scanner version check failed' }
+            "NEARMITRA_GOVULNCHECK=$scanner" >> $env:GITHUB_ENV
+          } finally {
+            Pop-Location
+          }
+      - name: Check public source paths and high-confidence credential patterns
+        run: python scripts/ci/repository_guard.py
+      - name: Check exact source and patched dependency scope
+        run: python scripts/ci/validate.py security
+      - name: Check exact SDK base plus local patch source mapping
+        run: python scripts/ci/sdk_security.py

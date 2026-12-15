@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible problem in an existing feature.
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: 'For security vulnerabilities follow SECURITY.md. Do not include credentials, private configuration, message contents, personal filenames or unredacted device identifiers.'
+  - type: input
+    id: version
+    attributes:
+      label: App/runtime version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Platform and connection mode
+      description: Include OS/device model, sender/receiver roles and local/Nearby/P2P/WAN mode. Redact personal details.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps, expected behavior and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted evidence and validation limits
+      description: Include error text and relevant permission/lifecycle conditions; distinguish automated tests from physical checks.

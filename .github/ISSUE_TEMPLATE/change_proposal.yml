@@ -1,0 +1,28 @@
+name: Focused change proposal
+description: Propose a bounded feature, refactor, dependency or protocol change.
+title: '[Proposal] '
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Concrete problem and affected implemented component
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed scope and compatibility impact
+      description: Identify existing versus future work and any changes to grants, protocols, dependencies, storage or public paths.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Acceptance tests, preservation and rollback
+    validations:
+      required: true
+  - type: textarea
+    id: approval
+    attributes:
+      label: Required decisions and approvals
+      description: P8, public SDKs, hardware/backend actions, remote settings and releases are separately controlled.
