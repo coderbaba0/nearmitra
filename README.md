@@ -1,5 +1,28 @@
 # NearMitra — Connect Android & Windows
 
+## Current source layout — 14 December 2026
+
+The independent Windows Headless Resource Core has scoped P7 acceptance. The
+approved monorepo migration passed local validation; hosted CI is NOT RUN. This is not a new release or P8.
+See [architecture](ARCHITECTURE.md), [current migration evidence](docs/development/REPOSITORY_MIGRATION_ACCEPTANCE.md)
+and [contribution/test commands](CONTRIBUTING.md).
+
+| Source | Implemented responsibility |
+| --- | --- |
+| `apps/android/` | Complete Flutter companion, native Android code, assets/tests and local notification plugin |
+| `apps/windows/` | Existing Windows desktop and private embedded UI/installer |
+| `core/`, `runtime/` | Portable rules and the existing authoritative headless composition |
+| `platform/`, `transports/`, `protocols/`, `providers/` | Existing native bindings, integrations and contracts |
+| `integrations/` | Existing CLI, four-tool MCP, Agent Connections and internal experiment tooling |
+| `extensions/`, `examples/` | Actual profiles, simulator/lab adapters and reproducible examples |
+| `scripts/`, `.github/`, `docs/` | Repeatable validation, reviewed CI configuration and project records |
+| Future platform/SDK/transport/provider paths | README-only **RESERVED - NOT IMPLEMENTED** directories; see [complete tree and module status](docs/architecture/REPOSITORY_STRUCTURE.md) |
+
+The Go module is now at the repository root with unchanged identity and minimum
+Go 1.25.0. Flutter commands run from `apps/android/`. Public SDKs remain P9;
+other OSs, the P8 framework and deferred integration validation are not implemented
+by reorganizing folders. Older release notes/evidence below retain their dates.
+
 **Local-first communication, file sharing and permission-based AI across your devices.**
 
 NearMitra connects Android phones and Windows PCs for chat, file and folder transfers, WebRTC calls, camera/audio streams and shared AI engines. Use a reachable LAN or supported Wi-Fi Direct/P2P connection for nearby devices, with optional Internet/WAN discovery and signaling for remote connections. WAN and cloud AI require internet access; supported local workflows start with your own devices and network.
@@ -17,7 +40,7 @@ Android **1.0.4** and Windows **2.1.23** are available through GitHub Releases.
 
 The Universal APK includes ARM32, ARM64 and x86_64 support. The smaller ARM64 APK is for ARM64 Android devices. Keep the same APK variant when updating an existing installation.
 
-[Browse all releases](https://github.com/coderbaba0/nearmitra/releases). For platform setup, see the [Windows guide](nearmitra-windows-app/README.md), [hardware and feature notes](nearmitra-windows-app/IOT_SETUP.md), and [Windows signing guide](nearmitra-windows-app/WINDOWS_SIGNING.md).
+[Browse all releases](https://github.com/coderbaba0/nearmitra/releases). For platform setup, see the [Windows guide](docs/guides/windows/README.md), [hardware and feature notes](docs/guides/windows/IOT_SETUP.md), and [Windows signing guide](docs/guides/windows/WINDOWS_SIGNING.md).
 
 ## Latest updates — 16 November 2026
 
@@ -45,11 +68,11 @@ Use the release downloads above to install the app. Contributors can build from 
 
 | Artifact | Build output |
 |---|---|
-| Windows setup 2.1.23 | `nearmitra-windows-app/build/windows-release/NearMitra_Setup_2.1.23_x64.exe` |
-| Windows portable executable | `nearmitra-windows-app/build/windows-release/NearMitra.exe` |
+| Windows setup 2.1.23 | `build/windows-release/NearMitra_Setup_2.1.23_x64.exe` |
+| Windows portable executable | `build/windows-release/NearMitra.exe` |
 | Android distribution APK 1.0.4 | `build/releases/1.0.4/NearMitra-Android-1.0.4.apk` |
 
-Windows SHA-256 hashes are recorded in [SHA256SUMS.txt](nearmitra-windows-app/SHA256SUMS.txt). Android 1.0.4 builds also produce a local `build/releases/1.0.4/SHA256SUMS.txt`. Compare a downloaded artifact only with a checksum published for that exact release asset.
+Windows SHA-256 hashes are recorded in [SHA256SUMS.txt](docs/development/historical/SHA256SUMS.txt). Android 1.0.4 builds also produce a local `build/releases/1.0.4/SHA256SUMS.txt`. Compare a downloaded artifact only with a checksum published for that exact release asset.
 
 </details>
 
@@ -76,11 +99,11 @@ With **Settings → Run in Background** ON, the foreground service retains the n
 
 ### Release and validation limits
 
-- **Unsigned installer:** `flutterfever.com` is installer/Apps branding. UAC still shows **Unknown publisher** until a trusted Authenticode certificate signs the app/setup. The current installer still offers optional firewall elevation; a no-UAC installer was discussed but was not implemented. See [signing requirements](nearmitra-windows-app/WINDOWS_SIGNING.md).
-- **Build artifacts:** setup EXEs, APKs, user data and logs are not versioned. Build the Windows installer with `nearmitra-windows-app/build-installer.bat`; local output is `nearmitra-windows-app/build/windows-release/NearMitra_Setup_2.1.23_x64.exe`. Release binaries are distributed separately through [GitHub Releases](https://github.com/coderbaba0/nearmitra/releases).
+- **Unsigned installer:** `flutterfever.com` is installer/Apps branding. UAC still shows **Unknown publisher** until a trusted Authenticode certificate signs the app/setup. The current installer still offers optional firewall elevation; a no-UAC installer was discussed but was not implemented. See [signing requirements](docs/guides/windows/WINDOWS_SIGNING.md).
+- **Build artifacts:** setup EXEs, APKs, user data and logs are not versioned. Build the Windows installer with `nearmitra-windows-app/build-installer.bat`; local output is `build/windows-release/NearMitra_Setup_2.1.23_x64.exe`. Release binaries are distributed separately through [GitHub Releases](https://github.com/coderbaba0/nearmitra/releases).
 - **Compatibility:** standalone Wi-Fi Audio, native Android speaker routing and the GPS-provider changes require updated mobile source. Existing older APKs do not acquire those features when Windows is upgraded. The Windows Ollama stream uses the existing mobile streaming protocol.
 - **Transport:** standalone Wi-Fi Audio and device-chat Nearby AI require a direct Nearby/P2P connection. They are not WAN-only features. Ollama has incremental host streaming; cloud engines retain their current provider response behavior.
-- **AI vision:** the warehouse/person-counting database, persistent identities, male/female classification and production object-counting pipeline were discussed and deferred. Screenshot labels and visual filters do not establish that these models or a counting database are implemented. IoT devices require the supported gateway/driver contract described in [IOT_SETUP.md](nearmitra-windows-app/IOT_SETUP.md).
+- **AI vision:** the warehouse/person-counting database, persistent identities, male/female classification and production object-counting pipeline were discussed and deferred. Screenshot labels and visual filters do not establish that these models or a counting database are implemented. IoT devices require the supported gateway/driver contract described in [IOT_SETUP.md](docs/guides/windows/IOT_SETUP.md).
 - **Security:** local TCP chat/file/AI paths use newline-delimited JSON and payload bytes; do not assume AES/end-to-end encryption for every LAN packet. WebRTC media/data-channel security is a separate transport. Owner permission is an application access control, not cryptographic device authentication.
 - **Verification:** The final mobile check passed 128 Flutter tests with clean analysis, and Android 1.0.4 release APKs built successfully. Targeted Windows network/WAN Go checks and 30 desktop chat/typing JavaScript tests also passed. Samsung background checks and their limits are recorded in the [device report](docs/background-verification.md); this does not establish that every phone–Windows audio/call/GPS/AI scenario or reported low-pitch/slow-playback case is resolved.
 
@@ -410,16 +433,19 @@ Node Capability Advertisement:
 
 ## Building the Application
 
-For Windows Go/installer build steps and tests, see the [Windows README](nearmitra-windows-app/README.md).
+For Windows Go/installer build steps and tests, see the [Windows README](docs/guides/windows/README.md).
 
 ### Prerequisites:
-- Flutter SDK compatible with the Dart SDK constraint in `pubspec.yaml` (Dart 3.4 or newer)
+- Flutter SDK compatible with the Dart SDK constraint in `apps/android/pubspec.yaml` (validated Flutter 3.41.4 / Dart 3.11.1)
 - Android SDK and build tools matching the Gradle configuration (current APK minimum: Android 7.0 / API 24; target/compile SDK 36)
 - Java JDK 17
 
 ### Build Commands:
 
 ```bash
+# Run Flutter commands from apps/android/
+cd apps/android
+
 # Get dependencies
 flutter pub get
 

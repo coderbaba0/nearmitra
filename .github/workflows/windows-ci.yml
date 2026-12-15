@@ -1,0 +1,79 @@
+name: Windows CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'chore/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Windows ${{ matrix.mode }} / Go ${{ matrix.go }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - go: '1.26.12'
+            mode: normal
+          - go: '1.26.12'
+            mode: race
+          - go: '1.25.0'
+            mode: minimum
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      NEARMITRA_EXPECTED_GO: ${{ matrix.go }}
+      NEARMITRA_CI_MODE: ${{ matrix.mode }}
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: false
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.13.1'
+          check-latest: false
+          package-manager-cache: false
+      - name: Verify compiler and dependency cache
+        run: |
+          "NEARMITRA_GO=$((Get-Command go).Source)" >> $env:GITHUB_ENV
+          go version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Only race runs the external SDK suites after the application tests.
+          # Prefetch exactly their selected test dependencies before going offline.
+          if ($env:NEARMITRA_CI_MODE -ceq 'race') {
+            go list -mod=readonly -deps -test github.com/modelcontextprotocol/go-sdk/mcp github.com/modelcontextprotocol/go-sdk/internal/jsonrpc2
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          go mod verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- go.mod go.sum
+          exit $LASTEXITCODE
+      - name: Prepare hash-pinned Windows race compiler
+        if: matrix.mode == 'race'
+        run: ./scripts/ci/bootstrap_windows.ps1
+      - name: Full Windows validation
+        run: python scripts/ci/validate.py windows
+      - name: JavaScript regression
+        if: matrix.mode == 'normal'
+        run: python scripts/ci/validate.py js

@@ -1,0 +1,263 @@
+NearMitra public directory tree - 14 December 2026
+[R] RESERVED - NOT IMPLEMENTED, README only; other directories retain their existing implementation/documentation scope.
+Includes every directory owning a public versioned/planned documentation file; excludes ignored local configs, caches, binaries and build evidence.
+File-level implementation status is in REPOSITORY_STRUCTURE.md; existing directory presence is not universal support.
+
+nearmitra/
+|-- .github/
+|   |-- ISSUE_TEMPLATE/
+|   `-- workflows/
+|-- apps/
+|   |-- android/
+|   |   |-- android/
+|   |   |   |-- app/
+|   |   |   |   `-- src/
+|   |   |   |       |-- debug/
+|   |   |   |       |-- main/
+|   |   |   |       |   |-- java/
+|   |   |   |       |   |   `-- io/
+|   |   |   |       |   |       `-- flutter/
+|   |   |   |       |   |           `-- plugins/
+|   |   |   |       |   |-- kotlin/
+|   |   |   |       |   |   `-- com/
+|   |   |   |       |   |       `-- farmitra/
+|   |   |   |       |   |           `-- nearby/
+|   |   |   |       |   `-- res/
+|   |   |   |       |       |-- drawable/
+|   |   |   |       |       |-- drawable-hdpi/
+|   |   |   |       |       |-- drawable-mdpi/
+|   |   |   |       |       |-- drawable-xhdpi/
+|   |   |   |       |       |-- drawable-xxhdpi/
+|   |   |   |       |       |-- drawable-xxxhdpi/
+|   |   |   |       |       |-- mipmap-anydpi-v26/
+|   |   |   |       |       |-- mipmap-hdpi/
+|   |   |   |       |       |-- mipmap-mdpi/
+|   |   |   |       |       |-- mipmap-xhdpi/
+|   |   |   |       |       |-- mipmap-xxhdpi/
+|   |   |   |       |       |-- mipmap-xxxhdpi/
+|   |   |   |       |       |-- values/
+|   |   |   |       |       |-- values-night/
+|   |   |   |       |       `-- xml/
+|   |   |   |       `-- test/
+|   |   |   |           `-- kotlin/
+|   |   |   |               `-- com/
+|   |   |   |                   `-- farmitra/
+|   |   |   |                       `-- nearby/
+|   |   |   `-- gradle/
+|   |   |       `-- wrapper/
+|   |   |-- assets/
+|   |   |   |-- docs/
+|   |   |   `-- images/
+|   |   |-- lib/
+|   |   |   |-- models/
+|   |   |   |-- providers/
+|   |   |   |-- screens/
+|   |   |   |-- services/
+|   |   |   `-- widgets/
+|   |   |-- packages/
+|   |   |   `-- notification_reply_bridge/
+|   |   |       |-- android/
+|   |   |       |   `-- src/
+|   |   |       |       `-- main/
+|   |   |       |           `-- kotlin/
+|   |   |       |               `-- com/
+|   |   |       |                   `-- farmitra/
+|   |   |       |                       `-- nearby/
+|   |   |       |                           `-- reply/
+|   |   |       `-- lib/
+|   |   `-- test/
+|   `-- windows/
+|       |-- installer/
+|       |   |-- assets/
+|       |   `-- web/
+|       `-- internal/
+|           `-- ui/
+|               `-- web/
+|-- benchmarks/
+|   `-- mcp/
+|       `-- testdata/
+|-- config/
+|   `-- firebase-emulator/
+|-- core/
+|   |-- identity/
+|   |-- resource/
+|   `-- storage/
+|       `-- localfile/
+|-- docs/
+|   |-- architecture/
+|   |-- development/
+|   |   `-- historical/
+|   |-- governance/
+|   `-- guides/
+|       `-- windows/
+|-- examples/
+|   |-- experiment-sdk/
+|   |-- http-adapter-simulator/
+|   `-- lab-adapter/
+|-- extensions/
+|   |-- composites/
+|   `-- http-profiles/
+|-- integrations/
+|   |-- agentconnections/
+|   |-- cli/
+|   |   |-- experiment/
+|   |   |-- experiments/
+|   |   `-- runtimeclient/
+|   `-- mcp/
+|       `-- testdata/
+|-- nearmitra-windows-app/
+|   |-- assets/
+|   |-- cmd/
+|   |   `-- nearmitra-experiment/
+|   |-- NearMitra_AI_Desktop_UI/
+|   |   |-- 01_CONNECT/
+|   |   |-- 02_BUILD/
+|   |   |-- 03_ORCHESTRATE/
+|   |   |-- 04_SYSTEM/
+|   |   |-- 05_GLOBAL/
+|   |   `-- Originals/
+|   |       |-- 01_CONNECT/
+|   |       |-- 02_BUILD/
+|   |       |-- 03_ORCHESTRATE/
+|   |       |-- 04_SYSTEM/
+|   |       `-- 05_GLOBAL/
+|   `-- sdk/
+|-- platform/
+|   |-- android/ [R] README only
+|   |-- ios/ [R] README only
+|   |-- linux/ [R] README only
+|   |-- macos/ [R] README only
+|   `-- windows/
+|       |-- audioipc/
+|       |-- config/
+|       |-- usersecret/
+|       `-- windowsaudio/
+|-- protocols/
+|   |-- models/
+|   |-- nearbycontrol/
+|   |   `-- testdata/
+|   |       `-- jca-strict-v1/
+|   `-- runtimeapi/
+|-- providers/
+|   |-- adapterhost/
+|   |-- ai/
+|   |-- audio/ [R] README only
+|   |-- calling/
+|   |-- camera/ [R] README only
+|   |-- capabilities/
+|   |-- iot/
+|   |-- screen/ [R] README only
+|   |-- sensors/ [R] README only
+|   `-- streaming/
+|-- runtime/
+|   |-- chat/
+|   |-- cmd/
+|   |   `-- nearmitra-core/
+|   |-- credentials/
+|   |-- diagnosticlog/
+|   |-- extensionhost/
+|   |-- extensions/
+|   |-- localapi/
+|   |-- localauthority/
+|   |-- localingress/
+|   |   `-- testdata/
+|   |-- localserver/
+|   |-- pollcache/
+|   |-- resourcehost/
+|   |-- runtimecontrol/
+|   |-- runtimehost/
+|   `-- runtimeoptions/
+|-- screenshot/
+|   |-- androidapp/
+|   `-- windowsapp/
+|-- scripts/
+|   |-- ci/
+|   |-- testing/
+|   |   |-- android/
+|   |   `-- legacy/
+|   |       `-- replay-experiments/
+|   `-- windows/
+|-- sdk/ [R] README only
+|   |-- android/ [R] README only
+|   |-- go/ [R] README only
+|   `-- python/ [R] README only
+|-- tests/
+|   `-- compatibility/
+|       `-- mcp-sdk-v1/
+|-- third_party/
+|   |-- licenses/
+|   `-- mcp-go-sdk/
+|       |-- .agents/
+|       |   `-- skills/
+|       |       `-- fix-bug/
+|       |-- .devcontainer/
+|       |-- .github/
+|       |   |-- ISSUE_TEMPLATE/
+|       |   |-- scripts/
+|       |   `-- workflows/
+|       |-- auth/
+|       |   `-- extauth/
+|       |-- conformance/
+|       |   |-- everything-client/
+|       |   `-- everything-server/
+|       |-- design/
+|       |-- docs/
+|       |   `-- images/
+|       |-- examples/
+|       |   |-- auth/
+|       |   |   |-- client/
+|       |   |   |-- enterprise/
+|       |   |   `-- server/
+|       |   |-- client/
+|       |   |   |-- listfeatures/
+|       |   |   |-- loadtest/
+|       |   |   `-- middleware/
+|       |   |-- http/
+|       |   `-- server/
+|       |       |-- basic/
+|       |       |-- completion/
+|       |       |-- custom-method/
+|       |       |-- custom-transport/
+|       |       |-- distributed/
+|       |       |-- elicitation/
+|       |       |-- everything/
+|       |       |-- hello/
+|       |       |-- memory/
+|       |       |-- middleware/
+|       |       |-- proxy/
+|       |       |-- sequentialthinking/
+|       |       |-- sse/
+|       |       `-- toolschemas/
+|       |-- internal/
+|       |   |-- authutil/
+|       |   |-- docs/
+|       |   |-- json/
+|       |   |-- jsonrpc2/
+|       |   |-- mcpgodebug/
+|       |   |-- oauthtest/
+|       |   |-- readme/
+|       |   |   |-- client/
+|       |   |   `-- server/
+|       |   |-- util/
+|       |   `-- xcontext/
+|       |-- jsonrpc/
+|       |-- mcp/
+|       |   `-- testdata/
+|       |       |-- conformance/
+|       |       |   `-- server/
+|       |       |-- files/
+|       |       `-- public/
+|       |           `-- dir/
+|       |-- oauthex/
+|       |   `-- testdata/
+|       `-- scripts/
+`-- transports/
+    |-- ble/ [R] README only
+    |-- bluetooth/ [R] README only
+    |-- lan/
+    |   |-- network/
+    |   `-- transfer/
+    |-- nearbytransport/
+    |-- p2p/ [R] README only
+    |-- usb/ [R] README only
+    `-- wan/

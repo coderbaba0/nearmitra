@@ -1,0 +1,19 @@
+# Keep Go formatting reproducible on Windows and Unix checkouts.
+*.go text eol=lf
+
+# Keep the checksum-reviewed upstream SDK and local patch byte-identical.
+third_party/mcp-go-sdk/** -text
+
+# Existing historical client fixture must retain its reviewed original bytes.
+tests/compatibility/mcp-sdk-v1/** -text
+
+# Preserve this historical fixture's checksum-reviewed final blank line.
+tests/compatibility/mcp-sdk-v1/go.mod whitespace=-blank-at-eof
+
+# Existing native/resource/document inputs must never receive text conversion.
+*.syso binary
+*.jar binary
+*.der binary
+*.ico binary
+*.png binary
+*.docx binary

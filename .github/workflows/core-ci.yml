@@ -1,0 +1,53 @@
+name: Core CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'chore/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-domain:
+    name: Portable domain / Go ${{ matrix.go }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.25.0', '1.26.12']
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      NEARMITRA_EXPECTED_GO: ${{ matrix.go }}
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: false
+          cache: false
+      - name: Verify compiler and dependency cache
+        run: |
+          "NEARMITRA_GO=$((Get-Command go).Source)" >> $env:GITHUB_ENV
+          go version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod verify
+          exit $LASTEXITCODE
+      - name: Check portable domain and architecture boundaries
+        run: python scripts/ci/validate.py core

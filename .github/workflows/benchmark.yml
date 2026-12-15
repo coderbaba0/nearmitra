@@ -1,0 +1,54 @@
+name: Synthetic benchmarks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bounded-synthetic:
+    name: MCP maximum fragmentation / ${{ matrix.mode }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [normal, race]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      NEARMITRA_EXPECTED_GO: '1.26.12'
+      NEARMITRA_CI_MODE: ${{ matrix.mode }}
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          set-safe-directory: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          check-latest: false
+          cache: false
+      - name: Verify compiler and dependency cache
+        run: |
+          "NEARMITRA_GO=$((Get-Command go).Source)" >> $env:GITHUB_ENV
+          go version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go mod verify
+          exit $LASTEXITCODE
+      - name: Prepare hash-pinned Windows race compiler
+        if: matrix.mode == 'race'
+        run: ./scripts/ci/bootstrap_windows.ps1
+      - name: Measure unchanged maximum-input and lifecycle workloads
+        run: python scripts/ci/validate.py benchmark

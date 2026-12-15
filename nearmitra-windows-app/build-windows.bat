@@ -1,4 +1,4 @@
 @echo off
-set GOOS=windows
-set GOARCH=amd64
-go build -ldflags="-H windowsgui -s -w" -o NearMitra.exe .
+rem Compatibility entry; the canonical source lives in apps/windows.
+call "%~dp0..\scripts\windows\build-windows.bat" %*
+exit /b %errorlevel%
