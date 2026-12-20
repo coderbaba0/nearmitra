@@ -1,0 +1,141 @@
+/* Only validated presentation values reach this layout; widget owners stay put. */
+[data-nm-ui] .nm-devices-page .nm-presentation-layout{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0;height:100%}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0;height:100%}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0;height:100%}
+[data-nm-ui] .nm-presentation-layout-stats{flex:none;min-width:0}
+[data-nm-ui] .nm-presentation-layout-body{display:grid;grid-template-columns:minmax(260px,var(--nm-presentation-inventory-width,38%)) minmax(0,1fr);gap:14px;flex:1;min-width:0;min-height:520px}
+[data-nm-ui] .nm-presentation-layout-inventory,[data-nm-ui] .nm-presentation-layout-detail,[data-nm-ui] .nm-presentation-layout-selection{min-width:0;min-height:0}
+[data-nm-ui] .nm-presentation-layout-detail{display:flex;flex-direction:column;gap:12px}
+[data-nm-ui] .nm-presentation-layout-selection{flex:none}
+/* Device detail tabs reuse the mandatory selected-device slot. Optional overview
+   panels and their saved ordering/hide state stay mounted and unchanged. */
+[data-nm-ui] .nm-devices-page .nm-presentation-layout-detail:has(.nm-devices-selection[data-detail-tab]:not([data-detail-tab=overview]))>.nm-presentation-layout-selection{display:flex;flex:1;min-height:0}
+[data-nm-ui] .nm-devices-page .nm-presentation-layout-detail:has(.nm-devices-selection[data-detail-tab]:not([data-detail-tab=overview]))>.nm-presentation-layout-selection>.nm-presentation-layout-slot{flex:1;min-width:0;min-height:0}
+[data-nm-ui] .nm-devices-page .nm-presentation-layout-detail:has(.nm-devices-selection[data-detail-tab]:not([data-detail-tab=overview]))>.nm-presentation-layout-panels{display:none}
+[data-nm-ui] .nm-presentation-layout-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(180px,1fr);gap:12px;flex:1;min-width:0;min-height:0;align-content:stretch}
+[data-nm-ui] .nm-presentation-layout-panels[data-visible-count="1"]{grid-template-columns:minmax(0,1fr)}
+/* Profile geometry follows generic single-panel fallback so a remaining Groups
+   panel still spans the actual six-column grid, without implicit tracks. */
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-body{grid-template-columns:minmax(230px,var(--nm-presentation-inventory-width,28%)) minmax(0,1fr)}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(230px,1.15fr) minmax(180px,1fr)}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-slot[data-layout-section=upper]{grid-row:1;grid-column:span 3}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-slot[data-layout-section=lower]{grid-row:2;grid-column:span 2}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-upper-visible="1"]>.nm-presentation-layout-slot[data-layout-section=upper]{grid-column:span 6}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-lower-visible="1"]>.nm-presentation-layout-slot[data-layout-section=lower]{grid-column:span 6}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-lower-visible="2"]>.nm-presentation-layout-slot[data-layout-section=lower]{grid-column:span 3}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-upper-visible="0"],[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-lower-visible="0"]{grid-template-rows:minmax(180px,1fr)}
+[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-upper-visible="0"]>.nm-presentation-layout-slot[data-layout-section=lower]{grid-row:1}
+[data-nm-ui] .nm-presentation-layout-slot{min-width:0;min-height:0}
+[data-nm-ui] .nm-presentation-layout-slot>*{height:100%;min-width:0;min-height:0}
+[data-nm-ui] .nm-presentation-layout-inventory>.nm-presentation-layout-slot{height:100%}
+/* Chat keeps one required thread/composer node in the centre. Optional panels
+   move within the right column without recreating input or operation owners. */
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-body{grid-template-columns:minmax(230px,var(--nm-presentation-inventory-width,22%)) minmax(0,1fr);min-height:520px}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-detail{display:grid;grid-template-columns:minmax(320px,2.2fr) minmax(210px,.85fr);grid-template-rows:auto minmax(0,1fr);gap:0 12px}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-selection{grid-column:1;grid-row:1}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-thread{grid-column:1;grid-row:2;min-width:0;min-height:0}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-thread>.nm-presentation-layout-slot{height:100%}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-panels{grid-column:2;grid-row:1 / span 2;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(250px,1.15fr) minmax(200px,1fr);grid-auto-rows:minmax(200px,1fr);gap:12px}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout-panels[data-visible-count="1"]{grid-template-rows:minmax(0,1fr)}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout[data-optional-visible="0"] .nm-presentation-layout-detail{grid-template-columns:minmax(0,1fr)}
+[data-nm-ui] .nm-presentation-layout [hidden]{display:none!important}
+[data-nm-ui] .nm-presentation-layout-editor{position:fixed;inset:auto 20px 66px auto;z-index:110;margin:0;width:min(440px,calc(100vw - 40px));max-height:calc(100vh - 96px);padding:20px;border:1px solid var(--nm-border);border-radius:var(--nm-radius);color:var(--nm-text);background:var(--nm-surface);box-shadow:0 12px 36px #0003;overflow:auto}
+[data-nm-ui] .nm-presentation-layout-editor .nm-dialog-title{margin:0 0 8px;font-size:18px}
+[data-nm-ui] .nm-presentation-layout-editor-body{display:flex;flex-direction:column;gap:12px;margin-block:12px}
+[data-nm-ui] .nm-presentation-layout-tools{display:flex;flex-wrap:wrap;gap:8px}
+[data-nm-ui] .nm-presentation-layout-note{font-size:12px;color:var(--nm-muted)}
+[data-nm-ui] .nm-presentation-layout-editor .nm-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:1350px){
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout-panels{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(180px,auto)}
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout-panels>.nm-presentation-layout-slot{grid-column:auto!important;grid-row:auto!important}
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-visible-count="1"]>.nm-presentation-layout-slot:last-child,[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-visible-count="3"]>.nm-presentation-layout-slot:last-child,[data-nm-ui] .nm-groups-page .nm-presentation-layout-panels[data-visible-count="5"]>.nm-presentation-layout-slot:last-child{grid-column:span 2!important}
+}
+@media(max-width:1150px){
+ [data-nm-ui] .nm-presentation-layout-body{grid-template-columns:minmax(250px,var(--nm-presentation-inventory-width,38%)) minmax(0,1fr);gap:10px}
+ [data-nm-ui] .nm-presentation-layout-panels{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(180px,auto)}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-detail{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(380px,1fr) auto;gap:0}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-panels{grid-column:1;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(220px,auto);grid-auto-rows:minmax(220px,auto);margin-top:12px}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-panels[data-visible-count="1"]{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:860px){
+ [data-nm-ui] .nm-devices-page .nm-presentation-layout{height:auto}
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout{height:auto}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout{height:auto}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-body{grid-template-columns:minmax(0,1fr);min-height:0}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout-body{grid-template-columns:minmax(0,1fr)}
+ [data-nm-ui] .nm-presentation-layout-body{grid-template-columns:minmax(0,1fr);min-height:0}
+ [data-nm-ui] .nm-presentation-layout-inventory{min-height:380px}
+ [data-nm-ui] .nm-presentation-layout-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(forced-colors:active){[data-nm-ui] .nm-presentation-layout-editor{box-shadow:none;border-color:CanvasText}}
+
+[data-nm-ui] .nm-chat-page .nm-presentation-layout[data-aside-collapsed=true] .nm-presentation-layout-panels{display:none!important}
+[data-nm-ui] .nm-chat-page .nm-presentation-layout[data-aside-collapsed=true] .nm-presentation-layout-detail{grid-template-columns:minmax(0,1fr)}
+
+/* Camera uses the same closed, versioned layout model and editor. */
+[data-nm-ui] .nm-camera-page .nm-presentation-layout{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0;height:100%}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-body{display:grid;grid-template-columns:minmax(330px,var(--nm-presentation-inventory-width,60%)) minmax(270px,1fr);gap:12px;min-height:490px;flex:1}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-inventory{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-slot[data-layout-widget=live-view]{flex:1;min-height:300px}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-slot[data-layout-widget=quick-actions]{flex:none}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-detail{display:flex;min-width:0;min-height:0}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-panels{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-panels>.nm-presentation-layout-slot{flex:1;min-height:130px}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-slot[data-layout-widget=screen-share]{flex:1.7;min-height:210px}
+@media(max-width:1050px){[data-nm-ui] .nm-camera-page .nm-presentation-layout-body{grid-template-columns:minmax(0,1fr);min-height:0}[data-nm-ui] .nm-camera-page .nm-presentation-layout-inventory{min-height:480px}[data-nm-ui] .nm-camera-page .nm-presentation-layout{height:auto}[data-nm-ui] .nm-camera-page .nm-presentation-layout-detail{min-height:500px}}
+
+[data-nm-ui] .nm-camera-page .nm-presentation-layout[data-optional-visible="0"] .nm-presentation-layout-body{grid-template-columns:minmax(0,1fr)}
+
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-inventory>.nm-presentation-layout-slot{height:auto}
+[data-nm-ui] .nm-camera-page .nm-presentation-layout-slot[data-layout-widget=quick-actions]{flex:none;height:auto}
+
+/* Audio original is a customizable three-column presentation. Positions come
+   only from the closed profile order; no saved CSS or operation owner moves. */
+[data-nm-ui] .nm-audio-page .nm-presentation-layout{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0;height:100%}
+[data-nm-ui] .nm-audio-page .nm-presentation-layout-body{grid-template-columns:minmax(210px,var(--nm-presentation-inventory-width,28%)) minmax(260px,1fr) minmax(230px,28%);grid-template-rows:minmax(240px,1fr) minmax(128px,auto) minmax(84px,auto);gap:12px;min-height:0}
+[data-nm-ui] .nm-audio-page :is(.nm-presentation-layout-inventory,.nm-presentation-layout-detail,.nm-presentation-layout-selection,.nm-presentation-layout-panels){display:contents}
+[data-nm-ui] .nm-audio-page .nm-presentation-layout-slot{min-width:0;min-height:0;height:100%;overflow:hidden}
+[data-nm-ui] .nm-audio-page .nm-presentation-layout-slot>.nm-audio-widget{height:100%}
+[data-nm-ui] .nm-audio-page [data-layout-widget=active-calls]{grid-column:1;grid-row:1}
+[data-nm-ui] .nm-audio-page [data-layout-widget=call-stage]{grid-column:2;grid-row:1/3}
+[data-nm-ui] .nm-audio-page [data-layout-position="0"]{grid-column:1;grid-row:2}
+[data-nm-ui] .nm-audio-page [data-layout-position="1"]{grid-column:3;grid-row:1}
+[data-nm-ui] .nm-audio-page [data-layout-position="2"]{grid-column:3;grid-row:2/4}
+[data-nm-ui] .nm-audio-page [data-layout-position="3"]{grid-column:1/3;grid-row:3}
+@media(max-width:1100px){[data-nm-ui] .nm-audio-page .nm-presentation-layout-body{grid-template-columns:minmax(200px,var(--nm-presentation-inventory-width,28%)) minmax(240px,1fr) minmax(220px,28%);gap:9px}}
+
+/* Fit the actual Windows client height, including scaled laptop work areas.
+   Lists own remaining space; compact secondary actions never receive a large
+   fractional row. Saved order/visibility/width values and widget nodes stay put. */
+@media(max-height:800px){
+ [data-nm-ui] :is(.nm-devices-page,.nm-groups-page,.nm-chat-page,.nm-camera-page,.nm-audio-page) .nm-presentation-layout{gap:8px}
+ [data-nm-ui] :is(.nm-devices-page,.nm-groups-page) .nm-presentation-layout-body{min-height:430px;gap:9px}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-body{min-height:430px;gap:9px}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-panels{grid-template-rows:minmax(180px,1.15fr) minmax(160px,1fr);grid-auto-rows:minmax(160px,auto);gap:8px}
+ [data-nm-ui] .nm-audio-page .nm-presentation-layout-body{grid-template-rows:minmax(370px,1fr) minmax(144px,auto) minmax(60px,auto);gap:8px}
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-body{min-height:420px;gap:8px}
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-inventory,[data-nm-ui] .nm-camera-page .nm-presentation-layout-panels{gap:8px}
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-slot[data-layout-widget=live-view]{min-height:310px}
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-panels>.nm-presentation-layout-slot{min-height:112px}
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-slot[data-layout-widget=screen-share]{min-height:180px}
+ [data-nm-ui] .nm-presentation-layout-panels{grid-auto-rows:minmax(155px,1fr);gap:8px}
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout-panels{grid-template-rows:minmax(180px,1.15fr) minmax(150px,1fr)}
+ [data-nm-ui] .nm-presentation-layout-editor{max-height:calc(100dvh - 96px)}
+ [data-nm-ui] .nm-home-layout-editor{max-height:calc(100dvh - 32px)}
+ [data-nm-ui] dialog.nm-presentation-layout-editor[open],[data-nm-ui] dialog.nm-home-layout-editor[open]{display:flex;flex-direction:column;overflow:hidden;resize:none}
+ [data-nm-ui] .nm-home-layout-editor{inset:16px 16px auto auto}
+ [data-nm-ui] :is(.nm-presentation-layout-editor-body,.nm-home-editor-body){min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ [data-nm-ui] :is(.nm-presentation-layout-editor,.nm-home-layout-editor)>.nm-dialog-actions{position:static;flex:none}
+}
+@media(max-height:800px) and (max-width:1350px){
+ [data-nm-ui] .nm-groups-page .nm-presentation-layout-panels{grid-template-rows:none;grid-auto-rows:minmax(155px,auto)}
+}
+@media(max-height:800px) and (max-width:1150px){
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-detail{grid-template-rows:auto minmax(320px,1fr) auto}
+ [data-nm-ui] .nm-chat-page .nm-presentation-layout-panels{grid-template-rows:minmax(180px,auto);margin-top:8px}
+}
+@media(max-height:800px) and (max-width:1050px){
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-inventory{min-height:420px}
+ [data-nm-ui] .nm-camera-page .nm-presentation-layout-detail{min-height:420px}
+}

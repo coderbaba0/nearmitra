@@ -1,5 +1,12 @@
 # Milestone 9.2 — partial evaluation, recognition NOT FIXED
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 The operator requested both round translucent containers and rectangular cartons.
 They explicitly reported that new recording is unavailable. No new camera
 session or recording was started. The existing six recordings are 2.126–2.292

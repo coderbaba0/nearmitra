@@ -12,7 +12,7 @@ try{
  if($existing.Count){Stop-Process -Id $existing[0].Id;$null=$existing[0].WaitForExit(3000);$restore=$true}
  $fixture=[Text.Encoding]::UTF8.GetString($configBytes)|ConvertFrom-Json;$fixture.ai_config.enabled=$true;$fixture.ai_config.provider='ollama';$fixture.ai_config.ollama_url='http://127.0.0.1:1';$fixture.ai_config.ollama_model='agent-test'
  [IO.File]::WriteAllText($configPath,($fixture|ConvertTo-Json -Depth 30),[Text.UTF8Encoding]::new($false))
- $desktop=Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/agent-connections/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+ $desktop=Start-Process -FilePath (Join-Path $workspace 'build/windows/agent-connections/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
  & node (Join-Path $PSScriptRoot 'check_agent_connections.cjs') "--desktop-pid=$($desktop.Id)"
  if($LASTEXITCODE -ne 0){throw 'Agent Connections validation failed'}
 }finally{

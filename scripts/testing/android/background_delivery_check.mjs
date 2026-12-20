@@ -1,5 +1,5 @@
 // Physical-device checks using a running NearMitra Windows peer's local API.
-// node tool/background_delivery_check.mjs <chat|file|replies> <scenario> [phone-ip]
+// node scripts/testing/android/background_delivery_check.mjs <chat|file|replies> <scenario> [phone-ip]
 // Sends labelled test data only; evidence stays in ignored build/.
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';

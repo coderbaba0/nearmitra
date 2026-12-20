@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 	"unsafe"
@@ -38,6 +39,7 @@ type AppLauncher struct {
 	trayMu          sync.RWMutex
 	exitHook        launcherExitHook
 	shutdownRequest launcherExitHook
+	p8Home          bool // immutable presentation choice, set before RunContext
 }
 
 var globalLauncher *AppLauncher
@@ -171,12 +173,16 @@ func (al *AppLauncher) RunContext(ctx context.Context) (runErr error) {
 
 // LaunchStandaloneWindow opens or focuses the standalone app window.
 func LaunchStandaloneWindow(appURL string) {
+	windowSize := "--window-size=1200,780"
+	if strings.Contains(appURL, "/p8.html") {
+		windowSize = "--window-size=1440,900"
+	}
 	edgePath := findEdgeExecutable()
 	if edgePath != "" {
 		args := []string{
 			fmt.Sprintf("--app=%s", appURL),
 			"--new-window",
-			"--window-size=1200,780",
+			windowSize,
 			"--no-first-run",
 			"--no-default-browser-check",
 		}
@@ -197,7 +203,7 @@ func LaunchStandaloneWindow(appURL string) {
 		args := []string{
 			fmt.Sprintf("--app=%s", appURL),
 			"--new-window",
-			"--window-size=1200,780",
+			windowSize,
 		}
 		cmd := exec.Command(chromePath, args...)
 		if err := cmd.Start(); err == nil {
@@ -218,6 +224,13 @@ func (al *AppLauncher) OpenAppWindow(appURL string) {
 	if err != nil {
 		log.Println("[Launcher] Local session unavailable; no unauthenticated window was opened.")
 		return
+	}
+	if al.p8Home {
+		authenticatedURL, err = P8HomeURL(authenticatedURL)
+		if err != nil {
+			log.Println("[Launcher] P8 entry URL unavailable; no window opened.")
+			return
+		}
 	}
 	LaunchStandaloneWindow(authenticatedURL)
 }
@@ -267,19 +280,7 @@ func (al *AppLauncher) setupCallbacks() {
 			},
 			OnCallInvite: al.receiveCallInvite,
 			OnTransferProgress: func(prog models.TransferProgress) {
-				al.httpServer.mu.Lock()
-				updated := false
-				for i, t := range al.httpServer.transfers {
-					if (prog.ID != "" && t.ID == prog.ID && t.PeerID == prog.PeerID) || (prog.ID == "" && t.ID == "" && t.FileName == prog.FileName && t.PeerIP == prog.PeerIP) {
-						al.httpServer.transfers[i] = prog
-						updated = true
-						break
-					}
-				}
-				if !updated {
-					al.httpServer.transfers = append(al.httpServer.transfers, prog)
-				}
-				al.httpServer.mu.Unlock()
+				al.httpServer.recordChatTransferProgress(prog)
 
 				if tray := al.currentTray(); prog.Complete && tray != nil && al.cfgMgr.IsNotificationsEnabled() {
 					tray.ShowNotification("NearMitra - Transfer Complete", fmt.Sprintf("Finished receiving %s", prog.FileName))

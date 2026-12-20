@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const { spawn, spawnSync } = require('node:child_process');
 const fixtures = require('../../../apps/windows/internal/ui/web/batch-replay-fixtures.js');
 const experiments = require('../../../apps/windows/internal/ui/web/replay-experiment.js');
-const root = path.resolve(__dirname, '../../..'), output = path.join(root, 'nearmitra-windows-app/build/replay-lab');
+const root = path.resolve(__dirname, '../../..'), output = path.join(root, 'build/windows/replay-lab');
 const base = 'http://127.0.0.1:43880', pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(fn) { for (let i = 0; i < 100; i++) { if (await fn()) return; await pause(100); } throw Error('Timed out'); }
 async function json(url) { const r = await fetch(url); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }
@@ -129,7 +129,7 @@ async function json(url) { const r = await fetch(url); if (!r.ok) throw Error('H
       assert.deepEqual(JSON.parse(fs.readFileSync(collegeReportPath, 'utf8')), JSON.parse(fs.readFileSync(path.join(root, 'scripts/testing/legacy/replay-experiments/college-batch.decision.json'), 'utf8')));
       if (cliParity) {
         await compareCLI(path.join(root, 'scripts/testing/legacy/replay-experiments/college-batch.experiment.json'), JSON.parse(await evaluate("document.getElementById('batchReplayResult').textContent")), 'documented college JSON');
-        const pythonInput = path.join(root, 'nearmitra-windows-app/build/experiment-sdk/python/experiment.json');
+        const pythonInput = path.join(root, 'build/windows/experiment-sdk/python/experiment.json');
         await importFile(pythonInput); await evaluate("document.getElementById('batchReplayRun').click()");
         await compareCLI(pythonInput, JSON.parse(await evaluate("document.getElementById('batchReplayResult').textContent")), 'Python CSV generated input');
       }
@@ -142,7 +142,7 @@ async function json(url) { const r = await fetch(url); if (!r.ok) throw Error('H
     assert.equal(requests.filter(r => /^https?:/.test(r.url) && !r.url.endsWith('/api/resources/replay-result') && /batch-replay-ui.js|replay-experiment.js/.test(r.initiator)).length, 0);
     const localPublications = requests.filter(r => r.url.endsWith('/api/resources/replay-result')).length;
     const evidence = { mode: 'replay', built_desktop_ui: true, path: 'IoT > Resource Workspace > Replay mode — Camera + Scale Lab', cases, interoperability, cli_parity: cliParity ? { cases: parityCases, errors: parityErrors, ignored_report_fields: [], identical_built_engine_source: true } : undefined, forbidden_live_action_requests: 0, replay_initiated_network_requests: localPublications, local_result_publications: localPublications, replay_initiated_live_provider_requests: 0, saved_live_resources_unchanged: true, physical_camera_and_scale: 'NOT RUN; replay only' };
-    const evidencePath = cliParity ? path.join(root, 'nearmitra-windows-app/build/experiment-sdk/ui-cli-parity.json') : path.join(output, interoperability ? 'experiment-ui-evidence.json' : 'ui-evidence.json');
+    const evidencePath = cliParity ? path.join(root, 'build/windows/experiment-sdk/ui-cli-parity.json') : path.join(output, interoperability ? 'experiment-ui-evidence.json' : 'ui-evidence.json');
     fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2));
     console.log(cliParity ? JSON.stringify({ built_ui_cli_full_report_parity: parityCases.length, invalid_input_parity: parityErrors.length, ignored_fields: [], live_provider_requests: 0, evidence: evidencePath }) : JSON.stringify(evidence, null, 2));
   } finally {

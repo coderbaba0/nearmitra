@@ -3,7 +3,7 @@ const fetch = localAPI.fetch;
 // Actual opt-in selected-interface multicast with two standalone simulators.
 // Reuses the existing build directory/profile; never builds or logs bootstrap secrets.
 const fs=require('node:fs'),path=require('node:path'),net=require('node:net'),assert=require('node:assert/strict'),{spawn}=require('node:child_process'),{createInterface}=require('node:readline');
-const out=path.resolve(__dirname,'../../../nearmitra-windows-app/build/external-extensions'),base='http://127.0.0.1:43880',iface=process.argv[2],extID='nearmitra.external-temperature-simulator';
+const out=path.resolve(__dirname,'../../../build/windows/external-extensions'),base='http://127.0.0.1:43880',iface=process.argv[2],extID='nearmitra.external-temperature-simulator';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));async function until(fn,ms=15000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await pause(75);}throw Error('Condition timed out');}
 async function get(url){const r=await fetch(base+url);assert.ok(r.ok);return r.json();}async function post(url,body={}){const r=await fetch(base+url,{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body)});assert.ok(r.ok,'Local action failed '+r.status);return r.json();}
 async function freePort(){const s=net.createServer();await new Promise(r=>s.listen(0,iface,r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}

@@ -21,7 +21,7 @@ try {
     }
     if($remaining.Count){throw 'Close the NearMitra app window before the isolated test'}
     Stop-Process -Id $existing[0].Id;$restore=$true;$null=$existing[0].WaitForExit(3000)
-    $desktop=Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/box-pilot/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+    $desktop=Start-Process -FilePath (Join-Path $workspace 'build/windows/box-pilot/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
     Start-Sleep -Milliseconds 500
     $testArgs=@(('--phone='+$PhoneIP),('--trial='+$Trial));if($EmptyLaneConfirmed){$testArgs+='--ready'}
     if($ShowPreview){$testArgs+='--visible'}

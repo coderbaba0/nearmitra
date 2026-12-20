@@ -15,7 +15,7 @@ $originalBytes = if ($hadFile) {[IO.File]::ReadAllBytes($hardwarePath)} else {$n
 $desktop = $null; $restore = $false
 try {
     if ($existing.Count) { Stop-Process -Id $existing[0].Id; $null=$existing[0].WaitForExit(3000); $restore=$true }
-    $desktop = Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/scale-workspace/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+    $desktop = Start-Process -FilePath (Join-Path $workspace 'build/windows/scale-workspace/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
     & node (Join-Path $PSScriptRoot 'check_scale_workspace.cjs')
     if ($LASTEXITCODE -ne 0) { throw 'Scale fixture verification failed' }
 } finally {

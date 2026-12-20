@@ -10,6 +10,7 @@ import (
 // Conditional history is opt-in on the existing authenticated state route.
 // Legacy callers retain their complete response and existing field set.
 func (hs *HTTPServer) addChatState(state map[string]interface{}, r *http.Request) {
+	defer hs.addChatNotices(state, r)
 	if request, paged, err := parseHistoryPage(r); paged {
 		if err == nil {
 			err = hs.addPagedChatState(state, request)

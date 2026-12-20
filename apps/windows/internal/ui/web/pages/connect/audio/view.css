@@ -1,0 +1,225 @@
+/* Source-owned Audio presentation. Actual tracks and controls retain their owners. */
+[data-nm-ui] .nm-audio-widget{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--nm-border);border-radius:11px;background:var(--nm-surface);color:var(--nm-text)}
+[data-nm-ui] .nm-audio-widget-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:9px 11px;flex:none}
+[data-nm-ui] .nm-audio-widget-title{display:flex;align-items:center;gap:8px;min-width:0;margin:0;font-size:15px;line-height:21px;font-weight:600}
+[data-nm-ui] .nm-audio-widget-title>.nm-icon{flex:none;width:20px;height:20px}
+[data-nm-ui] .nm-audio-widget .nm-button:not(:disabled):hover{background:var(--nm-hover-surface)}
+[data-nm-ui] .nm-audio-widget .nm-button:not(:disabled):active{background:var(--nm-pressed-surface)}
+[data-nm-ui] .nm-audio-widget [hidden]{display:none!important}
+[data-nm-ui] .nm-audio-stats{border:0;border-radius:0;background:transparent;overflow:visible;gap:12px}
+[data-nm-ui] .nm-audio-tabs{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding-bottom:2px;border-bottom:1px solid var(--nm-border);scrollbar-width:thin}
+[data-nm-ui] .nm-audio-tabs>.nm-button{flex:none;min-width:118px;min-height:44px;gap:8px;border:0;border-bottom:3px solid transparent;border-radius:9px 9px 0 0;background:transparent;padding:9px 13px;font-size:var(--nm-type-tab);}
+[data-nm-ui] .nm-audio-tabs>.nm-button[aria-selected=true]{background:var(--nm-home-selected-background,var(--nm-raised));border-bottom-color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-overview{display:flex;align-items:stretch;gap:12px;min-width:0}
+[data-nm-ui] .nm-audio-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;flex:1;min-width:0}
+[data-nm-ui] .nm-audio-stat{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--nm-border);border-radius:9px;min-width:0;background:var(--nm-surface)}
+[data-nm-ui] .nm-audio-stat>.nm-icon{flex:none;width:28px;height:28px;padding:7px;border-radius:8px;box-sizing:content-box;background:var(--nm-raised);color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-stat-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+[data-nm-ui] .nm-audio-stat-copy h3{margin:0;font-size:11px;line-height:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-nm-ui] .nm-audio-stat-value{font-size:19px;line-height:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-nm-ui] .nm-audio-stat-detail{font-size:10px;line-height:14px;color:var(--nm-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-nm-ui] .nm-audio-new-call{align-self:center;min-height:40px;padding-inline:20px;gap:8px;flex:none}
+[data-nm-ui] .nm-audio-widget .nm-audio-new-call:not(:disabled):hover{background:var(--nm-primary-hover);color:var(--nm-accent-ink)}
+[data-nm-ui] .nm-audio-widget .nm-audio-new-call:not(:disabled):active{background:var(--nm-primary-pressed);color:var(--nm-accent-ink)}
+[data-nm-ui] .nm-audio-source-tools{display:flex;align-items:center;gap:6px;padding:0 10px 7px;min-width:0;flex:none}
+[data-nm-ui] .nm-audio-search{display:flex;align-items:center;gap:6px;min-width:0;flex:1;height:31px;padding:0 8px;border:1px solid var(--nm-control-border);border-radius:7px;background:var(--nm-raised);color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-search>.nm-icon{flex:none;width:16px;height:16px}
+[data-nm-ui] .nm-audio-search:focus-within{outline:2px solid var(--nm-focus);outline-offset:1px}
+[data-nm-ui] .nm-audio-widget .nm-audio-search input{width:100%;min-width:0;margin:0;padding:0;border:0;outline:none;appearance:none;background:transparent;box-shadow:none;color:var(--nm-text);font:inherit;font-size:12px}
+[data-nm-ui] .nm-audio-widget .nm-audio-search input:focus,[data-nm-ui] .nm-audio-widget .nm-audio-search input:focus-visible{outline:none;box-shadow:none}
+[data-nm-ui] .nm-audio-search input::placeholder{color:var(--nm-muted);opacity:1}
+[data-nm-ui] .nm-audio-source-tools>select{width:96px;min-width:0;height:31px;padding:3px 5px;border:1px solid var(--nm-control-border);border-radius:7px;background:var(--nm-raised);color:var(--nm-text);font:inherit;font-size:11px}
+[data-nm-ui] .nm-audio-owner-summary{margin:0 11px 7px;color:var(--nm-muted);font-size:10px;line-height:15px;min-height:15px}
+[data-nm-ui] .nm-audio-source-list{display:flex;flex:1;flex-direction:column;gap:7px;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 10px 7px}
+[data-nm-ui] .nm-audio-source{display:flex;align-items:center;gap:4px;min-width:0;padding:4px;border:1px solid var(--nm-border);border-radius:8px;background:var(--nm-raised)}
+[data-nm-ui] .nm-audio-source{flex:none}
+[data-nm-ui] .nm-audio-source[data-selected=true]{border-color:var(--nm-selected-border);background:var(--nm-home-selected-background);box-shadow:inset 3px 0 var(--nm-accent)}
+[data-nm-ui] .nm-audio-source-select{flex:1;display:flex;justify-content:flex-start;gap:8px;padding:4px;min-width:0;min-height:45px;border:0;background:transparent;text-align:left}
+[data-nm-ui] .nm-audio-source-avatar{display:flex;align-items:center;justify-content:center;flex:none;width:35px;height:36px;border-radius:7px;background:var(--nm-surface);font-size:25px;line-height:30px}
+[data-nm-ui] .nm-audio-source-avatar>.nm-icon{width:27px;height:27px}
+[data-nm-ui] .nm-audio-source-copy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+[data-nm-ui] .nm-audio-source-copy strong{font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-nm-ui] .nm-audio-source-copy>span{font-size:10px;line-height:15px;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-source-open{width:30px;min-height:31px;padding:5px;border-color:transparent;background:transparent;flex:none}
+[data-nm-ui] .nm-audio-source-open>.nm-button-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-nm-ui] .nm-audio-source-open>.nm-icon{width:19px;height:19px}
+[data-nm-ui] .nm-audio-note{margin:6px 11px 9px;font-size:10px;line-height:15px;color:var(--nm-muted);flex:none}
+[data-nm-ui] .nm-audio-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:110px;padding:18px 12px;text-align:center}
+[data-nm-ui] .nm-audio-empty>.nm-icon{flex:none;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-empty strong{font-size:13px;line-height:18px}
+[data-nm-ui] .nm-audio-empty p{max-width:300px;margin:0;color:var(--nm-muted);font-size:11px;line-height:16px}
+[data-nm-ui] .nm-audio-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 10px 10px}
+[data-nm-ui] .nm-audio-quick-grid>.nm-button{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:78px;padding:9px 4px;font-size:11px;line-height:15px}
+[data-nm-ui] .nm-audio-quick-grid>.nm-button>.nm-icon{width:26px;height:26px}
+[data-nm-ui] .nm-audio-quick-grid>.nm-button:disabled{color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-call-status{font-size:10px;line-height:16px;white-space:nowrap;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-call-status[data-state=active]{color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-call-content{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}
+[data-nm-ui] .nm-audio-participants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 11px;min-height:230px;flex:1}
+[data-nm-ui] .nm-audio-participant{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0;min-height:220px;border:1px solid var(--nm-border);border-radius:10px;background:var(--nm-raised);padding:12px;text-align:center}
+[data-nm-ui] .nm-audio-participant-avatar{display:flex;align-items:center;justify-content:center;width:78px;height:78px;border-radius:50%;background:var(--nm-surface);font-size:48px;line-height:60px;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-participant-avatar>.nm-icon{width:51px;height:51px}
+[data-nm-ui] .nm-audio-participant>strong{font-size:13px;line-height:18px;max-width:100%;overflow-wrap:anywhere}
+[data-nm-ui] .nm-audio-participant>span{font-size:10px;line-height:15px;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-stage-note{margin:9px 11px 0;text-align:center;color:var(--nm-muted);font-size:10px;line-height:15px;flex:none}
+[data-nm-ui] .nm-audio-call-toolbar{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 10px;flex:none;min-width:0}
+[data-nm-ui] .nm-audio-call-button{width:43px;min-height:43px;flex:none;padding:10px;border-radius:50%;background:var(--nm-raised)}
+[data-nm-ui] .nm-audio-call-button>.nm-button-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-nm-ui] .nm-audio-call-button>.nm-icon{width:22px;height:22px}
+[data-nm-ui] .nm-audio-call-end{border-color:var(--nm-danger,#d24b5b);color:var(--nm-danger,#d24b5b)}
+[data-nm-ui] .nm-audio-call-end>.nm-icon{transform:rotate(135deg);color:inherit}
+[data-nm-ui] .nm-audio-mode-panel{flex:1;display:flex;min-width:0;min-height:230px;align-items:center;justify-content:center;padding:10px 14px}
+[data-nm-ui] .nm-audio-mode-content{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;padding:10px}
+[data-nm-ui] .nm-audio-mode-content>.nm-button{min-height:35px;font-size:12px}
+[data-nm-ui] .nm-audio-routing-list{display:flex;flex-direction:column;gap:4px;padding:0 10px;min-height:0;overflow:auto;scrollbar-width:thin}
+[data-nm-ui] .nm-audio-route{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 0}
+[data-nm-ui] .nm-audio-route>.nm-icon{flex:none;width:25px;height:25px}
+[data-nm-ui] .nm-audio-route>div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+[data-nm-ui] .nm-audio-route strong{font-size:12px;line-height:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-nm-ui] .nm-audio-route div>span{font-size:10px;line-height:15px;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-route-open{flex:none;width:29px;min-height:29px;padding:4px;border-color:transparent;background:transparent}
+[data-nm-ui] .nm-audio-route-open>.nm-button-label,[data-nm-ui] .nm-audio-device-open>.nm-button-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-nm-ui] .nm-audio-route-open>.nm-icon{width:18px;height:18px}
+[data-nm-ui] .nm-audio-activity{margin:5px 11px 0;color:var(--nm-muted);font-size:10px;line-height:15px}
+[data-nm-ui] .nm-audio-activity[data-state=active]{color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-audio-devices>.nm-audio-widget-head>.nm-icon-button{width:28px;min-height:28px;padding:5px}
+[data-nm-ui] .nm-audio-device-list{display:flex;flex:1;flex-direction:column;gap:7px;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 10px}
+[data-nm-ui] .nm-audio-device{display:flex;align-items:center;gap:8px;min-width:0;padding:7px;border:1px solid var(--nm-border);border-radius:8px;background:var(--nm-raised)}
+[data-nm-ui] .nm-audio-device>.nm-icon{flex:none;width:24px;height:24px}
+[data-nm-ui] .nm-audio-device>div{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+[data-nm-ui] .nm-audio-device strong{font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-nm-ui] .nm-audio-device div>span{font-size:10px;line-height:15px;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-device-open{flex:none;width:27px;min-height:29px;padding:4px;border-color:transparent;background:transparent}
+[data-nm-ui] .nm-audio-device-open>.nm-icon{width:18px;height:18px}
+[data-nm-ui] .nm-audio-group-content{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:0 11px 10px}
+[data-nm-ui] .nm-audio-group-content>.nm-audio-empty{flex:1;min-height:75px;padding:0;align-items:flex-start;text-align:left;gap:5px;position:relative;padding-left:45px}
+[data-nm-ui] .nm-audio-group-content>.nm-audio-empty>.nm-icon{position:absolute;left:0;top:12px;width:31px;height:31px}
+[data-nm-ui] .nm-audio-group-content>.nm-audio-empty strong{font-size:12px;line-height:17px}
+[data-nm-ui] .nm-audio-group-content>.nm-audio-empty p{font-size:10px;line-height:15px}
+[data-nm-ui] .nm-audio-group-content>.nm-button{max-width:180px;font-size:11px;min-height:35px}
+@media(max-width:1350px){[data-nm-ui] .nm-audio-stat{padding:9px 7px;gap:7px}[data-nm-ui] .nm-audio-stat>.nm-icon{width:23px;height:23px;padding:5px}[data-nm-ui] .nm-audio-stat-grid{gap:7px}[data-nm-ui] .nm-audio-stat-copy h3{font-size:10px}[data-nm-ui] .nm-audio-stat-detail{font-size:9px}[data-nm-ui] .nm-audio-new-call{padding-inline:12px;font-size:12px}[data-nm-ui] .nm-audio-widget-title{font-size:13px}[data-nm-ui] .nm-audio-source-tools{flex-wrap:wrap}[data-nm-ui] .nm-audio-search{flex-basis:100%}[data-nm-ui] .nm-audio-source-tools>select{width:100%}[data-nm-ui] .nm-audio-quick-grid{gap:5px}[data-nm-ui] .nm-audio-quick-grid>.nm-button{font-size:10px;min-height:67px;gap:5px}[data-nm-ui] .nm-audio-call-toolbar{gap:5px;padding-inline:8px}[data-nm-ui] .nm-audio-call-button{width:37px;min-height:37px;padding:8px}[data-nm-ui] .nm-audio-participants{gap:7px;padding-inline:9px}[data-nm-ui] .nm-audio-participant{padding:10px 7px}[data-nm-ui] .nm-audio-route strong{font-size:11px}[data-nm-ui] .nm-audio-route>div>span{font-size:9px}}
+@media(max-width:1000px){[data-nm-ui] .nm-audio-overview{flex-wrap:wrap}[data-nm-ui] .nm-audio-stat-grid{flex-basis:100%}[data-nm-ui] .nm-audio-new-call{margin-inline-start:auto}[data-nm-ui] .nm-audio-tabs>.nm-button{min-width:105px;font-size:12px;padding-inline:10px}[data-nm-ui] .nm-audio-source-tools{flex-wrap:nowrap}[data-nm-ui] .nm-audio-search{flex-basis:auto}[data-nm-ui] .nm-audio-source-tools>select{width:110px}[data-nm-ui] .nm-audio-participants{min-height:260px}[data-nm-ui] .nm-audio-participant{min-height:250px}}
+@media(forced-colors:active){[data-nm-ui] .nm-audio-widget,[data-nm-ui] .nm-audio-source,[data-nm-ui] .nm-audio-participant,[data-nm-ui] .nm-audio-device{border-color:CanvasText}[data-nm-ui] .nm-audio-source[data-selected=true],[data-nm-ui] .nm-audio-tabs>.nm-button[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px;box-shadow:none}[data-nm-ui] .nm-audio-call-end{border-color:ButtonText;color:ButtonText}}
+@media(prefers-reduced-motion:reduce){[data-nm-ui] .nm-audio-widget *{transition:none;scroll-behavior:auto}}
+
+/* Direct controls reuse the original engines; these rules own presentation only. */
+[data-nm-ui] .nm-audio-dialog{color:var(--nm-text);background:var(--nm-surface);border:1px solid var(--nm-control-border);border-radius:14px;padding:0;width:min(480px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:min(740px,calc(100vh - 48px));box-shadow:0 20px 70px #0005;overflow:hidden}
+[data-nm-ui] .nm-audio-dialog:not([open]){display:none!important}
+[data-nm-ui] .nm-audio-dialog[open]{display:flex;flex-direction:column}
+[data-nm-ui] .nm-audio-dialog::backdrop{background:#020a1477;backdrop-filter:blur(3px)}
+[data-nm-ui] .nm-audio-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;border-bottom:1px solid var(--nm-border);flex:none}
+[data-nm-ui] .nm-audio-dialog-head h2{display:flex;align-items:center;gap:10px;font-size:17px;line-height:24px;font-weight:600;margin:0}
+[data-nm-ui] .nm-audio-dialog-head>.nm-icon-button{width:30px;min-height:30px;padding:5px;border:0;background:transparent}
+[data-nm-ui] .nm-audio-dialog-body{display:flex;flex-direction:column;gap:15px;min-height:0;overflow:auto;padding:18px;scrollbar-width:thin}
+[data-nm-ui] .nm-audio-dialog-body>.nm-button-primary{align-self:flex-end;min-height:36px;padding-inline:20px}
+[data-nm-ui] .nm-audio-dialog-body>.nm-audio-note{margin:0;font-size:11px;line-height:17px}
+[data-nm-ui] .nm-audio-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;min-width:0}
+[data-nm-ui] .nm-audio-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:600;line-height:17px;color:var(--nm-text)}
+[data-nm-ui] .nm-audio-field>select{min-width:0;width:100%;height:35px;border:1px solid var(--nm-control-border);border-radius:7px;background:var(--nm-raised);color:var(--nm-text);font:inherit;font-weight:400;padding:5px 9px}
+[data-nm-ui] .nm-audio-field>select:disabled{opacity:.6}
+[data-nm-ui] .nm-audio-setting-actions,[data-nm-ui] .nm-audio-wireless-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+[data-nm-ui] .nm-audio-setting-actions>.nm-button,[data-nm-ui] .nm-audio-wireless-actions>.nm-button{min-height:31px;font-size:11px;padding:6px 9px;gap:6px}
+[data-nm-ui] .nm-audio-setting-actions>.nm-button>.nm-icon,[data-nm-ui] .nm-audio-wireless-actions>.nm-button>.nm-icon{width:17px;height:17px}
+[data-nm-ui] .nm-audio-measured{display:flex;align-items:center;gap:10px;min-height:20px}
+[data-nm-ui] .nm-audio-mic-meter{width:140px;max-width:50%;height:10px;accent-color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-mic-status{color:var(--nm-muted);font-size:11px;font-variant-numeric:tabular-nums}
+[data-nm-ui] .nm-audio-subheading{font-size:13px;line-height:19px;margin:4px 0 0;font-weight:600}
+[data-nm-ui] .nm-audio-participant{position:relative;overflow:hidden}
+[data-nm-ui] .nm-audio-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--nm-background)}
+[data-nm-ui] .nm-audio-participant[data-video=true]>strong,[data-nm-ui] .nm-audio-participant[data-video=true]>span{position:absolute;z-index:1;left:8px;right:8px;width:max-content;max-width:calc(100% - 16px);padding:3px 7px;border-radius:5px;background:#05111dcc;color:#fff}
+[data-nm-ui] .nm-audio-participant[data-video=true]>strong{bottom:30px}
+[data-nm-ui] .nm-audio-participant[data-video=true]>span{bottom:9px}
+[data-nm-ui] .nm-audio-call-toolbar .nm-button[aria-pressed=true]{background:var(--nm-selected-hover);border-color:var(--nm-selected-border)}
+[data-nm-ui] .nm-audio-hold,[data-nm-ui] .nm-audio-resume{align-self:center;margin:0 10px 12px;min-height:34px;padding:6px 16px;font-size:12px;touch-action:none}
+[data-nm-ui] .nm-audio-hold[aria-pressed=true]{background:var(--nm-accent);color:var(--nm-accent-ink)}
+[data-nm-ui] .nm-audio-incoming .nm-audio-dialog-body>strong{font-size:15px;line-height:23px;font-weight:600}
+[data-nm-ui] .nm-audio-incoming .nm-audio-setting-actions{justify-content:flex-end}
+[data-nm-ui] .nm-audio-mode-panel{min-height:0;overflow:auto;scrollbar-width:thin;align-items:stretch;justify-content:stretch}
+[data-nm-ui] .nm-audio-mode-content{width:100%;max-width:100%;align-self:center}
+[data-nm-ui] .nm-audio-inline-settings{align-items:stretch;gap:13px;padding:4px 0}
+[data-nm-ui] .nm-audio-inline-settings>.nm-audio-note{margin:0}
+[data-nm-ui] .nm-audio-history{align-items:stretch;align-self:flex-start;gap:7px}
+[data-nm-ui] .nm-audio-history-row{display:grid;grid-template-columns:22px minmax(70px,1fr) auto;gap:5px 8px;align-items:center;padding:10px;border:1px solid var(--nm-border);border-radius:8px;font-size:11px;line-height:16px;background:var(--nm-raised)}
+[data-nm-ui] .nm-audio-history-row>strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-nm-ui] .nm-audio-history-row>time{grid-column:2;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-history-row>span:last-child{font-variant-numeric:tabular-nums;color:var(--nm-muted)}
+[data-nm-ui] .nm-audio-audio-routing{overflow:auto;scrollbar-width:thin}
+[data-nm-ui] .nm-audio-routing-list{flex:none}
+[data-nm-ui] .nm-audio-wireless-actions{padding:5px 10px}
+[data-nm-ui] .nm-audio-wireless{margin:5px 10px 10px;padding:9px;border:1px solid var(--nm-border);border-radius:9px;background:var(--nm-raised)}
+[data-nm-ui] .nm-audio-wireless-status{font-size:11px;line-height:16px;margin:0 0 8px;color:var(--nm-text);overflow-wrap:anywhere}
+[data-nm-ui] .nm-audio-volume{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--nm-muted);margin-top:10px}
+[data-nm-ui] .nm-audio-volume>input{min-width:0;width:100%;accent-color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-device-refresh{width:29px;min-height:29px;padding:5px;flex:none}
+[data-nm-ui] .nm-audio-device-refresh>.nm-button-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-nm-ui] .nm-audio-device-refresh>.nm-icon{width:18px;height:18px}
+[data-nm-ui] .nm-audio-device>.nm-icon-button{width:28px;min-height:28px;padding:4px;flex:none}
+@media(max-width:1100px){[data-nm-ui] .nm-audio-settings-fields{grid-template-columns:minmax(0,1fr)}[data-nm-ui] .nm-audio-dialog .nm-audio-settings-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(forced-colors:active){[data-nm-ui] .nm-audio-dialog{border-color:CanvasText;box-shadow:none}[data-nm-ui] .nm-audio-call-toolbar .nm-button[aria-pressed=true]{outline:2px solid Highlight}[data-nm-ui] .nm-audio-participant[data-video=true]>strong,[data-nm-ui] .nm-audio-participant[data-video=true]>span{background:Canvas;color:CanvasText}}
+
+[data-nm-ui] .nm-audio-call-measurements{flex:none;margin:5px 10px 0;text-align:center;color:var(--nm-muted);font-size:10px;line-height:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+/* Shared owner-driven call feedback, anchored without changing the stage geometry. */
+[data-nm-ui] .nm-audio-avatar-wrap{position:relative;display:grid;place-items:center;flex:none;width:96px;height:96px}
+[data-nm-ui] .nm-audio-avatar-wrap>.nm-activity-visual{position:absolute;inset:0}
+[data-nm-ui] .nm-audio-incoming-visual{position:relative;display:grid;place-items:center;align-self:center;width:96px;height:96px;color:var(--nm-accent)}
+[data-nm-ui] .nm-audio-incoming-visual>.nm-activity-visual{position:absolute;inset:0}
+[data-nm-ui] .nm-audio-wireless-feedback{display:flex;justify-content:flex-start;align-items:center;min-height:28px;margin:-3px 0 5px}
+
+/* Actions fit their contents; the device list receives the space they release. */
+[data-nm-ui] .nm-audio-quick-grid>.nm-button{min-height:60px;gap:5px;padding:7px 4px}
+[data-nm-ui] .nm-audio-source-tools{flex-wrap:nowrap}
+[data-nm-ui] .nm-audio-search{flex-basis:auto}
+[data-nm-ui] .nm-audio-source-tools>select{width:96px;flex:none}
+@media(max-height:800px){
+ [data-nm-ui] .nm-audio-stats{gap:8px}
+ [data-nm-ui] .nm-audio-tabs>.nm-button{min-height:36px;padding-block:6px}
+ [data-nm-ui] .nm-audio-stat{padding:6px 8px;gap:7px}
+ [data-nm-ui] .nm-audio-stat>.nm-icon{width:22px;height:22px;padding:5px}
+ [data-nm-ui] .nm-audio-stat-copy{gap:2px}
+ [data-nm-ui] .nm-audio-stat-copy h3{line-height:14px}
+ [data-nm-ui] .nm-audio-stat-value{font-size:17px;line-height:18px}
+ [data-nm-ui] .nm-audio-stat-detail{font-size:10px;line-height:12px}
+ [data-nm-ui] .nm-audio-widget-head{min-height:36px;padding:6px 10px}
+ [data-nm-ui] .nm-audio-widget-title{font-size:14px;line-height:20px}
+ [data-nm-ui] .nm-audio-source-list{gap:5px}
+ [data-nm-ui] .nm-audio-source-copy{gap:3px}
+ [data-nm-ui] .nm-audio-source-select{min-height:42px}
+ [data-nm-ui] .nm-audio-owner-summary{margin-bottom:5px}
+ [data-nm-ui] .nm-audio-note{margin-block:5px 7px}
+ [data-nm-ui] .nm-audio-quick-grid{gap:5px;padding:0 8px 8px}
+ [data-nm-ui] .nm-audio-quick-grid>.nm-button{flex-direction:row;min-height:38px;gap:5px;padding:5px 4px;font-size:11px;line-height:15px}
+ [data-nm-ui] .nm-audio-quick-grid>.nm-button>.nm-icon{width:18px;height:18px}
+ [data-nm-ui] .nm-audio-group-call{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+ [data-nm-ui] .nm-audio-group-content{padding:6px 10px;gap:10px}
+ [data-nm-ui] .nm-audio-group-content>.nm-audio-empty{min-height:0;padding:0;gap:2px}
+ [data-nm-ui] .nm-audio-group-content>.nm-audio-empty>.nm-icon{display:none}
+ [data-nm-ui] .nm-audio-group-content>.nm-audio-empty p{line-height:14px}
+ [data-nm-ui] .nm-audio-group-content>.nm-button{flex:none;min-height:32px;padding:5px 9px}
+ [data-nm-ui] .nm-audio-participants{min-height:170px}
+ [data-nm-ui] .nm-audio-participant{min-height:160px;padding:8px;gap:8px}
+ [data-nm-ui] .nm-audio-call-toolbar{padding:8px;gap:5px}
+ [data-nm-ui] .nm-audio-call-button{width:36px;min-height:36px;padding:7px}
+ [data-nm-ui] .nm-audio-avatar-wrap{transform:scale(.83);margin:-8px}
+ [data-nm-ui] .nm-audio-dialog-head{padding:11px 15px}
+ [data-nm-ui] .nm-audio-dialog-head h2{font-size:16px;line-height:22px}
+ [data-nm-ui] .nm-audio-dialog-body{padding:14px;gap:12px;overscroll-behavior:contain}
+}
+
+/* Keep all six compact actions reachable; never shrink/crop their second row. */
+[data-nm-ui] .nm-audio-quick-grid{flex:none}
+[data-nm-ui] .nm-audio-quick-actions{overflow-y:auto;scrollbar-width:thin}
+
+/* On short work areas keep call ownership controls in the visible stage while
+   the longer device/secondary columns retain their ordinary scroll owner. */
+@media(max-height:800px){
+ [data-nm-ui] .nm-audio-call-stage{max-height:calc(100dvh - 240px);align-self:start}
+ [data-nm-ui] .nm-audio-call-content{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ [data-nm-ui] .nm-audio-call-toolbar{position:sticky;bottom:0;z-index:2;background:var(--nm-surface)}
+ [data-nm-ui] .nm-audio-overview{flex-wrap:nowrap}
+ [data-nm-ui] .nm-audio-stat-grid{flex-basis:auto}
+}
+@media(max-height:700px){
+ [data-nm-ui] .nm-audio-participants{min-height:120px}
+ [data-nm-ui] .nm-audio-participant{min-height:110px;padding:6px;gap:6px}
+}

@@ -9,7 +9,7 @@ const http = require('node:http');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const scaleInputs = require('../../../apps/windows/internal/ui/web/pilot-replay-inputs.js').scale;
-const root = path.resolve(__dirname, '../../..'), output = path.join(root, 'nearmitra-windows-app/build/scale-workspace');
+const root = path.resolve(__dirname, '../../..'), output = path.join(root, 'build/windows/scale-workspace');
 const base = 'http://127.0.0.1:43880';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function json(url, options) { const r = await fetch(url, options); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }

@@ -161,7 +161,7 @@ func (mw *MainWindow) Run() error {
 	}
 	if hIcon == 0 {
 		pLoadImage := user32.NewProc("LoadImageW")
-		hIcon, _, _ = pLoadImage.Call(0, uintptr(unsafe.Pointer(UTF16Ptr("assets/nearmitra.ico"))), 1, 32, 32, 0x0010)
+		hIcon, _, _ = pLoadImage.Call(0, uintptr(unsafe.Pointer(UTF16Ptr("apps/windows/installer/assets/nearmitra.ico"))), 1, 32, 32, 0x0010)
 	}
 	wc.HIcon = hIcon
 	wc.HIconSm = hIcon

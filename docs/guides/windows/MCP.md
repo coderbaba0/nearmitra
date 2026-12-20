@@ -1,5 +1,12 @@
 # Windows local capability MCP v1
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 This opt-in console process exposes four read-only tools, all with arguments `{}`:
 `list_windows_capabilities`, `get_windows_audio_activity`,
 `get_windows_resource_workspace`, and `get_windows_replay_result`.

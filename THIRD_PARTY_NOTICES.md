@@ -1,5 +1,25 @@
 # Third-party notices for the NearMitra Windows application
 
+## Windows presentation SVG assets — 15 December 2026
+
+The P8-A Windows Desktop preview uses a curated static subset of Microsoft
+[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons),
+pinned at `acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331`: 87 SVG files (including17
+added for the original Home reconstruction), with 24px
+Regular icons and selected Filled variants. Exact source paths and SHA-256
+hashes are preserved in [the asset manifest](third_party/fluentui-system-icons/manifest.json).
+The upstream [MIT LICENSE](third_party/fluentui-system-icons/LICENSE) and
+[NOTICE](third_party/fluentui-system-icons/NOTICE) are retained byte-for-byte.
+The [subset record](third_party/fluentui-system-icons/README.md) describes the
+generated theme-color adaptation; original SVG bytes remain unchanged.
+
+This adds static Windows artwork, with no npm/React/Flutter/font package or Go
+dependency change. Original custom NearMitra vector presentation assets follow
+the repository license. Distribution still requires the applicable notices and
+separate release review; this work does not authorize a release.
+
+## Existing Go dependency and toolchain inventory
+
 Inventory date: 2026-12-14. Maintainer-approved controlled builds use Go1.26.12; ten runtime/vendor license and patent texts are byte-identical to the earlier copies. This index covers the production Go package dependency closure of the Windows desktop entry point (`.`) and MCP entry point (`./cmd/nearmitra-mcp`) after the SDK v1.9.1 upgrade. The prior inspected closure has10 external module identities/35 packages; the SDK identity is now replaced by its pinned local source plus the approved admission patch, rather than an unmodified official binary dependency. The module minimum is Go1.25.0. The exact patch and refresh/rollback requirements are in [NEARMITRA_PATCH.md](third_party/mcp-go-sdk/NEARMITRA_PATCH.md).
 
 The files linked below are byte-for-byte copies from the selected local Go module cache and the approved Go source distribution. Their SHA-256 values were compared with the originals after copying. A directory-local `.gitattributes` disables line-ending normalization for these texts so the recorded hashes survive checkout. Descriptions here aid navigation; the preserved upstream texts govern their respective works.

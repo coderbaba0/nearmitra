@@ -2,7 +2,7 @@ const localAPI = require('./local-api.cjs').createLocalClient();
 const fetch = localAPI.fetch;
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {spawn,execFileSync}=require('node:child_process'),{createInterface}=require('node:readline');
-const root=path.resolve(__dirname, '../../..'),out=path.join(root,'nearmitra-windows-app/build/agent-connections'),base='http://127.0.0.1:43880';
+const root=path.resolve(__dirname, '../../..'),out=path.join(root,'build/windows/agent-connections'),base='http://127.0.0.1:43880';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));async function until(fn){for(let i=0;i<150;i++){if(await fn())return;await pause(100);}throw Error('Condition timed out');}
 async function get(url){const r=await fetch(base+url);if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 async function post(url,body){return fetch(base+url,{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body)});}

@@ -49,6 +49,8 @@ type outgoingControl struct {
 	once              sync.Once
 	writeAttempted    bool // Accessed only by the synchronous sending stack.
 	deliveryConfirmed bool
+	fileControl       *fileTransferControl // Explicit file cancellation, distinct from release's own cancel.
+	cleanupFault      bool                 // server.mu; fault of this exact owner, not another concurrent send.
 }
 
 func (ts *TransferServer) beginOutgoingControl(parent context.Context) (*outgoingControl, error) {
@@ -136,6 +138,7 @@ func (op *outgoingControl) check() error {
 
 func (op *outgoingControl) fault() {
 	op.server.mu.Lock()
+	op.cleanupFault = true
 	op.server.controlFault = true
 	op.server.mu.Unlock()
 	if op.cancel != nil {

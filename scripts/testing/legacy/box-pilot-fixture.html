@@ -8,7 +8,7 @@
 <div class="viewport"><video id="remoteCctvVideo" autoplay muted playsinline></video><canvas id="boxPilotOverlay"></canvas></div>
 <p id="boxPilotStatus"></p><pre id="evidence"></pre>
 <script src="../../../apps/windows/internal/ui/web/pilot-replay-inputs.js"></script>
-<script>document.write('<script src="'+(new URLSearchParams(location.search).get('provider')==='baseline'?'../../../nearmitra-windows-app/build/box-pilot/m92-baseline-box-counter.js':'../../../apps/windows/internal/ui/web/box-counter.js')+'"><\/script>');</script><script src="../../../apps/windows/internal/ui/web/box-pilot.js"></script>
+<script>document.write('<script src="'+(new URLSearchParams(location.search).get('provider')==='baseline'?'../../../build/legacy-local/nearmitra-windows-app/build/box-pilot/m92-baseline-box-counter.js':'../../../apps/windows/internal/ui/web/box-counter.js')+'"><\/script>');</script><script src="../../../apps/windows/internal/ui/web/box-pilot.js"></script>
 <script>
 var remotePeerConnection = null, remoteCctvSession = null, cctvStreamRole = 'remote';
 function showToast(message) { throw new Error(message); }

@@ -1,7 +1,7 @@
 . (Join-Path $PSScriptRoot 'local-api.ps1')
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
-$out=Join-Path $workspace 'nearmitra-windows-app/build/external-extensions'
+$out=Join-Path $workspace 'build/windows/external-extensions'
 $existing=@(Get-Process NearMitra -ErrorAction SilentlyContinue)
 if($existing.Count -gt 1){throw 'Expected at most one desktop'}
 $originalPath=if($existing.Count){$existing[0].Path}else{$null}

@@ -1,5 +1,12 @@
 # Local Experiment SDK and CLI — Milestone 13
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 Offline developer tooling for the existing Windows Camera + Scale Replay
 Lab. No camera, phone, scale, Ollama, service, account, model download or GPU
 is required. Existing Windows UI, A/B comparison, v1 files and all four MCP

@@ -115,6 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadPcMicrophones();
   navigator.mediaDevices?.addEventListener?.('devicechange',loadPcMicrophones);
   showToast("NearMitra Windows engine ready; checking Nearby devices");
+  if(typeof NearMitraHomeNavigation!=='undefined')NearMitraHomeNavigation.mountReturn(document,{storage:sessionStorage,location,isBusy:()=>!!(incomingMediaController?.busy||desktopCall?.session||wirelessAudio?.session||localHostCameraStream||hostPeerConnection||remotePeerConnection),notify:showToast});
 });
 
 // -----------------------------------------------------------------------------
@@ -527,6 +528,46 @@ function updateUIFromState(data, historyGeneration = chatPollGeneration, history
   populateCctvPeerSelect();
   populateAudioPeerSelect();
   renderMasterList();
+  if(typeof NearMitraHomeNavigation!=='undefined')NearMitraHomeNavigation.applyPending({storage:sessionStorage,ready:Object.hasOwn(data,'peers')&&(data.peers===null||Array.isArray(data.peers)),peers:appState.peers,wanPeers:appState.wanState?.trusted_devices??null,selectPeer:selectPeerByIdOrIP,selectWanPeer:selectWanPeerForChat,navigate:key=>switchTab(key,true),selectMediaTarget:applyMediaHandoffTarget,focus:selector=>{if(selector==='#pillRecentsCalls')setRecentsView('calls');const node=document.querySelector(selector);if(node){node.scrollIntoView({block:'center'});if(typeof node.focus==='function')node.focus();}},notify:showToast});
+}
+
+// A Home/Devices handoff selects UI state only. Do not dispatch change events:
+// the existing media change handlers can stop a stream or change its owner.
+// Retain the exact reported target through saved-state polls, or retain an empty
+// selector until the operator explicitly chooses; never fall through to peer B.
+const mediaHandoffTargets = new Map();
+function applyMediaHandoffTarget(handoff) {
+  let chosen = null;
+  if (handoff) {
+    const id = ({camera:'cctvPeerSelect',audio:'audioPeerSelect'})[handoff.page];
+    const element = id && document.getElementById(id);
+    if (!element) { showToast('Open the media controls and select a Nearby device before continuing.'); return; }
+    const previous = mediaHandoffTargets.get(id);
+    if (previous) previous.element.removeEventListener('change', previous.release);
+    const entry = {element, target:handoff.target};
+    entry.release = event => {
+      if (!event.isTrusted || mediaHandoffTargets.get(id) !== entry) return;
+      mediaHandoffTargets.delete(id);
+      element.removeEventListener('change', entry.release);
+    };
+    element.addEventListener('change', entry.release);
+    mediaHandoffTargets.set(id, entry);
+    chosen = entry;
+  }
+  for (const entry of mediaHandoffTargets.values()) {
+    const {element} = entry, target = entry.target;
+    const current = target && (appState.peers || []).find(peer => peer.id === target.id && peer.ip === target.ip && peer.is_online === true);
+    if (current && Array.from(element.options).some(option => option.value === target.ip)) {
+      element.value = target.ip;
+    } else {
+      entry.target = null;
+      let placeholder = Array.from(element.options).find(option => option.value === '');
+      if (!placeholder) { placeholder = document.createElement('option'); placeholder.value = ''; element.insertBefore(placeholder, element.firstChild); }
+      placeholder.textContent = 'Select a Nearby device before starting media';
+      element.value = '';
+    }
+  }
+  if (chosen && !chosen.target) showToast('No current Nearby media target is selected. Select a device in these controls before starting media.');
 }
 
 // -----------------------------------------------------------------------------
@@ -2636,6 +2677,7 @@ function populateCctvPeerSelect() {
   if (peers.length === 0) {
     if (remoteCctvSession) disconnectRemoteCctv('Selected peer disappeared');
     sel.innerHTML = `<option value="">No peers discovered yet (Broadcasting UDP...)</option>`;
+    applyMediaHandoffTarget();
     return;
   }
 
@@ -2643,6 +2685,7 @@ function populateCctvPeerSelect() {
     const isSelected = p.ip === activeIP;
     return `<option value="${escapeHTML(p.ip)}" ${isSelected ? 'selected' : ''}>${escapeHTML(p.name)} (${escapeHTML(p.ip)})</option>`;
   }).join("");
+  applyMediaHandoffTarget();
   if (remoteCctvSession) {
     const current = peers.find(p => p.ip === remoteCctvSession.ip && p.id === remoteCctvSession.peerID);
     if (!current || current.is_online === false || (current.internet_device_id || '') !== remoteCctvSession.identityID) disconnectRemoteCctv('Selected peer disconnected or changed');
@@ -3462,6 +3505,7 @@ function populateAudioPeerSelect() {
 
   if (list.length === 0) {
     sel.innerHTML = `<option value="">No devices discovered yet (Scanning LAN...)</option>`;
+    applyMediaHandoffTarget();
     return;
   }
 
@@ -3470,6 +3514,7 @@ function populateAudioPeerSelect() {
     const devTag = p.isPhone ? "Smartphone" : "Device";
     return `<option value="${escapeHTML(p.ip)}" ${isSelected ? 'selected' : ''}>Target: [${devTag}] ${escapeHTML(p.name)} (${escapeHTML(p.ip)})</option>`;
   }).join("");
+  applyMediaHandoffTarget();
 }
 
 function onAudioTargetPeerChanged(ip) {
@@ -3489,6 +3534,8 @@ function onAudioTargetPeerChanged(ip) {
 function getSelectedAudioTarget() {
   const sel = document.getElementById("audioPeerSelect");
   const selectedIP = sel ? sel.value : "";
+  const handoff = mediaHandoffTargets.get('audioPeerSelect');
+  if (handoff && (!handoff.target || selectedIP !== handoff.target.ip || !(appState.peers || []).some(peer => peer.id === handoff.target.id && peer.ip === selectedIP && peer.is_online === true))) return null;
   const matched = (appState.peers || []).find(p => p.ip === selectedIP) ||
     (appState.lanDevices || []).find(d => d.ip === selectedIP);
   if (matched) {

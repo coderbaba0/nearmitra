@@ -1,0 +1,16 @@
+[data-nm-ui] .nm-tasks-replay-dialog{width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--nm-surface);color:var(--nm-text);border:1px solid var(--nm-border)}
+[data-nm-ui] .nm-tasks-replay{display:flex;flex-direction:column;gap:12px;min-width:0}
+[data-nm-ui] .nm-tasks-replay-controls,[data-nm-ui] .nm-tasks-replay-actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px;min-width:0}
+[data-nm-ui] .nm-tasks-replay-controls>label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:220px;font-size:var(--nm-type-body,13px)}
+[data-nm-ui] .nm-tasks-replay-controls .nm-input{font:inherit;color:var(--nm-text);background:var(--nm-raised);min-height:36px}
+[data-nm-ui] .nm-tasks-replay .nm-button{min-height:34px;gap:6px;font-size:var(--nm-type-body,13px);white-space:normal}
+[data-nm-ui] .nm-tasks-replay-notice{margin:0;padding:8px 10px;border-radius:6px;color:var(--nm-text);background:var(--nm-raised);font-size:var(--nm-type-body,13px);line-height:19px;overflow-wrap:anywhere}
+[data-nm-ui] .nm-tasks-replay-outputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+[data-nm-ui] .nm-tasks-replay-outputs>pre{font:inherit;font-size:var(--nm-type-body,13px);line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;max-height:230px;overflow:auto;margin:0;padding:12px;background:var(--nm-raised);border:1px solid var(--nm-border);border-radius:8px;scrollbar-width:thin}
+[data-nm-ui] .nm-tasks-replay-comparison{grid-column:1/-1}
+[data-nm-ui] .nm-tasks-replay-details{font-size:var(--nm-type-body,13px)}
+[data-nm-ui] .nm-tasks-replay-details>summary{cursor:pointer;padding:8px 0}
+[data-nm-ui] .nm-tasks-replay-details>textarea{display:block;width:100%;height:150px;resize:vertical;margin-top:8px;font:12px/18px ui-monospace,Consolas,monospace;color:var(--nm-text);background:var(--nm-raised);scrollbar-width:thin}
+@media(max-width:700px){[data-nm-ui] .nm-tasks-replay-outputs{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:650px){[data-nm-ui] .nm-tasks-replay-dialog{padding:15px}[data-nm-ui] .nm-tasks-replay{gap:9px}[data-nm-ui] .nm-tasks-replay-outputs>pre{max-height:175px}}
+@media(prefers-reduced-motion:reduce){[data-nm-ui] .nm-tasks-replay-dialog *{animation:none!important;transition:none!important}}

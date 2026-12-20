@@ -1,0 +1,16 @@
+html, body { margin: 0; min-height: 100%; }
+.nm-catalog { min-height: 100dvh; }
+[data-nm-ui] .nm-catalog-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 32px; border-bottom: 1px solid var(--nm-border); background: var(--nm-surface); }
+[data-nm-ui] .nm-catalog-header .nm-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 20px; }
+[data-nm-ui] .nm-catalog-header .nm-brand > .nm-icon { color: var(--nm-accent); }
+[data-nm-ui] .nm-catalog-main { max-width: 1440px; margin: auto; padding: 32px; display: grid; gap: 22px; }
+[data-nm-ui] .nm-catalog-title { font-size: clamp(24px,3vw,34px); line-height: 1.2; letter-spacing: -.7px; font-weight: 600; margin: 0; }
+[data-nm-ui] .nm-eyebrow { color: var(--nm-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 1.3px; margin: 0; }
+[data-nm-ui] .nm-icon-specimens { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 10px; }
+[data-nm-ui] .nm-icon-specimen { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 14px 8px; border: 1px solid var(--nm-border); border-radius: 7px; color: var(--nm-muted); }
+[data-nm-ui] .nm-icon-specimen span { flex: 0 0 100%; text-align: center; font-size: 11px; }
+[data-nm-ui] .nm-icon-specimen > .nm-icon:nth-child(2) { color: var(--nm-accent); }
+@media (max-width: 700px) {
+  [data-nm-ui] .nm-catalog-header { padding: 16px; }
+  [data-nm-ui] .nm-catalog-main { padding: 24px 16px; }
+}

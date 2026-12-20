@@ -46,6 +46,7 @@ type TransferServer struct {
 	runtimeManaged   bool
 	outgoingControls int
 	controlFault     bool
+	fileControls     map[string]*fileTransferControl // Exact existing owners; not a second transport.
 }
 
 var (
@@ -76,7 +77,13 @@ func (ts *TransferServer) handleConnectionContext(parent context.Context, conn n
 	ts.handleConnectionObserved(parent, conn, nil, transferPorts{})
 }
 func (ts *TransferServer) handleConnectionObserved(parent context.Context, conn net.Conn, observe func(models.WireHeader, string), ports transferPorts) {
-	defer conn.Close()
+	var fileControl *fileTransferControl
+	defer func() {
+		closeErr := conn.Close()
+		if fileControl != nil {
+			fileControl.finish(closeErr)
+		}
+	}()
 	if parent.Err() != nil {
 		return
 	}
@@ -218,8 +225,20 @@ func (ts *TransferServer) handleConnectionObserved(parent context.Context, conn 
 
 	case "file", "folder":
 		transportReader.idle = limits.fileIdleTimeout
-		receiveErr := ts.receiveFileStreamContext(parent, reader, header, cb, senderID, senderName, peerIP)
-		if parent.Err() != nil {
+		fileContext := parent
+		receiveHeader := header // Keep the legacy ACK's original MsgID unchanged.
+		if owned, ok := conn.(*ownedTransferConn); ok && owned.run != nil {
+			if receiveHeader.MsgID == "" {
+				receiveHeader.MsgID = fmt.Sprintf("msg_file_%d", time.Now().UnixNano())
+			}
+			var controlErr error
+			fileContext, fileControl, controlErr = ts.beginIncomingFileControl(parent, owned, receiveHeader.MsgID, senderID, peerIP)
+			if controlErr != nil {
+				return
+			}
+		}
+		receiveErr := ts.receiveFileStreamContext(fileContext, reader, receiveHeader, cb, senderID, senderName, peerIP)
+		if parent.Err() != nil || fileContext.Err() != nil {
 			return // A stopped run must not send a successful delivery ACK.
 		}
 		if receiveErr == nil {

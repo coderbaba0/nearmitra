@@ -12,7 +12,7 @@ try{
  if($existing.Count){Stop-Process -Id $existing[0].Id;$null=$existing[0].WaitForExit(3000);$restore=$true}
  $null=[IO.Directory]::CreateDirectory((Split-Path -Parent $prefPath));[IO.File]::WriteAllText($prefPath,'{"version":1,"enabled":{"nearmitra.sample-device-simulator":false}}',[Text.UTF8Encoding]::new($false))
  foreach($stage in @('first','restart','disabled-restart')){
-  $desktop=Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/extensions/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+  $desktop=Start-Process -FilePath (Join-Path $workspace 'build/windows/extensions/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
   & node (Join-Path $PSScriptRoot 'check_extension_center.cjs') "--stage=$stage"
   if($LASTEXITCODE -ne 0){throw "Extension lifecycle stage failed: $stage"}
   Stop-Process -Id $desktop.Id;$null=$desktop.WaitForExit(3000);$desktop=$null

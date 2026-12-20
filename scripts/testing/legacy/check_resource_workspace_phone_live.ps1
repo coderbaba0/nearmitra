@@ -26,8 +26,8 @@ try {
     Stop-Process -Id $existing[0].Id
     $restore = $true
     $null = $existing[0].WaitForExit(3000)
-    $desktop = Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/audio-activity/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
-    $info = [Diagnostics.ProcessStartInfo]::new((Join-Path $workspace 'nearmitra-windows-app/build/mcp/NearMitra-MCP.exe'))
+    $desktop = Start-Process -FilePath (Join-Path $workspace 'build/windows/audio-activity/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+    $info = [Diagnostics.ProcessStartInfo]::new((Join-Path $workspace 'build/windows/mcp/NearMitra-MCP.exe'))
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
     $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
     $mcp = [Diagnostics.Process]::Start($info)
@@ -63,7 +63,7 @@ try {
     if ($first.workflow.id -ne $result.workflow.id -or $second.battery.latest_attempt.completed_at -ne $first.battery.latest_attempt.completed_at) {throw 'MCP observation changed without a check'}
     $logs = (Invoke-NearMitraRestMethod 'http://127.0.0.1:43880/api/state').logs
     if (-not @($logs | Where-Object {$_ -match '\[DEVICE CHECK\] '}).Count) {throw 'Structured workflow log missing'}
-    $result | ConvertTo-Json -Depth 9 | Set-Content -LiteralPath (Join-Path $workspace 'nearmitra-windows-app/build/workspace/phone-live-evidence.json') -Encoding UTF8
+    $result | ConvertTo-Json -Depth 9 | Set-Content -LiteralPath (Join-Path $workspace 'build/windows/workspace/phone-live-evidence.json') -Encoding UTF8
     $second | ConvertTo-Json -Depth 9 -Compress | Write-Output
     if ($result.battery.latest_attempt.status -ne 'success') {throw ('Phone check result: '+$result.battery.latest_attempt.status)}
 } finally {

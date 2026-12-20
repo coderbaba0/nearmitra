@@ -108,6 +108,13 @@ func runApplication() (exitCode int) {
 			return 1
 		}
 		log.Println("[Main] Verified same-user NearMitra instance; opening its authenticated local window.")
+		if runtimeOptions.p8Home {
+			appURL, bootstrapErr = ui.P8HomeURL(appURL)
+			if bootstrapErr != nil {
+				fmt.Fprintln(os.Stderr, "P8 Home attachment URL was invalid; no window opened.")
+				return 1
+			}
+		}
 		ui.LaunchStandaloneWindow(appURL)
 		return 0
 	}
@@ -368,6 +375,7 @@ func runApplication() (exitCode int) {
 		return 1
 	}
 	appLauncher.SetShutdownRequest(cancelRoot)
+	appLauncher.SetP8Home(runtimeOptions.p8Home)
 	appLauncher.ConfigureRuntimeCommands(cancelRoot)
 	if controlOwner != nil {
 		appLauncher.SetBeforeExitHook(func() { _ = controlOwner.Close() })

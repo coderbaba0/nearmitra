@@ -3,7 +3,7 @@ const fetch = localAPI.fetch;
 // Opt-in built Windows flow. Bootstrap secrets stay in memory and never enter evidence.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),net=require('node:net'),assert=require('node:assert/strict');
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
-const out=path.resolve(__dirname,'../../../nearmitra-windows-app/build/external-extensions'),base='http://127.0.0.1:43880',extID='nearmitra.external-temperature-simulator';
+const out=path.resolve(__dirname,'../../../build/windows/external-extensions'),base='http://127.0.0.1:43880',extID='nearmitra.external-temperature-simulator';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));async function until(fn){for(let i=0;i<180;i++){if(await fn())return;await pause(75);}throw Error('Condition timed out');}
 async function get(url){const r=await fetch(base+url);assert.ok(r.ok);return r.json();}
 async function post(url,body={}){const r=await fetch(base+url,{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body)});if(!r.ok)throw Error('Local action HTTP '+r.status);return r.json();}

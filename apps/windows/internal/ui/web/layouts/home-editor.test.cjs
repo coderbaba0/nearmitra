@@ -1,0 +1,54 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),E=require('./home-editor.js'),W=require('../workspaces/home-workspace.js'),L=require('./home-layout.js'),T=require('../components/test-dom.cjs'),{Scope}=require('../framework/lifecycle/scope.js');
+function fixture(){
+ const document=T.document(),events=new EventTarget(),listeners=new Map(),original=document.createElement.bind(document);
+ // The editor retains pointer gestures on Document, including movement outside
+ // the initiating widget. Keep that browser contract local to this test fixture.
+ document.addEventListener=(type,listener,options)=>{if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(listener);events.addEventListener(type,listener,options);};
+ document.removeEventListener=(type,listener,options)=>{listeners.get(type)?.delete(listener);events.removeEventListener(type,listener,options);};
+ document.dispatchEvent=event=>events.dispatchEvent(event);
+ document.defaultView={innerWidth:1671,innerHeight:941};
+ document.elementFromPoint=()=>document.hitElement||null;
+ document.createElement=tag=>{const element=original(tag),captured=new Set();element.style={};element.setPointerCapture=id=>captured.add(id);element.hasPointerCapture=id=>captured.has(id);element.releasePointerCapture=id=>captured.delete(id);if(tag==='dialog')element.show=function(){this.open=true;this.setAttribute('open','');};return element;};
+ const canvas=document.createElement('main'),opener=document.createElement('button');document.body.append(canvas,opener);opener.focus();const nodes=new Map(L.WIDGET_IDS.map(id=>{const node=document.createElement('section');canvas.append(node);return [id,node];})),scope=new Scope(),workspace=W.create({scope}),previews=[];let closes=0;const editor=E.mount(document,canvas,scope,{workspace,nodes,onPreview:layout=>previews.push(layout),onClose:()=>closes++});return {document,canvas,opener,nodes,scope,workspace,previews,editor,get closes(){return closes;},get documentListeners(){return [...listeners.values()].reduce((count,list)=>count+list.size,0);},get gestureListeners(){return [...listeners].filter(([type])=>type.startsWith('pointer')).reduce((count,[,list])=>count+list.size,0);}};
+}
+const click=(editor,className)=>editor.element.querySelector('.nm-home-editor-'+className).dispatchEvent(T.event('click'));
+const editorError=editor=>[...editor.element.children].find(node=>node.classList.contains('nm-field-error'));
+function value(editor,className,next){const input=editor.element.querySelector('.nm-home-editor-'+className);input.value=next;input.dispatchEvent(T.event('change'));}
+async function settle(){await Promise.resolve();await Promise.resolve();}
+test('open captures a presentation draft; Cancel removes handles, restores canonical layout and returns focus without saving',()=>{
+ const f=fixture();assert.equal(f.canvas.querySelectorAll('.nm-home-layout-handle').length,0);assert.equal(f.editor.open(),true);assert.equal(f.editor.element.getAttribute('aria-modal'),'false');assert.equal(f.canvas.querySelectorAll('.nm-home-layout-handle').length,10);click(f.editor,'hide');assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').hidden,true);assert.equal(f.workspace.snapshot().revision,0);click(f.editor,'cancel');assert.equal(f.editor.element.open,false);assert.equal(f.canvas.querySelectorAll('.nm-home-layout-handle').length,0);assert.deepEqual(f.previews.at(-1),L.defaultLayout());assert.equal(f.workspace.snapshot().revision,0);assert.equal(f.document.activeElement,f.opener);assert.equal(f.closes,1);f.scope.dispose();
+});
+test('draft swap, undo/redo, bounded sizing and template reset remain inert until explicit Save',async()=>{
+ const f=fixture();f.editor.open();click(f.editor,'move');assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').slot,'secondary-top');click(f.editor,'undo');assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').slot,'primary');click(f.editor,'redo');assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').slot,'secondary-top');
+ value(f.editor,'height','600');click(f.editor,'resize');assert.equal(f.previews.at(-1).sizes.middleHeight,600);click(f.editor,'reset');assert.deepEqual(f.previews.at(-1),L.defaultLayout());click(f.editor,'hide');click(f.editor,'save');await settle();assert.equal(f.workspace.snapshot().revision,1);assert.equal(f.workspace.snapshot().layout.items.find(item=>item.id==='devices').hidden,true);assert.equal(f.editor.element.open,false);assert.equal(f.workspace.snapshot().persistence,'session-only');f.scope.dispose();
+});
+test('captured base revision prevents saving over a changed workspace and keeps the draft exportable',async()=>{
+ const f=fixture();f.editor.open();click(f.editor,'hide');await f.workspace.apply({type:'hide',id:'sessions'},0);click(f.editor,'save');await settle();assert.equal(f.editor.element.open,true);assert.equal(f.workspace.snapshot().revision,1);assert.equal(f.workspace.snapshot().layout.items.find(item=>item.id==='devices').hidden,false);assert.equal(editorError(f.editor).hidden,false);assert.match(editorError(f.editor).textContent,/changed in another window/);click(f.editor,'export');assert.equal(JSON.parse(f.editor.element.querySelector('.nm-home-editor-json').value).items.find(item=>item.id==='devices').hidden,true);f.scope.dispose();
+});
+test('retained pointer drag uses trusted widget nodes and never reads external dataTransfer identifiers',()=>{
+ const f=fixture();f.editor.open();const source=f.nodes.get('devices'),target=f.nodes.get('sessions'),handle=source.querySelector('.nm-home-layout-handle');let reads=0;const transfer={getData(){reads++;throw Error('External IDs forbidden');}};
+ target.dispatchEvent(T.event('drop',{dataTransfer:transfer}));assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').slot,'primary');
+ handle.dispatchEvent(T.event('pointerdown',{button:0,pointerId:1,clientX:10,clientY:10}));assert.equal(handle.hasPointerCapture(1),true);
+ const move=T.event('pointermove',{pointerId:1,clientX:40,clientY:50});Object.defineProperty(move,'dataTransfer',{get(){reads++;throw Error('External drag payload forbidden');}});f.document.dispatchEvent(move);assert.equal(f.canvas.querySelectorAll('.nm-home-drag-preview').length,1);
+ f.document.hitElement=target;f.document.dispatchEvent(T.event('pointerup',{pointerId:1,clientX:40,clientY:50}));assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').slot,'lower-2');assert.equal(handle.hasPointerCapture(1),false);assert.equal(f.canvas.querySelectorAll('.nm-home-drag-preview').length,0);assert.equal(reads,0);
+ click(f.editor,'cancel');assert.equal(f.gestureListeners,0);handle.dispatchEvent(T.event('pointerdown',{button:0,pointerId:2,clientX:10,clientY:10}));f.document.dispatchEvent(T.event('pointermove',{pointerId:2,clientX:40,clientY:50}));f.document.dispatchEvent(T.event('pointerup',{pointerId:2,clientX:40,clientY:50}));target.dispatchEvent(T.event('drop',{dataTransfer:transfer}));assert.equal(f.workspace.snapshot().revision,0);assert.equal(reads,0);f.scope.dispose();assert.equal(f.documentListeners,0);
+});
+
+test('document-owned resize commits one preview on release and retires capture/listeners on disposal',()=>{
+ const f=fixture();f.editor.open();const handle=f.nodes.get('devices').querySelector('.nm-home-layout-resize');assert.ok(f.documentListeners>0);handle.dispatchEvent(T.event('pointerdown',{button:0,pointerId:3,clientY:100}));assert.equal(handle.hasPointerCapture(3),true);
+ f.document.dispatchEvent(T.event('pointermove',{pointerId:3,clientY:160}));assert.equal(f.previews.at(-1).sizes.middleHeight,392);f.document.dispatchEvent(T.event('pointerup',{pointerId:3,clientY:160}));assert.equal(f.previews.at(-1).sizes.middleHeight,452);assert.equal(handle.hasPointerCapture(3),false);assert.equal(f.workspace.snapshot().revision,0);
+ handle.dispatchEvent(T.event('pointerdown',{button:0,pointerId:4,clientY:160}));const count=f.previews.length;f.scope.dispose();assert.equal(handle.hasPointerCapture(4),false);assert.equal(f.documentListeners,0);f.document.dispatchEvent(T.event('pointermove',{pointerId:4,clientY:200}));f.document.dispatchEvent(T.event('pointerup',{pointerId:4,clientY:200}));assert.equal(f.previews.length,count);
+});
+test('keyboard move and document Escape work after focus leaves the canvas, while handled Escape retains precedence',()=>{
+ const f=fixture();f.editor.open();const handle=f.nodes.get('devices').querySelector('.nm-home-layout-handle'),key=T.event('keydown',{key:'ArrowDown'});handle.dispatchEvent(key);assert.equal(key.defaultPrevented,true);assert.equal(f.previews.at(-1).items.find(item=>item.id==='devices').slot,'secondary-top');
+ // Disabling a focused Undo/Redo control can return real browser focus to body.
+ f.document.activeElement=f.document.body;const handled=T.event('keydown',{key:'Escape'});handled.preventDefault();f.document.dispatchEvent(handled);assert.equal(f.editor.element.open,true);
+ const escape=T.event('keydown',{key:'Escape'});f.document.dispatchEvent(escape);assert.equal(escape.defaultPrevented,true);assert.equal(f.editor.element.open,false);assert.deepEqual(f.previews.at(-1),L.defaultLayout());assert.equal(f.document.activeElement,f.opener);f.scope.dispose();assert.equal(f.documentListeners,0);
+});
+test('import poison is inert, errors preserve the last good draft and unsupported dialog APIs fail closed',()=>{
+ const f=fixture();f.editor.open();const before=f.previews.at(-1),input=f.editor.element.querySelector('.nm-home-editor-json');input.value='{"__proto__":{"run":"/api/capture"}}';click(f.editor,'import');assert.equal(f.previews.at(-1),before);assert.equal(editorError(f.editor).hidden,false);assert.match(editorError(f.editor).textContent,/invalid or incompatible/);assert.equal(f.workspace.snapshot().revision,0);f.editor.close();f.editor.element.show=undefined;assert.equal(f.editor.open(),false);assert.equal(f.canvas.querySelectorAll('.nm-home-layout-handle').length,0);f.scope.dispose();
+});
+test('pending Save cannot be mistaken for cancellation, and failure retains draft without leaking raw error text',async()=>{
+ const f=fixture();let reject;const workspace={snapshot:()=>f.workspace.snapshot(),apply:()=>new Promise((resolve,decline)=>{reject=decline;}),reload:()=>f.workspace.reload()};const second=E.mount(f.document,f.canvas,f.scope,{workspace,nodes:f.nodes,onPreview:layout=>f.previews.push(layout)});second.open();click(second,'hide');click(second,'save');assert.equal(second.element.getAttribute('aria-busy'),'true');assert.equal(second.close(),false);reject(new Error('SECRET endpoint'));await settle();assert.equal(second.element.open,true);assert.equal(second.element.getAttribute('aria-busy'),'false');assert.doesNotMatch(second.element.textContent,/SECRET/);assert.equal(f.workspace.snapshot().revision,0);second.close();f.scope.dispose();
+});

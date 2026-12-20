@@ -1,5 +1,5 @@
 // Node 22+, no packages. Connect to a forwarded Dart VM service in profile mode.
-// node tool/profile_capture.mjs <http-or-ws-VM-URI> <seconds> <output.json>
+// node scripts/testing/android/profile_capture.mjs <http-or-ws-VM-URI> <seconds> <output.json>
 import fs from 'node:fs/promises';
 import path from 'node:path';
 

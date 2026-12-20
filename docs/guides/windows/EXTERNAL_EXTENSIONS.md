@@ -1,5 +1,12 @@
 # External extensions — Milestones 17–19
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 Standalone Windows processes expose either a generated **SIMULATED temperature**
 or a typed **Lab Job Status** from one operator-configured local file. Android, Nearby discovery/chat/files,
 the bundled simulator, Agent provider selection and all four MCP tools are preserved.

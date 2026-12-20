@@ -61,6 +61,14 @@ func (op *outgoingControl) externalCancellation() error {
 			return rootErr
 		}
 	}
+	if err == nil && op.fileControl != nil {
+		op.server.mu.RLock()
+		requested := op.fileControl.requested
+		op.server.mu.RUnlock()
+		if requested {
+			return context.Canceled
+		}
+	}
 	return err
 }
 
@@ -326,7 +334,11 @@ func (ts *TransferServer) sendFile(ctx context.Context, ip, path string, progres
 	if err != nil {
 		return err
 	}
+	defer op.finishFileControl(&err)
 	defer op.finishData(&err)
+	if op.fileControl, err = op.beginFileControl(ip, metadata); err != nil {
+		return err
+	}
 	if err = op.confirm(ip, metadata); err != nil {
 		return err
 	}
@@ -342,7 +354,11 @@ func (ts *TransferServer) sendArchived(ctx context.Context, ip, folderPath, temp
 	if err != nil {
 		return err
 	}
+	defer op.finishFileControl(&err)
 	defer op.finishData(&err)
+	if op.fileControl, err = op.beginFileControl(ip, metadata); err != nil {
+		return err
+	}
 	result, err := op.streamFile(ip, tempZip, filepath.Base(folderPath)+".zip", filepath.Base(folderPath), true, progress, metadata)
 	if err != nil {
 		return err
@@ -355,7 +371,11 @@ func (ts *TransferServer) sendFolder(ctx context.Context, ip, path string, progr
 	if err != nil {
 		return err
 	}
+	defer op.finishFileControl(&err)
 	defer op.finishData(&err)
+	if op.fileControl, err = op.beginFileControl(ip, metadata); err != nil {
+		return err
+	}
 	if err = op.confirm(ip, metadata); err != nil {
 		return err
 	}

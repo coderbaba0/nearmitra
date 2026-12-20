@@ -1,0 +1,1 @@
+(function(root){'use strict';if(typeof module==='object'&&module.exports)module.exports=require('../../../shell/desktop.js');else root.NearMitraUIHomeChrome=root.NearMitraUIDesktopShell;})(globalThis);

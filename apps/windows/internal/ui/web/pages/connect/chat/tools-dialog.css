@@ -1,0 +1,29 @@
+[data-nm-ui] .nm-chat-tools-dialog{width:min(960px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:calc(100vh - 32px);color:var(--nm-text);background:var(--nm-surface)}
+[data-nm-ui] .nm-chat-tools-dialog .nm-dialog-body{min-height:0;overflow:auto;scrollbar-width:thin}
+[data-nm-ui] .nm-chat-tools-body{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+[data-nm-ui] :is(.nm-chat-tools-tabs,.nm-chat-tools-toolbar,.nm-chat-tools-pager){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+[data-nm-ui] .nm-chat-tools-tabs{border-bottom:1px solid var(--nm-border);padding-bottom:9px}
+[data-nm-ui] .nm-chat-tools-tabs button[aria-pressed=true]{background:var(--nm-home-selected-background,var(--nm-raised));border-color:var(--nm-accent)}
+[data-nm-ui] .nm-chat-tools-body .nm-button{font:inherit;font-size:var(--nm-type-body,13px);line-height:20px;min-height:34px;padding:6px 10px}
+[data-nm-ui] .nm-chat-tools-search{display:flex;align-items:center;gap:8px;border:1px solid var(--nm-border);border-radius:7px;background:var(--nm-raised);padding:8px 10px;color:var(--nm-muted)}
+[data-nm-ui] .nm-chat-tools-search:focus-within{outline:2px solid var(--nm-focus,var(--nm-accent));outline-offset:1px}
+[data-nm-ui] .nm-chat-tools-search input{width:100%;min-width:0;border:0;outline:0;padding:0;background:transparent;color:var(--nm-text);font:inherit;font-size:var(--nm-type-body,13px)}
+[data-nm-ui] .nm-chat-tools-content{min-height:140px;min-width:0}
+[data-nm-ui] .nm-chat-tools-list{display:flex;flex-direction:column;gap:7px;max-height:min(470px,46vh);overflow:auto;scrollbar-width:thin}
+[data-nm-ui] .nm-chat-tools-row{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid var(--nm-border);border-radius:8px;background:var(--nm-raised)}
+[data-nm-ui] .nm-chat-tools-row[data-selected=true]{box-shadow:inset 3px 0 var(--nm-accent);background:var(--nm-home-selected-background,var(--nm-raised))}
+[data-nm-ui] .nm-chat-tools-row-select{flex:1;display:flex;justify-content:flex-start!important;min-width:0;background:transparent;border-color:transparent;text-align:left}
+[data-nm-ui] .nm-chat-tools-row-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:3px}
+[data-nm-ui] .nm-chat-tools-row-copy>.nm-button-label{display:block;white-space:normal;overflow-wrap:anywhere;font-weight:600;color:var(--nm-text)}
+[data-nm-ui] .nm-chat-tools-row-meta{color:var(--nm-muted);font-size:var(--nm-type-secondary,12px);line-height:18px}
+[data-nm-ui] .nm-chat-tools-row-actions{display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0}
+[data-nm-ui] .nm-chat-tools-message{max-height:45vh;overflow:auto;margin:0 0 12px;padding:13px;border:1px solid var(--nm-border);border-radius:8px;background:var(--nm-raised);font:inherit;font-size:var(--nm-type-body,13px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;user-select:text}
+[data-nm-ui] :is(.nm-chat-tools-description,.nm-chat-tools-notice){margin:0;font-size:var(--nm-type-secondary,12px);line-height:19px;color:var(--nm-muted);overflow-wrap:anywhere}
+[data-nm-ui] .nm-chat-tools-description{padding:5px 0}
+[data-nm-ui] .nm-chat-tools-notice{padding:8px 10px;border:1px solid var(--nm-border);border-radius:7px;background:var(--nm-raised);color:var(--nm-text)}
+[data-nm-ui] .nm-chat-tools-review{width:min(500px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--nm-surface);color:var(--nm-text)}
+[data-nm-ui] .nm-chat-tools-pager{justify-content:flex-end;font-size:var(--nm-type-secondary,12px);font-variant-numeric:tabular-nums}
+@media(max-width:750px){[data-nm-ui] .nm-chat-tools-row{flex-wrap:wrap}[data-nm-ui] .nm-chat-tools-row-select{flex-basis:100%}[data-nm-ui] .nm-chat-tools-row-actions{justify-content:flex-end;width:100%}}
+@media(max-height:650px){[data-nm-ui] .nm-chat-tools-dialog{max-height:calc(100vh - 24px)}[data-nm-ui] .nm-chat-tools-list{max-height:38vh}[data-nm-ui] .nm-chat-tools-message{max-height:35vh}}
+@media(prefers-reduced-motion:reduce){[data-nm-ui] .nm-chat-tools-dialog *{animation:none!important;transition:none!important}}
+@media(forced-colors:active){[data-nm-ui] :is(.nm-chat-tools-dialog,.nm-chat-tools-review,.nm-chat-tools-row){color:CanvasText;background:Canvas;border-color:CanvasText}[data-nm-ui] .nm-chat-tools-row[data-selected=true]{outline:2px solid Highlight}[data-nm-ui] .nm-chat-tools-tabs button[aria-pressed=true]{border-color:Highlight}}

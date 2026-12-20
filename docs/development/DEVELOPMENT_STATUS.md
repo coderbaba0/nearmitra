@@ -1,5 +1,2418 @@
 # Development status
 
+## Current P8 GitHub checkpoint - feature branch publication authorized
+
+20 December 2026. The maintainer requested updating GitHub's existing
+feature/p8-dynamic-ui branch. The checkpoint contains the previously approved
+legacy-root cleanup, modular Windows P8 framework/screens, existing supported
+backend integrations, refinements, public design references, tests and reports.
+It preserves the independent Core/default UI and every earlier Git ancestor,
+including1832088. No develop/main merge, force push, branch deletion, remote
+settings change, release, new feature, IoT or P9 is authorized by this operation.
+
+Publication review verifies exact source receipts, private/generated exclusions,
+42 byte-preserved design moves, five preserved canonical duplicate assets, all
+234 unchanged MCP SDK files and87 pinned Fluent SVGs with license/provenance.
+Unrelated nearmitrawebsite/ remains outside the checkpoint. Python bytecode is
+ignored, retained locally and excluded from staging. Two additional public
+Sessions/Tasks browser fixtures match their own final acceptance receipts; their
+omission from the later aggregate inventory is not a source regression.
+
+Existing local validation is reused at its recorded source epochs: full2,451 web
+tests/150files, affected Go normal/minimum/race gates, current118 Logs tests and
+15 final Logs browser groups, plus the recorded preceding screen/security/layout
+checks. No successful P7/migration regression was repeated for publication. The
+source checkpoint does not declare final P8 visual, physical or release readiness.
+Offline file/folder queuing, native detachable windows, physical two-laptop/
+Android/WAN/deployed/external-client and other deferred gates keep their status.
+
+Current hosted CI is NOT RUN. Existing workflow push filters select main,
+develop and chore/**; a feature-only push does not trigger those workflows.
+Historical8/8 remains evidence for its earlier commit. Commit/push and independent
+remote hash verification receipts belong in the ignored existing evidence root
+build/p8-home-preview-20261215/github-p8-checkpoint-*.json. The same running owned
+preview, production outputs, four physical-test packages and private data remain
+unchanged. Earlier no-publication notes below describe their historical slices.
+
+## Current Logs right-column card correction - local validation PASS
+
+19 December 2026. Buffered Log Analytics and Recent Warnings and Errors inherited
+flex growth with zero minimum height below the tall Diagnostic Tools card. Their
+100%-height children could collapse into clipped header strips. Logs-only CSS
+now retains intrinsic optional-card heights and prevents panel shrink, preserving
+the existing dynamic layout, typography, content and owners.
+
+Short-height keyboard checks also exposed the final note behind the footer when
+the inner column reached its end. Vertical scroll can now hand off to the existing
+outer page; horizontal overscroll remains contained. No extra padding, smaller
+fonts, new scroll owner, JavaScript/controller or backend change was introduced.
+All cards remain reachable by native wheel and End/PageDown keys. Optional panel
+reorder/hide/show/undo and existing layout records remain supported.
+
+PASS: 118 affected Logs/controller/layout tests and 15 isolated browser groups on
+317 frozen assets. Both themes at 1366x768/DPR1, 1280x720/DPR1.25 and
+1024x600/DPR1.5 retain complete card content and last-note reachability above the
+footer. Analytics measured 226.6-244.6px and Warnings 264px in these fixtures;
+neither card internally clips content. Clear/cancel/failure uncertainty, private
+data projection, auth retirement and one shared feed remain verified. Earlier
+geometry PASS and two failing keyboard-scroll runs remain recorded at their
+actual CSS epochs; the final run verifies the corrected handoff.
+
+Only the verified-idle owned preview is refreshed; all 317 served assets/MIME are
+checked against source. Core/default UI, WAN/Chat/Back/Camera integrations, private
+data, Git index/history, licenses/234 SDK files and four physical-test packages
+are preserved. Prior full 2,451-web/Go/P7/migration evidence is reused for unchanged
+code. Current hosted CI is NOT RUN; historical 8/8 and physical/deferred gates keep
+their actual scope. No new dependency/permission, backend, IoT, cleanup, portable
+package, Git publication, release or P9.
+
+Evidence/rollback: build/p8-home-preview-20261215/logs-column-final-result.json,
+logs-column-before.json, logs-column-owned.patch, logs-column-focused-final.json
+and browser-logs-2026-12-19T13-48-28-390Z (20 screenshots). Restore only matching
+owned hunks; never reset cumulative work, private state or Git history.
+
+## Current contextual Back and WAN-to-Chat integration - local validation PASS
+
+19 December 2026. Confirmed direct/PIN pairing and an explicitly accepted incoming
+pairing now close their reviewed WAN dialog and open that exact saved device's
+canonical Chat. An actual current data-channel open also selects its conversation;
+successful signaling setup alone is insufficient. Cancel, Decline, failed/stale/
+uncertain outcomes and storage warnings do not trigger this navigation. Existing
+Nearby/LAN preference, offline text behavior, exact target/action fences and
+transport ownership remain intact. Opening Chat introduces no new channel, send,
+retry, provider action or permission; existing queued-message policy is unchanged.
+
+Every implemented page can show one shared Back arrow at the left of its first
+tabs/control row when reached from another page's card/action. It is a separate
+named button outside tablists, with native keyboard/focus/theme behavior. Initial
+deep links and direct sidebar/Connect-menu entries show no Back. Clicking the
+already-active sidebar item clears the trail without reselecting a Home device.
+The bounded trail stores at most 32 trusted page IDs in memory, with no private
+targets, browser-history traversal or persistence. Visits/Back commit only after
+the existing operation/media/cleanup admission gates succeed. Controller state
+and parked media retain their original owners and lifetime rules.
+
+Automatic WAN navigation uses one-use exact pairing references/current-channel
+generation and current saved-peer checks. A newer successful content, Back or menu
+navigation supersedes a deferred WAN transition, preventing a late redirect away
+from the user's newer destination. Reopening an already-valid canonical Chat is
+a no-op for its reply, draft, history window and typing state.
+
+PASS: 2,451 web tests/150 files (zero fail/skip), including trail, private pairing
+completion, canonical routing and prior Chat/media/security regressions; 15
+isolated browser groups on 317 frozen assets. Browser checks exercise all 20 Back
+anchors, pointer/keyboard nested return, same-page menu reset, laptop scaling and
+both themes, PIN/direct/incoming exact Chat transitions, Cancel/Decline retention,
+native synthetic text/file/ACK, auth retirement and one shared state owner.
+Expected trail/Chat RED and the corrected test-preparation failure remain retained.
+The first browser PASS is an earlier epoch; the final rerun includes the active-
+Chat sidebar regression. No unrelated P7/migration or Go suite was repeated.
+
+Only the same verified-idle owned preview is gracefully refreshed. Production/
+default UI, Core, private data, Git index/history, licenses/234 SDK files and four
+earlier physical-test packages remain preserved. Current hosted CI was NOT RUN;
+historical 8/8 and physical/WAN/Android/deployed/deferred requirements retain their
+actual scope. Offline file/folder queuing remains deferred. No new backend,
+dependency/permission, IoT, cleanup, portable package, Git publication, release/P9.
+
+Evidence/rollback: build/p8-home-preview-20261215/context-navigation-final-result.json,
+context-navigation-before.json, context-navigation-owned.patch,
+context-navigation-web-final-v2.json, trail/Chat/WAN focused receipts and
+browser-native-wan-2026-12-19T13-38-44-820Z. Restore only matching owned hunks;
+never reset cumulative work, user state or Git history.
+
+## Current Camera preview toolbar correction - local validation PASS
+
+19 December 2026. Camera and Screen's ten existing preview actions now form an
+icon column inside the preview's top-right corner, replacing its horizontal
+bottom row. The lightly translucent surface follows both themes; icons stay
+opaque with existing hover/focus states and descriptive tooltips. Fullscreen
+includes the controls. Short laptop heights constrain the rail to the preview
+and scroll it independently, keeping the last action reachable by wheel/keyboard
+without shrinking icons. Forced colors and reduced transparency use a solid
+surface. Separate screen/call controls remain unchanged.
+
+All existing Setup, Stop, Snapshot, Recording, Switch, Torch, Microphone, Refresh,
+Reconnect and Fullscreen bindings retain their original current-owner, consent,
+availability and cleanup behavior. No capture, enumeration or action occurs on
+mount. Trusted widgets/schema/layout, media elements and shared feed are reused.
+
+PASS: 30 existing Camera view tests and 24 isolated functional browser groups.
+The browser checks include light/dark 1366x650 at DPR1.25 and 1024x576 at DPR1.5,
+all ten labels/actions, top-right bounds, translucency, short-height scrolling,
+keyboard reachability/focus, forced colors, actual injected local/remote capture,
+recording/snapshot/mute/Stop, exact peer replacement and owned cleanup. These
+fixtures activate no physical camera, microphone or real peer. No unrelated
+regression/P7/migration suite was repeated. Same 317 embedded assets remain
+explicitly allowlisted; production, private data, history and earlier packages
+are preserved. Current hosted CI and physical/deferred acceptance retain their
+original qualified status; no backend/dependency/permission, IoT, cleanup,
+portable package, Git publication, release or P9 change.
+
+Only the verified-idle owned preview is refreshed through the same launcher and
+EXE path after these gates. Evidence/rollback:
+build/p8-home-preview-20261215/camera-toolbar-final-result.json,
+camera-toolbar-before.json, camera-toolbar-owned.patch,
+camera-toolbar-view-final.json and
+browser-camera-direct-2026-12-19T13-21-30-151Z. Restore only matching owned hunks;
+do not reset cumulative source or private state.
+
+## Current WAN pairing and compact alignment correction - local validation PASS
+
+19 December 2026. Outgoing direct pairing and PIN claim previously shared a
+15-second frontend deadline, shorter than the existing 45-second peer approval
+window. Only these two actions now receive a finite 90-second deadline for the
+existing network/trust/cleanup phases. Ordinary actions retain 15 seconds. Go
+ingress clears its body-read deadline before dispatch and imposes no shorter
+handler/write deadline. Timeout remains an unconfirmed outcome, never permission
+to resend; admitted work remains owned until actual completion.
+
+Incoming WAN requests now reach the existing global notification owner through
+the same authenticated feed and WAN cache. A visible, unobstructed application
+surfaces the exact current Accept/Decline review with Cancel focused. Opening or
+closing it sends no approval. Notification actions retain the exact private
+request tuple and retire when that request changes, disappears or loses local
+authority. No extra polling, automatic trust or new permission is introduced.
+The existing backend cache now preserves first-observed time for an unchanged
+request and retires removed requests after a successful empty/null snapshot;
+failed/cancelled reads preserve the previous observation. This timestamp is not
+an authenticated remote creation time or a new wire/identity guarantee.
+
+At compact widths the footer strip, NearMitra monitoring button and Customize
+share the existing 60px two-row height and meet the sidebar bottom without outer
+bottom padding. WAN peer controls wrap inside the dialog at laptop sizes. Shared
+text/icon sizes, trusted widgets, layout, Chat performance and previous features
+are preserved.
+
+PASS: 2,433 web tests across 150 files; affected WAN Go normal/minimum 1.25.0/race
+each 35 tests, zero failures/skips/race warnings; 12 WAN and 18 Chat integration
+browser groups on the same 317 assets. Browser checks cover global incoming
+Cancel/Accept/Decline, exact action counts, both themes, scaling, footer alignment,
+auth retirement and existing Chat/WAN/queue/media ownership. The initial RED
+failures and corrected waiting-label, footer-specificity and unrelated fixture
+preparation failures remain recorded. No successful P7/migration suite was rerun.
+
+Only the verified-idle owned local preview was gracefully refreshed. Its actual
+window title is NearMitra AI, and all 317 served assets/MIME match current source.
+Production/default UI, Core, all private data and four earlier physical-test
+packages are preserved. The other laptop's old EXE does not update automatically.
+Actual two-device WAN delivery/approval, Android/backend deployment and other
+deferred integration requirements remain NOT RUN in this synthetic slice. Current
+hosted CI was not run; historical 8/8 acceptance retains its original epoch.
+Offline file/folder queuing remains deferred. No new dependency, permission,
+IoT, cleanup, package, Git publication, release or P9.
+
+Evidence/rollback: build/p8-home-preview-20261215/wan-pairing-alignment-final-result.json,
+wan-pairing-alignment-before.json, wan-pairing-alignment-owned.patch,
+wan-pairing-{web,go-normal,go-minimum,go-race}-final receipts,
+browser-native-wan-2026-12-19T13-06-48-648Z and
+browser-chat-polish-2026-12-19T13-08-12-886Z. Restore matching owned hunks only;
+never reset cumulative work, Git history or private state.
+
+## Current Chat responsiveness and desktop title correction - local validation PASS
+
+19 December 2026. The maintainer reported slow typing, incoming updates, scrolling
+and entering/leaving Chat. A representative2,048-message controller fixture
+reproduced194 complete-history merge/normalize/sort passes per snapshot or draft.
+Each of64 visible messages independently rechecked whole-history uniqueness three
+times. The fix uses one fresh projection-local history and unique-ID index, with
+unchanged fresh action-time checks; no persistent authority/history cache is added.
+Snapshot+draft CPU observation fell4,713.382ms to24.148ms in that Node fixture.
+
+The Home composition reuses the Chat callback snapshot rather than requesting two
+more projections. Six trusted Chat widgets share one validated deeply immutable
+model per publication. Mutable/shallow-frozen input and poisoned getters retain
+fresh safe validation. Unchanged list/thread/selection/transfer DOM and scroll
+geometry no longer refresh for draft-only changes. Only changed row timestamps
+format. Composer growth reads height once per edit, retaining scoped width/font/
+resize cleanup. Thirty synthetic draft publications reduced widget validations
+180to30, timestamp constructions1,800to0 and unchanged-thread geometry reads120to0.
+The P8 HTML and actual Windows app-window title now read exactly NearMitra AI.
+
+Final2,426web tests/150files PASS4.662s (0fail/skip);63 controller and42 view/composer
+checks PASS. Two view RED regressions and the controller work-budget RED remain
+recorded. Existing bounded Node DOM-double listener-threshold warnings remain
+visible in TAP; they are not suppressed or native-browser leak certification.
+Eighteen isolated Chat/WAN/footer/auth/lifecycle browser groups PASS on317 frozen
+assets. Separate real-browser performance uses1,952 history rows,60 conversations
+and64 visible messages, both themes: synchronous typing medians22.7/21.5ms,
+cached navigation median59.9ms and scroll medians16.6/16.4ms. No redundant public
+snapshot read occurred inside input handlers; zero page/API errors and maximum1
+unfinished state request. All owned fixture browsers/servers retired.
+
+These are bounded fixture observations, not a universal latency/60FPS or physical
+claim. Full new-history revision arrival took672.7ms; initial hydration503.9ms;
+12 long tasks were observed, maximum185ms. The frozen before-browser reached Chat
+but timed out60s during conversation selection; no before-typing metric is
+invented. Authentication/count-sampling preparation failures are retained with
+their actual status. No validation threshold, schema budget or safety gate was
+relaxed to obtain these results.
+
+Only the same verified-idle owned preview was gracefully refreshed. Actual window
+title and all317 served source bytes/MIME match. Chat draft/target/auth/queued-text/
+WAN/delivery/permission/media/cleanup contracts, previous pages, Core/default UI,
+private data, production and all four previous physical-test bundles are preserved.
+No Go/backend/dependency/permission change, new poller, IoT, cleanup, portable
+package, Git publication, release or P9. Prior Go/P7/migration evidence is reused;
+current hosted CI and physical/deployed/external-client/screen-reader/deferred
+requirements retain their actual scope. The previously supplied test package
+keeps its recorded source epoch; this correction updates the local preview only.
+
+Evidence/rollback in build/p8-home-preview-20261215: chat-performance-final-result.json,
+chat-performance-{shell,controller,view}-before.json, controller/view RED/GREEN/
+benchmark receipts and matching scoped patch; browser-chat-performance-after-
+2026-12-19T12-17-02-376Z and browser-chat-polish-2026-12-19T12-17-48-940Z.
+Restore only matching owned hunks; never reset cumulative source/history/private
+state. Earlier entries retain their original source/validation epochs.
+
+## Current owner-requested test package and safe cache cleanup - PASS
+
+19 December 2026. The maintainer explicitly requested a current P8 Windows EXE
+for another laptop and safe removal of unnecessary build artifacts. This request
+supersedes earlier no-package/no-cleanup wording only for this bounded operation.
+No feature, IoT, permission/dependency, signing/install, firewall, Git publication,
+release or P9 work is implied.
+
+Current unsigned Windows x64 test package:
+`build/windows/testing/20261219-173116-68c2a6/NearMitra-P8-Windows-x64/`.
+EXE18,249,728bytes; complete ZIP7,708,306bytes. The package matches the current
+footer/profile/WAN/Chat acceptance, all317 public assets and1,582 accepted code
+inputs.622 selected compilation inputs are frozen separately. Three focused
+entry/default/private-WAN-exclusion tests, GUI build metadata, invalid-mode loader
+smoke,35 public payload checksums and ZIP byte/integrity checks PASS. No normal
+startup/capture/pairing/hardware test was performed. Existing2,419web/18browser
+source acceptance is reused; P7/migration/application suites were not repeated.
+
+Test-only Go overlays select existing P8 by default and omit the ignored owner WAN
+initializer without reading/copying it. Public licenses/notices are included; no
+private configuration/profile/key or Android APK is bundled. Fresh receiving
+laptops can perform LAN tests; WAN needs their own valid configuration. Existing
+receiving-user settings/services/schedules are retained. Close an older running
+NearMitra via tray Exit, extract the whole ZIP and run Start-LAN-Test.cmd.
+See [operator guide](../guides/windows/P8_PHYSICAL_TESTING.md).
+
+Fresh build inventory observed17,160,916,528bytes/258,341files, with75 ACL-denied
+directories and5 reparse entries preserved/skipped. Only four exact ignored,
+untracked, inactive historical Go caches were deleted after containment, no-reparse,
+fresh metadata/attributes, exclusive-handle and compiler-idle checks:7,300files /
+612,205,067logical bytes (583.84MiB). Unique logs/screenshots/acceptance/rollback,
+private profiles/data, compilers/tools, compatibility archives, APKs/releases,
+production, running preview and all prior test bundles remain preserved. No ACL
+or process was changed. Observed free space13,411,368,960bytes after cleanup;
+the619,659,264byte observed change is distinct from logical cache bytes removed.
+
+Evidence/rollback: build/p8-home-preview-20261215/package-cleanup-20261219-before.json,
+package-20261219-verification.json, package-cleanup-20261219-final-result.json and
+audit-output/cleanup-regenerable-20261219-*; package-specific evidence/result is
+beside the supplied bundle. Source/doc rollback uses matching owned hunks only;
+caches are regenerated, not restored from unique evidence. Core/default UI,
+production/preview/prior packages, SDK/licenses/modules, Git history/index remain
+preserved. Current hosted CI and operator physical interoperability NOT RUN;
+historical8/8 and all deferred integration gates keep their actual scope.
+
+## Current compact footer, profile, stable WAN and quiet Chat loading - local validation PASS
+
+19 December 2026. Shared Windows footer uses eight balanced slots in two compact
+rows at laptop widths, retaining its60px height and stable numeric geometry.
+The existing monitoring action now uses the NearMitra logo. Header profile shows
+saved avatar metadata or a PC fallback, with a restrained accent ring honoring
+hidden/reduced-motion/forced-color settings. The notification badge is larger and
+uses the shared accent. No future Bluetooth/COM/NFC state is manufactured.
+
+WAN rows retain opaque order, selection, scroll and open-menu DOM/focus across
+poll reorder, reachability and timestamp changes. Real removed/changed bindings
+still retire. Cached Chat stays visible without list/thread loader flashes on
+send or background refresh. Initial data and unresolved requested threads retain
+truthful loading. Review reproduced a pending-send/navigation race: when an old
+send finished before the next selected-target feed, the prior thread could become
+actionable. Exact pending-target admission now remains fenced through resolution;
+coherent absence retires it, incomplete history pages preserve it. No extra feed,
+read owner, transport or backend was added.
+
+Final2,419 web tests/150files PASS5.841s;142 affected tests PASS4.391s. Four new
+Chat regressions pass, with3 original RED failures preserved. Eighteen isolated
+browser groups PASS:317 frozen assets,26 screenshots, both laptop themes/DPRs,
+zero page/API errors and owned-browser retirement. Actual Home fetch/body lease,
+unfinished HTTP responses and CDP each have maximum1 in the final run. An earlier
+intermittent CDPmax2 and diagnostic source-freeze failure remain recorded; no
+threshold was relaxed and no unproved root cause is claimed. No Go/P7/migration
+suite was repeated because their source did not change in this correction.
+
+Only the same idle owned local preview was gracefully refreshed through
+launch-preview.bat; all317 served assets match current source/MIME. Core/default
+UI, production/physical-test outputs, private data/settings/keys, SDK/licenses and
+Git history/index are preserved. Evidence/rollback: build/p8-home-preview-20261215/
+footer-profile-loading-final-result.json and matching beforecopies/scoped patch.
+Prior offline text/CAS, native WAN, selected-device tabs and all earlier pages
+remain preserved. Offline file/folder queue implementation remains deferred;
+[its policy](P8_OFFLINE_ATTACHMENT_QUEUE_PROPOSAL.md) is proposal only. Hosted CI
+NOT RUN; historical8/8 and physical/Android/WAN/deployed/external-client/screen-reader/
+deferred integration requirements retain their actual scope. No IoT, dependency,
+permission, cleanup, package, publication, release or P9. Earlier entries retain
+their original source epochs.
+
+## Current offline text, WAN row actions and selected-device details - local validation PASS
+
+19 December 2026. Offline text is saved as Queued through the SAME authenticated
+Chat/history owner. When the exact route returns, the existing shared feed drains
+confirmed queued text, including away from Chat. An atomic history Queued-to-Sending
+claim prevents competing P8 windows admitting the same automatic attempt. Unknown
+or lost delivery/claim outcomes never silently replay; this is not an exactly-once
+remote delivery guarantee. Queue hydration is required after restart; no separate
+startup queue poller was added. Offline reachability stays Offline and grants no
+media, typing, pairing or resource permission.
+
+Home's WAN settings is immediately LEFT of the lower original-size device search,
+only in WAN mode. Saved WAN cards have actual in-card Pin/Remove menus; Public Radar
+rows have Connect with only the exact operation review, not the full WAN manager.
+Unchanged shared-feed updates preserve an open menu/focus; popup placement and
+vertical items match both themes. Devices Resources/Sessions/Logs tabs remain on
+Devices and show only exact-selected saved facts/owner observations. No unrelated
+global logs, fabricated remote registry or new device requests are introduced.
+
+Final2,410 web checks/150files PASS (4.167s,0fail/skip). Fifteen isolated browser
+groups PASS:317 frozen assets,21screenshots, both short laptop/DPR sizes/themes,
+actual menu anchoring/focus, offline text/background delivery and scoped inline tabs;
+zero page/API errors, one shared feed and owned browser retired. Twenty-five
+focused Go checks PASS each on approved1.26.12 normal, exactminimum1.25.0 and
+pinned Windows race (zero race warnings). Four affected asset checks per compiler
+PASS. Independent review's reproduced duplicate-attempt finding, browser menu
+geometry/cache failures and fixture/preparation failures remain historical evidence.
+
+The maintainer explicitly deferred offline file/folder queue implementation:
+[storage and retention proposal](P8_OFFLINE_ATTACHMENT_QUEUE_PROPOSAL.md) is ready
+for separate approval. Current offline attachments fail clearly without a fake
+Queued status, payload traversal or old-UI navigation. Existing online file/folder
+flows are preserved. Only the same owned preview is refreshed after these gates.
+
+Evidence/rollback: build/p8-home-preview-20261215/offline-wan-inline-final-result.json,
+offline-chat-claim-result.json and matching owned beforecopies/patches. Core/default
+UI, production/physical-test outputs, private data/settings/keys, SDK/licenses and
+Git history are preserved. Hosted CI NOT RUN; historical8/8 and all actual physical,
+Android/WAN/deployed/external-client/screen-reader/deferred gates keep their scope.
+No IoT, dependency/permission, cleanup, portable package, publication, release or P9.
+Earlier entries below describe their original source epochs.
+
+## Current WAN control placement and Online-dot correction
+
+19 December 2026. WAN settings is now ONLY in Home's WAN-mode Devices and
+Resources toolbar, immediately RIGHT of the lower device-search field. It is
+absent from the common top search/header and hidden in LAN/P2P/other modes.
+The same existing WAN dialog/controller and reviewed actions are reused.
+Home's prior solid dot is restored; Chat list/header and WAN Online labels use
+small plain green dots without verification checks. Message delivery ticks,
+reachability semantics, loaders, menus, private media opening and footer facts
+remain intact. No controller/backend/authority or saved preference changed.
+
+72 affected component/navigation checks and13 isolated browser groups PASS:
+317 frozen runtime assets,14 screenshots, both themes and short laptop/DPR sizes,
+no page/API errors, one shared feed and actual owned-browser cleanup. Restricted
+browser/preview preflight preparation failures remain recorded separately.
+Only the same owned preview is refreshed; no new portable package or publication.
+Hosted CI NOT RUN; historical8/8 and all physical/deferred gates retain their scope.
+Evidence/rollback: build/p8-home-preview-20261215/wan-placement-dots-final-result.json,
+wan-placement-dots-before.json, chat-presence-dot-before.json and
+wan-placement-browser-before.json. Earlier sections describe prior source epochs.
+
+## Current Chat/WAN/footer correction - local validation PASS
+
+19 December 2026. Chat now shows actual pending list/thread loaders on entry,
+re-entry and notification-target resolution; cached rows/drafts stay retained.
+Conversation menus sit inside their cards. Online labels/checks are concise
+reachability observations, not verified identity. Explicit saved raster-photo/
+video clicks request Windows default-app Open through exact private message/path
+fences; ordinary attachments retain review and no old UI or embedded fetch opens.
+
+The shared WAN settings control sits left of search. Home shows On/Off plus
+separate saved peers/Public Radar, reviewed requests and same-owner saved removal.
+Configured first-use WAN defaults remain ON; existing saved OFF and unconfigured
+service remain respected. Opening a page/settings dialog never enables or pairs.
+Footer rates use actual LAN payload measurements/WAN byte-time deltas, with stable
+laptop slots. Passive Windows default-route metadata provides standardized system
+uplink type; it does not prove a selected peer's route. Protection is scoped:
+LAN chat/files plain TCP, WAN DTLS and actual observed cipher when available;
+separate media/IPC/TLS-adapter protection is never generalized into universal E2E.
+
+Final2,385 web tests/150files PASS (4.888s,0fail/skip);13 isolated browser groups
+PASS with317 frozen assets,10screenshots, both themes/two short laptop-DPR sizes,
+prior-page header smoke, exact media/request/removal effects and one shared feed.
+29 focused Home status checks plus four asset checks per approved exact1.26.12/
+minimum1.25.0 PASS. Real header/footer clipping and green-tick cascade findings
+were corrected and reverified. Earlier fixture/preparation failures are retained.
+Same owned preview is running with all317 served source assets verified.
+
+Core/default UI, production/test bundles, private settings/data, module/SDK/license
+provenance and Git history are preserved. Hosted CI NOT RUN; historical8/8 and all
+physical Android/two-laptop/WAN/deployed/external-client/screen-reader/deferred
+integration requirements retain their actual scope. Forced-color text/labels and
+focus were checked, not universal icon/assistive-technology certification. No IoT,
+cleanup, portable package, dependency/permission, publication, release or P9.
+
+Details, limits and rollback: [Chat/WAN refinement](P8_CHAT_WAN_POLISH.md).
+Earlier entries below retain their historical source/checkpoint epochs.
+
+## Current native Chat/WAN integration - local validation PASS
+
+19 December 2026. Notifications and the approved remaining native Chat/WAN/
+received-file integrations are locally validated. Native Forward, saved attachment
+review/Open/Show in Folder, global Received Files, reviewed Queued-text Outbox,
+Share Link and exact P8 Camera/Call shortcuts run without old-UI navigation.
+Internet controls provide existing enable/visibility, private code generate/cancel/
+claim, exact pairing requests and explicit incoming data-channel acceptance.
+One data-only WAN owner supports text/replies/reactions/typing, file/folder upload,
+real progress and exact cancellation, using existing signaling/wire/history owners.
+
+Final2,348 web tests/149files PASS (4.954s,0fail/skip);15 native Chat and10 native
+WAN isolated real-browser groups PASS on the final316-asset source. Both themes,
+three laptop/DPR sizes, deny-first reviews, ACK/save ordering, retained cleanup,
+auth retirement and one shared state feed were exercised. Four affected secure-
+asset tests per exact approved1.26.12/minimum1.25.0 PASS. Independent ZIP64/CRC
+fixture PASS. Demonstrated shortcut/auth/cache-order failures and browser/approval
+preparation failures remain recorded with their actual results.
+
+The SAME owned interactive preview is running at http://127.0.0.1:43880/p8.html;
+all316 served assets match current source. Launch again with launch-preview.bat.
+Production and physical-test outputs, Core/default UI, SDK/licenses/module pins,
+private data, HEAD/index and preserved Git history are unchanged. No new backend,
+permission/dependency, hidden legacy document, cleanup or publication was added.
+
+IoT remains excluded. Current hosted CI NOT RUN; historical8/8 retains its epoch.
+Physical two-laptop/Android/WAN/provider/deployed/external-client/screen-reader and
+all deferred identity/integration requirements remain NOT RUN/DEFERRED. WAN
+receive buffering retains the existing RAM-backed transfer policy; no browser
+memory cap, negotiated Pause or authenticated legacy peer identity is claimed.
+
+Evidence, limits and rollback: [native integration review](P8_NATIVE_CHAT_WAN_INTEGRATION.md).
+Earlier entries below are historical source/checkpoint snapshots.
+
+## Current native Chat/WAN integration - validation in progress
+
+19 December 2026. Notifications is accepted. Native Forward, attachment review,
+received-file catalog/Open/Show in Folder, Outbox, Share Link and exact P8 Camera/
+Call shortcuts are implemented. Native Chat interaction/browser checks pass;
+current WAN controls/datachannel/file integration is undergoing combined validation.
+No final WAN or physical interoperability PASS is claimed. Same preview refresh
+will follow affected acceptance. IoT is excluded; Core/default UI/private data,
+Git history, historical8/8 and deferred hosted/physical requirements are preserved.
+See [native integration evidence and remaining gates](P8_NATIVE_CHAT_WAN_INTEGRATION.md).
+
+## Current Notifications - Original20 implemented; native integration next
+
+19 December 2026. Original20 Notifications is implemented through five trusted
+widgets, a closed customizable layout and eight source-aware category views.
+The bell opens its full page. SAME notification/Settings/feed/media/consent owners
+provide real call/request/message observations, exact existing Open/Review/Answer/
+Decline, local read/dismiss/restore and the real desktop-notification preference.
+Local read markers never mark chat read; dismissal never ends an operation. No
+sample detections, workflow/AI/update events or durable inbox are invented.
+
+Final2,159 web tests/142files PASS (3.825s,0fail/skip);101 affected controller/view/
+layout checks PASS;16 isolated browser groups PASS, seven screenshots and both
+themes/three laptop-DPR sizes. Call-view parking/restoration, native Chat opening,
+local markers, exact Decline, shared Settings save/uncertainty, privacy/denial,
+geometry and high contrast were exercised. Four secure-asset tests per approved
+exact1.26.12/1.25.0 PASS. Same owned preview update follows accepted source gates;
+307 runtime assets, no production/test package or private-data replacement.
+
+Next authorized work is the remaining existing Chat, WAN, Chat Camera/Call shortcut
+and received-file integration. IoT is explicitly excluded. Current hosted CI,
+physical two-laptop/Android/provider/deployed/screen-reader and all deferred
+requirements retain NOT RUN/DEFERRED status; historical8/8 retains its epoch.
+Evidence and rollback: [Notifications review](P8_NOTIFICATIONS_ORIGINAL_REVIEW.md).
+
+Earlier IN PROGRESS notes below are historical preparation snapshots.
+
+## Current Notifications and remaining native integration - IN PROGRESS
+
+19 December 2026. Original20 Notifications is IN PROGRESS first. The maintainer
+then explicitly authorizes remaining native Chat, WAN, Chat Camera/Call shortcut
+and received-file integrations; IoT is excluded. Preserve the existing singular
+notification/feed/Settings/media/consent owners, exact target and actual cleanup.
+Current-window notification observations/read flags are not a durable complete
+inbox or chat-read authority. Missing event/preference services remain planned.
+No provider/capture/pair/send or permission mutation on mount, new dependency,
+cleanup, portable package, publication, release or P9. Existing source acceptance
+and deferred hosted/physical/integration requirements retain their original scope.
+No completed validation is claimed for this newly started slice.
+
+
+## Current Security and Trust - Original17 ready for review
+
+19 December 2026. Original17 now uses five trusted dynamic widgets, an independent
+presentation schema and closed customizable layout. Four local views cover saved
+media-device preferences, actual pending media observations, global incoming-request
+preferences and bounded recent security activity. Names/avatars remain display
+metadata; no sample fingerprint, universal trust score or secure verdict is invented.
+
+Media save/add/remove delegates the SAME Settings owner, retaining private whole
+records, current review/selection/preflight fences, fresh media consent and failed-
+save uncertainty. A separate explicit WAN manager wraps existing cached list and
+reviewed exact-target removal; headers/reimport/remote/key/restart limits remain
+visible. AI access and pinned adapter grants open their existing P8 owners without
+silently changing modes, targets or permission authorities. No capture/provider/
+pair/mutation on mount. Settings/Logs/feed/consent owners remain singular.
+
+A shared Settings auth-cleanup ordering defect was reproduced RED2 and corrected
+GREEN2:401/403 now retires UI authority before slow/rejected body cleanup, while
+pending cleanup stays owned. Final2,119 web tests/140files PASS (4.008s,0fail/skip),
+17 isolated browser interaction groups PASS plus five final visual/dialog groups.
+Both themes/three laptop-DPR sizes, actual reviews/Cancel, whole-record writes,
+WAN uncertainty, shared owner/navigation, geometry, privacy/denial and high-contrast
+text were checked. Four secure-asset tests per exact1.26.12/1.25.0 PASS. Same owned
+preview updated with303 source assets; production/test packages/Core/default UI,
+234 SDK files/licenses/private data and Git history preserved.
+
+Hosted CI NOT RUN for this uncommitted P8 slice; historical8/8 retains its epoch.
+Physical two-laptop/Android/provider/deployed/external-client/screen-reader and all
+deferred identity/WAN/integration requirements keep their actual status. No new
+backend/dependency/permission, cleanup/publication/release/P9 or following screen.
+
+API scope, evidence, retained failures and rollback: [Security review](P8_SECURITY_TRUST_ORIGINAL_REVIEW.md). Owner visual/functional review is next; earlier entries are historical.
+
+## Current System Health correction - device card removed; Resource Usage expanded
+
+19 December 2026. Removed the System Health Devices reported-view card only.
+Resource Usage now spans its reclaimed lower-left region; the real history plot
+fills the added height and its caption/collapsed metadata remain visible. Recent
+System Logs stays below Service Observations. All five widget IDs, existing saved
+geometry, resize/reorder/hide/show, backend/feed/permission owners and prior pages
+are preserved. No controller/API/store change.
+
+19 affected view tests PASS (0.185s), six focused real-browser groups PASS across
+both themes/three laptop-DPR sizes, with actual internal-fit/caption/summary bounds,
+optional geometry and metadata disclosure checks. No diagnostic/provider/control
+request was introduced. Same owned preview updated; previous2,034 web tests/15
+browser groups and exact-compiler asset checks retain their earlier scope and
+were not repeated for this presentation correction. Hosted CI/physical/deferred
+requirements, private data and Git history remain unchanged.
+
+Evidence/rollback: existing build/p8-home-preview-20261215/health-height-before.json,
+health-height-view-final.json, browser-health-height-2026-12-19T06-47-33-795Z/result.json,
+health-height-final.json and health-height-owned.patch. No following screen or publication.
+
+Earlier snapshots below retain their original executed scope.
+
+## Current System Health - Original16 ready for review
+
+19 December 2026. Original16 now uses five trusted dynamic widgets, a separate
+presentation schema and geometry-only customizable layout. Seven local views
+show actual resource counters, reported owners, bounded log/alert summaries and
+explicit diagnostic controls. CPU/RAM/application-volume data reuses the SAME
+serial Home feed; a bounded60-sample plot contains only observations received in
+this visit. No sample router speed/latency, GPU usage, uptime, agent/workflow count
+or global healthy verdict is invented.
+
+Explicit metadata refresh delegates the existing monitor owner. Explicit Windows
+PnP scan uses the existing authenticated hardware-scan contract, bounded response,
+source age, denial/abort/generation checks and retained body cleanup. Device/log/
+resource/module controls remain directly reachable in P8. No scan, inference,
+capture or physical control runs on page mount. Private PnP IDs/raw logs/targets
+remain outside public models and layout persistence. Generic health suite,
+connectivity benchmark and report export remain planned where backends are absent.
+
+Final2,034 web tests/137files PASS (4.340s,0fail/skip),15 isolated Edge groups PASS,
+nine screenshots/six type and geometry samples cover both themes/three laptop-DPR
+sizes, actual navigation/customization/actions/access expiry, reduced motion and
+forced-color icon foreground. Four secure asset tests per exact approved compiler
+PASS. Same owned preview updated with298 source assets; production/test bundles,
+Core/default UI,234 SDK files/licenses/private data and Git history preserved.
+Current hosted CI/physical/provider/deployed/external client/screen-reader NOT RUN;
+historical8/8 and deferred requirements retain their scope. No new backend,
+dependency/permission, publication, release/P9 or following screen.
+
+Scope, inherited limitations, retained preparation failures and scoped rollback: [System Health review](P8_SYSTEM_HEALTH_ORIGINAL_REVIEW.md). Owner visual review is next. Earlier entries are historical.
+
+## Current Rules and Triggers - Original15 ready for review
+
+19 December 2026. Five trusted dynamic widgets, a presentation schema and an
+independent geometry-only customizable layout implement Original15's six summary
+cards/tabs, control list, policy diagram/details, observations/test/integrations.
+One shared page heading, compact actions, readable themes and short-height
+scrolling preserve the existing UI scale. Known Audio preference/relay ON and OFF
+records are real observations; generic rule engine/24h totals remain planned/unknown.
+
+Rules reuses the SAME Tasks/Audio/Replay/Camera owners, with no extra fetch,
+polling/store/scheduler. Reviewed Audio toggle and exact relay Cancel/Stop delegate
+the existing private Tasks review and preflight, preserving immediate-OFF disclosure,
+legacy no-CAS limits and save/physical uncertainty. New Rule chooses existing P8
+controls; relay create stays in the same Tasks schedules form, Replay opens the
+same explicit lab, Camera opens its existing consent/pilot controls. No provider/
+physical action on mount, fabricated alerts/rule history or generic CRUD engine.
+
+An independent review found inherited Agent cleanup clearing unrelated listener/
+parked-media slots; the owned one-line correction now clears only its Agent slot.
+All prior features/default UI/Core/private data/history remain. Final1,992 web tests/
+135files PASS (3.268s,0fail/skip),14 isolated browser groups PASS,6 screenshots and
+6 type/geometry samples across both themes/three laptop-DPR sizes. Actual navigation,
+owner sharing, dynamic geometry, review/Cancel, Replay and authority retirement
+verified. Four secure asset checks per exact1.26.12 (3.326s) and minimum1.25.0
+(3.381s) PASS. No completed P7/migration/full application/race/hardware reruns.
+
+Verified-idle owned runtime12008 gracefully retired; same launcher/output/cache now
+runs3684/visible Edge17984, serving all294 public source assets exactly. No installed
+app stopped or portable package created. Production/three test bundles,234 SDK
+files, licenses/modules, private data and Git HEAD/index/history preserved. Hosted
+CI/physical/provider/deployed/external clients/screen-reader NOT RUN here;
+historical8/8 and deferred requirements stay qualified. No new backend/dependency/
+permission/publication/release/P9 or following screen.
+
+Coverage, inherited limits, retained preparation failures and exact scoped rollback:
+[Rules and Triggers review](P8_RULES_TRIGGERS_ORIGINAL_REVIEW.md), existing
+build/p8-home-preview-20261215/rules-* receipts. Owner review is next.
+
+## Current Tasks visual correction - hero chip removed
+
+19 December 2026. Removed only the hero's Workflow Studio chip and its unused
+styles. The central Workflow Studio panel title and all existing controls remain.
+23 affected view tests PASS; same verified-idle owned preview updated, all290 live
+assets match source. Prior1,945-test/15-browser-group acceptance remains historical,
+not rerun or relabeled. No backend/permission/dependency, physical action, following
+screen or publication. Evidence/rollback: existing
+build/p8-home-preview-20261215/tasks-chip-final.json and tasks-chip-owned.patch.
+
+## Current Tasks and Workflows - Original14 ready for review
+
+19 December 2026. Original14 now uses five trusted reusable dynamic widgets,
+presentation schemas and an independent customizable geometry-only layout. Seven
+compact tabs filter actual supported workflows/tasks/relay schedules/automation/
+observations; general templates/triggers/queue/graph execution remain planned.
+The shared header remains the sole title; shared readable themes/accent and
+short-laptop scrolling preserve the established UI scale.
+
+Existing relay schedule GET/POST/DELETE, SAME runtime Audio activity workflow
+owner and pure Replay Lab are directly integrated. Relay create has a separate
+configured-endpoint/time/duration review and validates the returned ON/OFF pair;
+Cancel reviews the exact ON/recovery records and may immediately send physical
+OFF under existing policy. Private preflight checks do not upgrade legacy APIs
+to atomic expected-config/record fences. Storage/400/network uncertainty stays
+explicit; no retry or false durable success. No physical/provider action on mount.
+
+Direct Replay Lab supports bounded explicit JSON import, pure Run, normalized
+input/result export, A/B comparison and the existing compact local MCP declaration
+publication. These are labeled replay declarations, never live measurements.
+Private inputs/endpoint/IDs/errors stay outside schemas/layouts/logs; denial wipes
+private state and retained requests report actual cleanup rather than timeout success.
+
+Final1,945 web tests/133files PASS (3.424s,0fail/skip),15 isolated real Edge groups
+PASS with7 screenshots,6 type/geometry samples across both themes/three laptop-DPR
+sizes. Actual nav, dynamic geometry, review/Cancel/create/delete, safe import/real
+export, publication, failure uncertainty/no retry and authority retirement verified.
+Four secure asset tests per exact1.26.12 (4.819s) and minimum1.25.0 (4.982s) PASS.
+No completed P7/migration/full application/race/hardware suites were repeated.
+
+Prior recorded preview11112 already exited; unchanged output/free port verified.
+Same launcher/output/cache now runs15408/visible Edge17984 and serves all290 current
+public source assets exactly. No installed app stopped or portable package created.
+Production/default UI/Core, three physical-test bundles,234 SDK files, licenses,
+private data and Git HEAD/index/history preserved. Hosted CI, physical/external
+clients/provider/deployed/screen-reader NOT RUN here; historical8/8/deferred scopes
+remain qualified. No backend/dependency/permission/publication/release/P9.
+
+Evidence, exact coverage/limits and scoped rollback:
+[Tasks and Workflows review](P8_TASKS_WORKFLOWS_ORIGINAL_REVIEW.md) and existing
+build/p8-home-preview-20261215/tasks-* receipts. Initial fixture-hook and compiler
+cache preparation failures remain recorded. Owner review is next; no following
+screen was implemented.
+
+## Current Sessions toolbar - empty row removed
+
+18 December 2026 correction. Session tabs and existing Templates/Schedule/New
+Session controls now share one compact aligned toolbar; the separate empty action
+row is removed. Small windows retain readable sizes, thin horizontal tab scrolling
+and matching keyboard order. A stale disconnected notice found during screenshot
+review now clears only when fresh connected state arrives; Stop/cleanup notices
+remain intact. No backend/permission/layout-store or other-screen behavior changed.
+
+49 affected controller/view tests PASS;5 isolated Edge groups PASS with6 screenshots
+across both themes/three laptop viewport-DPR settings. No full regression/P7/CI
+rerun. Same verified-idle owned preview refreshed; all283 live assets match source.
+Production/private data/history and previous acceptance remain preserved. Evidence:
+build/p8-home-preview-20261215/sessions-toolbar-final.json and the
+[Sessions review](P8_SESSIONS_ORIGINAL_REVIEW.md). No next screen/publication.
+
+## Current Sessions - Original13 functional dynamic view ready for review
+
+18 December 2026. Sessions now uses five trusted reusable widgets, presentation
+schemas and a customizable geometry-only layout. Actual call/camera/audio and
+transfer owners provide current/cleanup-pending and bounded completed observations,
+filters/details, existing module controls and deny-first exact-owner End/Stop/Cancel.
+The shared top Sessions heading remains; the duplicate lower heading/description
+were removed by the maintainer's latest correction. Shared typography/themes,
+local timestamp display and usable short-laptop scrolling remain.
+
+Private opaque handles fence media Stop to its exact captured owner, rejecting
+successor/ABA attempts. Audio/Camera to Sessions and back retains the same existing
+media elements/controllers, with no extra stream/feed or implicit Stop. Transfer
+202 stays pending across page re-entry;200 stops only its exact owner,409 is stale
+and500/abort cleanup remains unconfirmed. Completed call/transfer rows use actual
+bounded records. Host metrics are not per-session attribution. Generic registry,
+scheduler/templates/pause/workflow engines and unavailable metrics remain planned.
+No capture/call/provider/picker/control runs on page mount.
+
+Final1,855 web tests/129 files PASS (3.134s,0fail/skip),14 isolated actual Edge groups
+PASS on frozen final assets,6 screenshots and6 typography/geometry samples across
+both themes and three effective laptop/DPR sizes. Direct dialogs, retained media,
+actual navigation, dynamic geometry,202 semantics, private retirement and a single
+serial parent state feed verified. Four secure asset checks per approved1.26.12
+(3.926s) and minimum1.25.0 (4.061s) PASS; no full P7/migration/race/hardware rerun.
+
+The verified-idle owned runtime11896 retired through authenticated graceful
+shutdown; the same preview launcher/output/cache now serves all283 current source
+assets exactly. No installed app was stopped or portable package produced.
+Production/default UI/Core, three physical-test bundles,234 SDK files, licenses,
+private data and Git HEAD/index/history preserved. Hosted CI, screen reader,
+actual external clients, physical/provider/deployed validation NOT RUN here;
+historical8/8 and all deferred gates remain qualified. No publication/release/P9.
+
+Evidence, retained failures and scoped rollback are in the existing
+build/p8-home-preview-20261215/sessions-* receipts and
+[Sessions review](P8_SESSIONS_ORIGINAL_REVIEW.md). The initial compiler-cache/browser
+preparation failures, screenshot-detected clipping and cancellation re-entry issue
+remain recorded; corrected gates passed without suppressions or policy changes.
+Owner visual/functional review is next; no following screen started.
+
+## Current AI chat correction - direct Send and Markdown ready for review
+
+18 December 2026 correction. Ordinary AI messages now use direct Send/Enter
+without a repeated request-review modal; Shift+Enter inserts a new line. The same
+explicit gesture captures the existing opaque provider/context/target admission.
+Remote saved-context consent remains inline and single-use. Job Status reads and
+local AI Allow/Revoke retain deny-first identity/operation review dialogs. No
+backend or authorization check was relaxed and model output remains non-executable.
+
+A reusable dependency-free safe DOM Markdown component supports headings,
+paragraphs, emphasis, lists, blockquotes, tables, fenced/inline code and explicit
+protected http(s) links. HTML stays text and images do not auto-load. Admitted
+answers up to the existing256KiB conversation limit retain complete text; complex
+formatting falls back visibly to complete plain text. Separate depth/node/work/
+line budgets bound formatting; out-of-contract input is visibly limited. This is
+a supported Markdown subset, not full CommonMark or programmable content.
+
+The chat now has a wider reading region, restrained assistant presentation,
+source/time/explicit Copy using the existing icon/clipboard port, readable shared
+typography, a compact one-to-three-line composer and concise pending/error states.
+Routine warning paragraphs and the repeated request badge were removed. Successful
+current responses clear only their accepted draft; failed/stopped drafts remain.
+Typing and unchanged state updates retain the answer DOM and text selection.
+Copy/scroll uses actual reachable controls without smooth-scroll focus traps.
+
+Final1,793 web tests/127 files PASS (4.228s,0fail/skip), including65 controller
+and55 Markdown/view checks.18 isolated real Edge groups PASS on a frozen source
+epoch: direct click/Enter without dialogs in all three modes, Shift Enter,
+Markdown/code/table/XSS/no-image-load, explicit Copy, draft success/Stop behavior,
+inline remote consent, unchanged Job/permission reviews, actual dynamic geometry,
+both themes, three laptop viewport/DPR combinations and denial/private retirement.
+Six typography/geometry samples,9 screenshots,279 current public assets and one
+serial parent state request per document. Four secure asset/embed/MIME/order
+checks per exact Go1.26.12 (8.097s) and minimum1.25.0 (6.693s) PASS. No full
+P7/migration/application/race/hardware run was repeated or relabeled.
+
+The verified-idle owned preview24504 retired through authenticated graceful
+shutdown. Current runtime11896/visible Edge21900 serves all279 source assets
+byte-for-byte at the same launcher/output/cache. No installed app was stopped,
+new portable package produced, real model/device request or settings mutation
+issued by live verification. Configured startup retains prior explicit approval.
+Production/three test bundles,234 SDK files, licenses, private data and Git
+HEAD/index/history remain preserved. Hosted CI/provider/device/deployed and
+screen-reader validation NOT RUN; historical8/8 and deferred scopes unchanged.
+
+Evidence in existing build/p8-home-preview-20261215: ai-chat-polish-before.json
+(1,866 public baseline inputs/26 beforetexts), ai-chat-polish-node-final.json,
+ai-chat-polish-assets-initial.json, browser-ai-chat-polish-2026-12-18T07-23-49-839Z/result.json,
+ai-chat-polish-preview-assets.json, ai-chat-polish-comparison.html,
+ai-chat-polish-final-result.json and ai-chat-polish-owned.patch. Initial obsolete
+modal assertions/test-encoding preparation and the actual Copy scroll failure
+remain recorded with their FAIL scope; corrected runs pass without skipped
+security checks or relaxed backend policies. Owner visual review is next.
+No next screen, dependency/backend, cleanup, publication, release or P9.
+
+## Current AI Agent - Original12 ready for visual review
+
+18 December 2026. ORCHESTRATE Original12, AI Agent, is implemented through
+five trusted reusable widgets, presentation schemas and the existing customizable
+layout engine. The Original hierarchy now includes Hub, assistant modes, central
+Playground, templates, status and bounded request activity with shared readable
+Windows typography, themes/accent and short-height scrolling.
+
+Saved-context Agent, My AI and streamed Nearby AI use existing authenticated
+controllers/APIs directly. Scope/provider/target review, explicit remote consent,
+Stop, current-context fences, private drafts and one-shot approved Job Status reads
+remain separate from model text. Reviewed per-device local AI Allow/Revoke uses
+the existing preference owner; global sharing never auto-enables. Settings opens
+the existing P8 AI category. No old-UI handoff, new backend/authority/dependency,
+model-executed command or fabricated agent state. Generic autonomous agents,
+builder/schedules/memory/marketplace remain planned. Legacy My AI lacks the strict
+saved-Agent backend's atomic profile-token fence; before/after UI checks do not
+upgrade that backend contract. Reported device identity keeps its legacy limits.
+
+Final1,769 web tests/126 files PASS (3.456s,0skip/fail);17 isolated real Edge groups
+PASS on one frozen source epoch,277 public assets,15 screenshots across dark/light
+and effective laptop/DPR combinations. Tests cover actual sidebar pointer/Enter/
+collapsed rail, all three AI modes, consent/Stop/stream/permission/Job flows,
+layout width/reorder, private data retirement and a single serial parent state
+feed. Four secure asset checks per exact Go1.26.12 (3.902s) and minimum1.25.0
+(3.372s) PASS. Final JS/CSS revisions retain exact manifest/order; final browser
+and live compiled bytes are verified. P7/migration/full application/race/hardware
+suites were not repeated. Earlier test preparation and source-freeze stops retain
+their actual FAIL scope; no guard was bypassed.
+
+Verified-idle owned preview18660 gracefully retired. Current runtime24504/visible
+Edge21900 uses the same launcher/output/cache and serves all277 current source
+assets byte-for-byte. Production/three physical-test bundles,234 SDK files,
+licenses, private data and Git HEAD/index/history are preserved. No installed app
+was stopped and no new portable package was made. Live verification sends no AI,
+resource or settings command; configured startup retains prior explicit approval.
+
+Evidence stays in build/p8-home-preview-20261215: ai-agent-before.json (1,856 known
+public input hashes/16 beforetexts), ai-agent-node-acceptance.json,
+ai-agent-assets-initial.json, browser-ai-agent-2026-12-18T06-54-32-125Z/result.json,
+ai-agent-preview-assets.json, ai-agent-original-comparison.html,
+ai-agent-final-result.json and ai-agent-owned.patch. Current hosted CI and real
+provider/device/deployed/screen-reader validation NOT RUN. Historical accepted8/8
+and Android/identity/WAN/ZIP/H:folder/hardware deferrals retain their actual scope.
+Owner visual review is next; no following screen, cleanup, Git publication,
+release/P9 or new backend permission is authorized by this slice.
+
+## Current Workspace navigation - actual sidebar route verified
+
+18 December 2026 correction: the main-sidebar Workspace entry retained the
+Home-only `onCustomize` special case. It now uses the shared page navigator like
+other implemented screens. Home's footer Customize remains separate. No workspace
+collection, layout, draft, runtime/resource owner, backend or permission changed.
+The earlier18-group Workspace receipt started from a deep link and did not prove
+sidebar entry; it retains that original scope, superseded here for navigation.
+
+The actual reported sidebar failure was reproduced in the isolated real browser
+before the fix. Final1,671 web tests/123 files and19 Edge groups PASS, including
+Home/Settings entry, pointer/keyboard activation, collapsed rail, active-page
+reclick, correct selected navigation and no customization dialog. Home Customize
+still opens/closes normally. A preparation failure with incomplete native Enter
+simulation is retained; the corrected fixture supplies the actual Enter character
+without changing product keyboard behavior. All previous Workspace interactions,
+privacy/revision/geometry/two-context and zero-resource-action guards remain.
+
+Verified-idle owned preview20780 retired through authenticated graceful shutdown;
+current runtime18660/visible Edge21900 serves all272 source assets byte-for-byte.
+Same launcher/output/cache; no forced/installed stop, portable package or production
+overwrite. No user setting, workspace layout or physical action was mutated by
+live verification. Configured normal startup retains its earlier explicit approval.
+
+Evidence: existing build/p8-home-preview-20261215/workspace-navigation-before.json
+(1,495 known public inputs/10 beforetexts), workspace-navigation-node-final.json,
+browser-workspace-2026-12-18T06-22-57-776Z/result.json, retained RED
+browser-workspace-2026-12-18T06-21-06-594Z/result.json, workspace-navigation-preview-assets.json,
+workspace-navigation-final-result.json and workspace-navigation-owned.patch.
+Manifest/embed/MIME/order are unchanged, so prior exact-compiler asset checks are
+retained, not rerun. Current hosted CI/physical NOT RUN; historical8/8, all deferred
+integrations, private data, production/test bundles and Git history remain intact.
+Owner visual review next; no following screen, cleanup, publication, release or P9.
+
+
+## Current Workspace - Original11 ready for visual review
+
+18 December 2026. ORCHESTRATE Original11, Workspace, is implemented through
+five trusted widgets, the existing schema/registry and a separate page layout.
+The named presentation collection supports16 layouts, eight trusted templates,
+create/rename/duplicate/remove/pin/lock, manual pointer/keyboard move and resize,
+hide/show,50-entry draft undo/redo, Save/Discard, validated import/export and
+reviewed Apply to Home. The canvas reuses actual HomeLayout geometry, including
+all imported weights and the secondary split. No second Home/resource authority.
+
+Only UI layout metadata is persisted, under a1MiB versioned record with actual
+Web Locks revision/baseline checks, conflict/quota/corrupt recovery and explicit
+session-only fallback. Built-in defaults do not claim a disk save. Apply captures
+the collection, draft/selection and Home revision, then calls the existing Home
+owner; stale reviews fail. Runtime device/resource facts are bounded read-only
+projections of the existing shared feed and are never exported into layouts.
+Denied runtime access wipes those facts while local layout editing remains usable.
+No provider/picker/capture/inference/control runs on mount, template or import.
+Generic executable projects/workflows/agents/datasets/model CRUD and deployment
+backends remain planned; actual existing P8 resource/media/extension/settings
+controls remain reachable. This is not full P8/docking/native-window acceptance.
+
+Final1,671 web tests/123 files and18 isolated Edge groups PASS. Four secure
+asset/embed/MIME/alias/load-order checks per exact Go1.26.12 (4.065s) and minimum
+1.25.0 (3.348s) PASS; final manifest/order unchanged through JS/CSS corrections.
+Six typography/12 geometry samples and14 screenshots cover both themes, three
+laptop viewport/DPR combinations, actual pointer/keyboard geometry, dialogs,
+collection persistence/16-limit, two real browser-context Web Locks conflicts,
+quota/corrupt/session recovery, safe import/export and Home revision fencing.
+Runtime mutation count0/max shared-state requests1 per document. API/native data
+is synthetic; physical/deployed/screen-reader proof and current hosted CI NOT RUN.
+Historical accepted8/8 and deferred integration scopes remain unchanged.
+
+The denial-label regression was reproduced RED, then fixed/GREEN and covered by
+the final browser. Initial native-summary/cross-realm fixture errors, undersized
+canvas text and intermediate visual findings remain recorded with their actual
+results. No schema/prototype guard was weakened. Header/search non-overlap and
+actual primary SVG path foreground are now asserted in each theme/viewport.
+
+Owned preview14652 was idle/path/hash verified and gracefully retired. An owned
+intermediate preview4504 was refreshed for final SVG styling, after verifying its
+recorded launcher parent/path/hash and idle state. Current runtime20780/visible
+Edge17768 serves all272 public assets byte-for-byte from source, at the same
+launcher/output/cache. No forced or installed-app stop, new portable package or
+production overwrite. Verification issued no physical, settings or resource
+mutation; normal configured desktop startup remains explicitly approved.
+
+Evidence in existing build/p8-home-preview-20261215: workspace-before.json
+(1,485 known public inputs/16 beforetexts), workspace-node-verified.json,
+workspace-assets-initial.json, browser-workspace-2026-12-18T06-13-48-790Z/result.json,
+workspace-denial-red.tap/green.tap, workspace-source-review.json,
+workspace-preview-assets.json, workspace-original-comparison.html,
+workspace-final-result.json and workspace-owned.patch. Core/SDK/licenses/designs,
+production/three test bundles, private data, earlier work and Git HEAD/index/history
+are preserved. Android/identity/WAN/ZIP/H:folder/hardware/deployed requirements
+retain their deferred/unresolved scopes. No P7/migration suite was repeated.
+
+See [Workspace Original/API review](P8_WORKSPACE_ORIGINAL_REVIEW.md). Owner visual review is next; no following screen, backend/dependency,
+permission, cleanup, portable package, Git publication, release or P9. Earlier
+entries below retain their source epochs.
+
+## Current Logs and Diagnostics - Original18 ready for visual review
+
+18 December 2026. SYSTEM Original18, Logs and Diagnostics, is implemented through
+five trusted widgets, presentation schemas and a separate customizable layout.
+Nine reference tabs, bounded safe activity summaries, source/level/search filters,
+pause/follow, scoped real CPU/RAM/application-volume observations and confirmed
+clear reuse the single authenticated desktop feed. Existing diagnostic tests are
+reachable through their functional P8 owners, with no duplicate provider or
+permission logic. Full diagnostics/traces/crash/report/export/automatic fixes
+remain planned; no sample Healthy/Resolved/results or 24-hour totals are invented.
+
+Clear explicitly names BOTH recent logs and displayed transfer progress. Files,
+chat and actual transfer owners are preserved. Lost/failed responses remain
+uncertain; no automatic retry or optimistic success. A request-start fence keeps
+older snapshots from resurrecting either cleared display. Raw private logs/state
+and structured payloads are projected into fixed source-backed summaries, never
+stored in layouts or exported. Unknown events remain generic counted rows.
+
+Final1,588 web tests/120 files and15 isolated Edge groups PASS. Four secure
+embed/MIME/alias/load-order tests per exact Go1.26.12 (33.921s) and minimum1.25.0
+(26.415s) PASS on the unchanged final manifest/order. Final JS/CSS source bytes
+are covered by Node/browser/live-asset checks. Six typography/12 geometry samples
+and14 screenshots cover dark/light, three laptop viewport/DPR combinations,
+keyboard/dialogs, filters/pause/follow, private data, clear failure/stale reads,
+existing-owner navigation and401 retirement. The initial font/canvas issue,
+manual-review follow positioning and401 body-cleanup ordering defect were fixed;
+failed/preparation and intermediate receipts remain preserved. Metrics may start
+unknown until the next existing parent-feed publication; that bounded phase adds
+no telemetry request. Synthetic API/native fixtures are not physical/deployed or
+screen-reader validation. Current hosted CI NOT RUN; historical8/8 unchanged.
+
+After the owner exited installed NearMitra, port43880 was verified free. The old
+recorded preview had already exited; no process was stopped by the assistant.
+The same launcher/output/cache now runs runtime14652/visible Edge17768 and serves
+all267 public assets byte-for-byte from source. No new portable package or
+production overwrite. Normal configured startup remains explicitly approved;
+verification sent no physical action or settings/log-clear mutation.
+
+Evidence in existing build/p8-home-preview-20261215: logs-before.json (1,477 known
+public inputs/16 beforetexts), logs-node-accepted.json, logs-assets-initial.json,
+browser-logs-2026-12-18T05-47-37-333Z/result.json, logs-controller-independent-review.json,
+logs-preview-assets.json, logs-original-comparison.html, logs-final-result.json
+and logs-owned.patch. Production/three test bundles, Core/SDK/licenses/designs,
+private data and Git HEAD/index/history remain preserved. Deferred Android,
+identity/WAN/ZIP/H:folder/hardware/deployed requirements keep their actual status.
+
+See [Logs Original/API review](P8_LOGS_ORIGINAL_REVIEW.md). Owner visual review is next; no following screen, backend/dependency,
+cleanup, portable package, Git publication, release or P9. Earlier entries retain
+their source epochs.
+
+## Current Settings - top tabs and full-width form ready
+
+17 December 2026. The maintainer removes the duplicate internal Settings sidebar.
+Only the eight existing top tabs now select categories. The form fills the entire
+available workbench width, including short/scaled laptop viewports; the main app
+sidebar and its19 entries/collapse behavior remain intact. Dynamic widgets/layout,
+all settings actions, accent persistence,64-avatar picker, saved-device metadata,
+private drafts and consent/Core/default UI retain their existing owners.
+
+1,531 web tests/118 files and26 isolated Edge groups PASS. Both themes and three
+viewport/DPR combinations assert no inner sidebar, exact form/workbench width,
+top-tab keyboard/category access and unchanged global navigation. Six typography/
+12 geometry samples and14 screenshots are synthetic API/native fixtures. Secure
+asset/module/order inputs are unchanged; earlier exact Go asset PASS is retained,
+not rerun. No P7/migration/hosted-CI or physical validation was repeated.
+
+Idle path/hash/port-verified owned preview34312 gracefully retired through the
+existing authenticated command. Runtime26776/visible Edge4520 now serves263
+public assets byte-for-byte from source at the same output/cache/launcher. No
+forced/installed stop, portable package or user-setting mutation was performed by
+verification. Normal configured startup remains explicitly approved. Production
+and three test packages, all prior work/private data/history/licenses are preserved.
+
+Evidence: existing build/p8-home-preview-20261215, settings-tabs-before.json
+(1,838 known public inputs/12 beforetexts), settings-tabs-node-final.json,
+browser-settings-tabs-2026-12-17T13-55-38-892Z/result.json, settings-tabs-preview-assets.json,
+settings-tabs-final-result.json and settings-tabs-owned.patch. The first browser
+preparation incorrectly expected20 main-navigation entries; actual source has19,
+with Notifications as a separate global screen. That failed receipt is retained;
+corrected execution keeps all functional/layout assertions. Hosted CI NOT RUN;
+historical8/8 and all deferred integration gates retain their accepted scope.
+
+See [Settings review](P8_SETTINGS_ORIGINAL_REVIEW.md). Owner visual review next;
+no following screen, backend/dependency, cleanup, Git publication, release or P9.
+Earlier current-status sections are historical snapshots.
+
+## Current Settings refinement - shared accent, saved avatars and compact editor ready
+
+17 December 2026 maintainer correction: the large Settings banner is removed.
+The reclaimed area now belongs to the category editor. A shared presentation-only
+accent owner applies eight source-controlled accessible presets immediately across
+all eleven implemented P8 pages, dialogs and shared controls in dark/light themes.
+The bounded local preference is separate from runtime configuration, permissions
+and layout records; invalid storage is preserved, and save failure reports session
+mode. Cross-window updates and focus remain stable. Status danger/warning/success
+and brand RGB retain their separate meanings. No OS-wide accent is changed.
+
+Saved media preferences now show real names and validated avatars/device icons
+from existing reported/WAN/LAN metadata. Exact IDs/known aliases take priority;
+legacy IP/name matching requires an unambiguous existing observation and stays
+qualified as unverified. Display matching never changes the original saved action
+target or authenticates a peer. Metadata remembered only in the current Settings
+lifetime helps known offline rows; unresolved identifiers remain Unknown saved
+device. No second identity registry or persistent metadata store was introduced.
+
+The reusable profile editor offers64 named Unicode avatar choices, custom emoji,
+live name/icon preview, roving keyboard/scrolling and the existing explicit Save.
+Changing a preview or cancelling sends no profile request. Captured drafts, secret
+clearing, consent, pending cleanup and failed persistence behavior are preserved.
+
+Final1,531 web tests/118 files and26 isolated Edge groups PASS. Four secure
+embed/MIME/alias/load-order tests per exact Go1.26.12 (3.403s) and minimum1.25.0
+(3.156s) PASS. Accent12, Settings controller44 and view/component41 focused tests
+are included in the full suite. Real-browser checks cover global persisted color
+across all eleven pages/reloads, avatar choice/preview/keyboard/cancel, actual saved
+fixture names, both themes and three effective laptop viewports. Six typography/
+12 geometry samples and14 screenshots are synthetic API/configuration evidence;
+no real registry/Explorer/provider/device, deployed or screen-reader claim.
+
+Verified-idle owned preview9856 retired through authenticated graceful shutdown.
+Current runtime34312/visible Edge4520 serves all263 source assets byte-for-byte.
+Same launcher/output/cache only; no forced/installed stop or new portable package.
+Configured normal startup remains explicitly approved. Verification issued no
+physical command. Production and three physical-test bundles remain preserved.
+
+Evidence in existing build/p8-home-preview-20261215: settings-polish-before.json
+(1,833 known public inputs/18 owned beforetexts), settings-polish-node-final.json,
+settings-polish-assets-final.json, browser-settings-polish-2026-12-17T13-37-17-600Z/result.json,
+settings-polish-preview-assets.json, settings-polish-final-result.json and
+settings-polish-owned.patch. Preserve initial requirement-change/test-double and
+browser fake-peer allowlist preparation failures. No successful P7/migration test
+was repeated. Current hosted CI/physical NOT RUN; historical8/8 and all deferred
+Android/trust/WAN/ZIP/H:folder/hardware/deployed requirements keep their scope.
+
+See [updated Settings review](P8_SETTINGS_ORIGINAL_REVIEW.md). Core/default UI,
+prior screens, private data/SDK/licenses/Originals and Git history are preserved.
+Owner visual review is next; no next screen, backend/dependency/permission, cleanup,
+Git publication, release or P9. Earlier current-status sections are historical.
+
+## Current SYSTEM Settings - Original19 functional preview ready
+
+17 December 2026. SYSTEM Original19, Settings, is implemented through five trusted
+widgets, eight synchronized categories, presentation schemas and the existing
+customizable layout. Existing authenticated controls now cover profile/avatar and
+confirmed hardware-profile reset, dark/light theme, startup, notifications, complete
+incoming-media preferences and legacy saved devices, received-folder Open and AI
+provider/model/protected-key configuration, sharing and explicit local metadata.
+Network and integrations open the existing functional P8 controllers. No new
+backend, resource/permission owner, dependency or cloud/capture action on mount.
+
+Final 1,496 web tests / 116 files and 23 isolated Edge groups PASS. Four secure
+embed/MIME/alias/load-order checks per exact Go1.26.12 and minimum1.25.0 PASS.
+Both themes, three effective laptop viewports at simulated DPR1/1.25/1.5, readable
+shared typography, scrolling, private dialogs and keyboard/pointer access were
+tested. Browser APIs/native/configuration effects are synthetic fixtures, not
+actual Windows registry, Explorer, model, physical/deployed or screen-reader proof.
+Hosted CI NOT RUN; accepted historical8/8 and deferred integration gates unchanged.
+
+Captured private drafts preserve full hidden records and detect some conflicts;
+there is no backend atomic CAS. Failed persistence may leave session changes active.
+Startup preference is not proof of next-login launch. Profile save/reset requests
+discovery refresh. Legacy saved media preferences do not authenticate peers or
+bypass fresh camera/microphone approval. Blank AI keys mean KEEP; unsupported key/
+prompt clearing and zero-temperature changes are not fabricated.
+
+Private paths, prompts, keys/prefixes and saved identifiers stay outside public
+schemas/layouts/logs. The existing Home owner now supplies an internal serial read
+cursor: a response started before Save acknowledgement cannot roll a confirmed
+setting/profile back. The next truly fresh read is accepted, including another
+writer's changes. This adds no poller, persisted revision or backend authority.
+The cursor negative control retained32PASS/2expectedFAIL; final controller34PASS,
+view28PASS and Home29PASS are included in the final web suite.
+
+Missing update/language/accent/system-theme/telemetry/performance/cache/import/
+reset-all services remain clearly planned. The same verified-idle owned preview
+was gracefully retired and relaunched; current runtime9856/Edge4520
+serves all260 public assets from source. No forced or installed-app stop, new
+portable package or production/test-bundle replacement. Verification issued no
+physical command.
+Normal configured startup remains explicitly approved. Open SYSTEM > Settings.
+
+Evidence: existing build/p8-home-preview-20261215, settings-before.json (1,825 known
+public inputs), settings-ordering-before.json (two additional exact beforetexts),
+settings-node-accepted-final.json, settings-assets-final.json,
+browser-settings-2026-12-17T13-20-35-512Z/result.json, settings-preview-assets.json,
+settings-final-result.json and settings-owned.patch. See the
+[Original/API review](P8_SETTINGS_ORIGINAL_REVIEW.md). Original-comparison screenshots
+are isolated fixtures. Failed registry-ID and browser preparation receipts remain;
+no failed execution was relabeled PASS. Core/default UI, prior P8, private data,
+licenses/SDK/designs, production/three test bundles and complete Git history remain.
+Owner visual review is next; no following screen, cleanup/publication/release/P9.
+
+## Current Original10 MCP and SDK - functional preview ready
+
+17 December 2026. BUILD Original10, MCP and SDK, is implemented through five
+trusted widgets, presentation schemas and the existing customizable layout.
+The existing authenticated Agent Connections APIs supply saved setup metadata,
+explicit native executable selection and the reviewed finite local MCP diagnostic.
+Manual Codex/Gemini/JSON setup is copyable text only; no client command or external
+configuration write runs. Four source tools retain their exact contracts, including
+the capability tool's explicit local metadata exception. Public Go/Python/Android
+SDKs remain README-only P9 reservations, with no invented packages or downloads.
+
+Final 1,432 web tests across 114 files and 20 isolated Edge groups PASS. Four secure
+asset/MIME/alias/load-order tests per exact Go 1.26.12/minimum 1.25.0 also PASS;
+their manifest/order is unchanged by the final JS privacy repair. Six typography
+and 12 geometry samples/14 screenshots cover both themes, three laptop viewports,
+keyboard/focus, scrollable review controls and assistant clearance. Browser APIs
+are isolated fixtures: no real selected MCP process, native picker, external client,
+hardware or screen-reader certification is claimed. Current hosted CI NOT RUN;
+accepted historical 8/8 and all deferred integration requirements retain their epoch.
+
+Private executable paths, generated setup and unrelated AI profile/token data never
+enter public schemas, layouts or logs. A captured opaque selection guards each
+review against path changes/ABA; rejected edits cannot execute the previous target.
+Tests require explicit trust confirmation and the existing authenticated backend.
+Reported name/existence is not binary authentication; local test PASS is not actual
+Codex/Gemini verification. All three diagnostic stages and partial failures stay
+distinct. Unrecognized tool names never register actions. Native picker cancellation
+and caller timeout do not prove native/process completion; retained owners remain.
+
+The first browser run exposed a 17px action icon, corrected to shared 18px. Independent
+review reproduced an open private trust dialog surviving access expiry; RED retained,
+then cleared path/trust and closed the dialog on disconnect (23 focused PASS).
+A separate compact-browser preparation expected offscreen actions to be visible;
+the corrected fixture scrolls them into view before measuring, retaining hit tests.
+All failed receipts remain intact. No successful P7/migration suites were repeated.
+
+Verified idle owned preview 22616 retired through authenticated graceful shutdown;
+runtime 17760 and visible Edge 4520 now serve all 256 assets byte-for-byte from source.
+The same launch-preview.bat/output/cache is reused, with no new portable EXE/ZIP.
+No installed app was stopped. Normal configured startup remains explicitly approved;
+verification issued no physical action. Open BUILD > MCP and SDK for owner review.
+
+Evidence/rollback: existing build/p8-home-preview-20261215, mcp-before.json (1,817
+known public inputs), mcp-node-accepted-final.json, mcp-assets-final.json,
+browser-mcp-2026-12-17T12-57-53-614Z/result.json, mcp-preview-relaunch.json,
+mcp-preview-assets.json, mcp-final-result.json and mcp-owned.patch. See the
+[Original/API review](P8_MCP_ORIGINAL_REVIEW.md). Core/default UI, all prior P8 pages,
+private data, SDK/licenses/Originals, production/three test bundles and Git history
+are preserved. Next gate is owner visual review; no following screen, new backend,
+dependency/permission, cleanup, Git publication, release or P9.
+
+## Current Protocols and Adapters - Original09 functional preview ready
+
+17 December 2026. BUILD Original09, Protocols and Adapters, is implemented through
+five trusted widgets, presentation schemas and the existing customizable layout.
+Source-backed protocol cards, searchable adapter table/grid, inspector tabs,
+gateway configuration and explicit tests reuse the existing authenticated owners.
+The page adds no protocol driver, backend, dependency, permission or resource/feed
+owner. HTTP availability, configured endpoints, source support and physical
+readiness remain distinct. MQTT/gRPC/general WebSocket, generic mapping/custom
+protocol CRUD and dedicated Wi-Fi Direct/BLE control remain genuinely planned.
+
+1,379 Node tests across112 web files,19 isolated Edge groups and four secure asset
+checks per exact Go1.26.12/minimum1.25.0 PASS. Both themes and three effective
+laptop viewports preserve14px tabs/13px body/12px secondary, useful scrolling lists,
+keyboard/focus, bounded dialogs, pointer access and assistant clearance. Six type
+and12 geometry samples/14 screenshots are synthetic browser evidence, not physical
+or screen-reader certification. Current hostedCI/physical NOTRUN; historical8/8
+and all deferred integration requirements keep their accepted source epoch.
+
+All seven existing gateway URLs stay private to the controller and explicit
+review. Whole-record save preserves untouched values, query/path spaces and
+storage warnings. The original editor baseline survives Refresh/conflict; repeated
+Save cannot silently rebase an old draft. A pre-save GET detects some conflicts,
+but the backend has no atomic CAS. Failed writes reconcile saved state once and
+never auto-retry. Sensor Test projects only validated moisture; scale Read uses
+the same ResourceRegistry. Hardware enumeration is explicit, not a mount GET.
+
+NFC opens its existing Home controls (configured gateway or native PC/SC UID).
+Camera/Audio/Chat/Extension/Resource entries open their already functional P8
+owners. Serial/RFCOMM selected metadata CLI clients are correctly recorded as
+existing; an HTTP/UI channel opener is absent. Generic drivers, mappings, streams,
+versions and running states are not fabricated. No capture or tag read on mount.
+
+Path/hash/port/idle-verified owned preview12360 gracefully retired through the
+existing authenticated shutdown command; no force or installed-app stop. Runtime
+22616 and visible Edge4520 now serve all252 public assets byte-for-byte from source.
+Same launcher/output/cache, no new portable EXE/ZIP. Normal configured startup
+remains explicitly approved; verification issued no physical action. Open BUILD >
+Protocols and Adapters in the running preview. Owner visual review is next.
+
+Evidence/rollback: existing build/p8-home-preview-20261215, protocols-before.json
+(1,807 known public inputs), protocols-node-accepted-final.json,
+protocols-assets-final.json, browser-protocols-2026-12-17T12-22-23-693Z/result.json,
+protocols-preview-relaunch.json, protocols-preview-assets.json and
+protocols-owned.patch. See [Original/API review](P8_PROTOCOLS_ORIGINAL_REVIEW.md).
+Initial controller/editor regressions, fixture preparation/diagnostic failures
+and dialog theme/scroll findings remain recorded with corrected runs. Preserve
+previous P8/Core/default UI, private data, all three test bundles, SDK/licenses/
+Originals, Git HEAD/index and history. No following screen, cleanup, publication,
+release or P9 in this slice.
+
+## Current Extension Center - functional original08 and local preview ready
+
+17 December 2026 current BUILD original08, Extension Center, is implemented through
+five trusted widgets, presentation schemas and the existing customizable layout.
+Browse/Installed/categories/search/grid/list/inspector show the actual local
+catalog; bundled enable/mode/Test, reviewed pinned Pair, explicit interface Find,
+identity Test, exact numeric Read/Remove and reviewed one-shot Job reads use their
+existing authenticated owners. No marketplace/install/update/rating/download
+facts, arbitrary code, new backend, permission or dependency were invented.
+
+1,324 web Node tests/109files and18 isolated Edge groups PASS, with shared14/13/12px
+typography, both themes, three effective laptop viewports, keyboard/dialog/focus,
+real pointer, expiry, credential/failure and assistant-clearance checks. Four
+secure asset tests PASS per exact1.26.12/minimum1.25.0 compiler. Initial parent-feed
+composition/load race, failed-removal reconciliation and compact visual findings
+remain recorded with corrected runs. Physical/current hostedCI NOTRUN; accepted
+historical8/8 and all deferred integrations retain their actual scope.
+
+The single ResourceRegistry remains the parent feed's sole active-page subscriber;
+Extension Center receives its existing bounded callback, without another poll or
+authority. Numeric Read/valid paired Remove use complete current runtime selection
+fences. Existing identity Test and invalid-grant/pending-Pair repair Remove retain
+their older global-slot API limits; no new server-side atomic guarantee is claimed.
+Failed save/reconciliation never becomes durable revoke success. Saved values,
+latest failures, source time and SIMULATED labels remain separate.
+
+Our path/hash/port-verified idle preview30432 was gracefully requested to stop;
+no force or installed-app stop. Runtime12360 and visible Edge4520 now serve all247
+public assets byte-for-byte from current source. Same launch-preview.bat and local
+output, approved compiler/shared cache; no portable EXE/ZIP was generated. Normal
+configured startup remains explicitly approved; no tool-triggered physical action
+was executed. The window is running: BUILD > Extension Center.
+
+Evidence/rollback: existing build/p8-home-preview-20261215, extension-center-before.json,
+extension-center-node-final-source.json, extension-center-assets-final.json,
+browser-extensions-2026-12-17T11-47-18-282Z/result.json, extension-center-preview-assets.json,
+extension-center-preview-relaunch.json and extension-center-owned.patch. See
+[Extension Center review](P8_EXTENSIONS_ORIGINAL_REVIEW.md) for API coverage,
+security limits and Original/current comparison. Reverse only matched owned
+hunks/new modules together, preserving previous P8/Core/default UI/private data,
+SDK/licenses/Originals, binaries/test bundles and all Git history. No following
+screen, cleanup, Git publication, release or P9. Owner visual review is next.
+
+## Current Resource typography correction - local preview updated
+
+17 December 2026. Maintainer rejected Resource Registry text being smaller than
+Audio and Calls. The family was already inherited consistently; Resource-only
+compact overrides shrank main tabs14->11px and some detail/caption text to9px.
+Shared semantic type/icon tokens now drive page tabs, commands, controls and
+readable table/secondary text. Main tabs14px/icons20px, detail tabs12px/icons18px,
+table13px and secondary/control text12px. Audio/Camera tab token substitutions
+preserve their prior computed sizes; accepted sidebar/title sizes stay intact.
+
+Short clients wrap/scroll instead of shrinking text. Status words stay on one
+line; filters/quick actions adapt, details keep accessible scrolling tabs and
+inspector scrolling. Assistant clearance includes visible quick actions and the
+peer chooser. Trusted widgets/schema/layout/actions/feed/Core and backend logic
+are unchanged. This is visual consistency, not a second UI implementation.
+
+PASS21 isolated Edge groups, including all20 existing Resource/interaction/height
+checks plus computed typography parity at1366x768/1280x720/1024x600 in both themes.
+Six type samples,42 geometry samples,20 fixture screenshots; all243 runtime asset
+hashes frozen. Initial14px primary versus measured15px Audio failure retained;
+visual review additionally caught wrapped status words and assistant overlap,
+then stronger nowrap/clearance checks passed. In-app browser connection still
+failed before JS; the existing isolated Edge fixture was used without new tools.
+No fresh full Node/P7/migration/hostedCI or physical acceptance is claimed.
+
+The prior owned preview PID5904 was path/hash/idle verified, then gracefully
+requested shutdown through the existing authenticated CLI; no force-stop or
+installed app stop. New runtime PID30432 and visible Edge window4520 serve the
+current HTML and all six changed CSS assets byte-for-byte. Same launcher/output,
+shared user cache; no portable EXE/ZIP, permission/dependency/backend or following
+screen was created. Passive preflight retained only busy/idle flags, no tokens,
+message bodies, names or readings. Normal configured startup remains as approved.
+
+Evidence/rollback: existing P8 evidence root, `resource-type-before.json`,
+`resource-type-browser.before.cjs`, `resource-type-preview-relaunch.json`,
+`resource-type-preview-assets.json` and `browser-resources-2026-12-17T10-56-40-892Z/result.json`.
+See updated [Resource review](P8_RESOURCES_ORIGINAL_REVIEW.md) and original/current
+comparison. Reverse only matched type/document/harness hunks; preserve loader,
+prior P8 work, private data, production/test artifacts, Git history, historical8/8
+and deferred integrations. Current hostedCI/physical NOTRUN. Next: owner visual
+review of the refreshed preview. No cleanup, Git publication, release or P9.
+
+## Current local P8 preview - running on this Windows computer
+
+17 December 2026. Maintainer correction: show the current interactive UI locally
+first. Do not generate a portable test EXE/ZIP for each UI iteration; those bundles
+are for separately requested physical tests. Existing test packages stay intact.
+Started the existing `launch-preview.bat` with normal configured startup services
+under the prior explicit authorization. Runtime PID5904 owns43880/43889; Edge
+PID4520 has the visible NearMitra Dynamic UI preview window. Current public HTML
+and Resource JS/CSS served on43880 match source byte-for-byte. No authenticated
+API/private data, pairing/capture/call or consent action was invoked by tools.
+
+Command: `.\launch-preview.bat`; local URL `http://127.0.0.1:43880/p8.html`.
+Choose BUILD -> Resource Registry. The existing preview output is rebuilt in
+place; production binaries and all earlier transferable bundles are unchanged.
+Launcher reuses the normal per-user Go cache instead of growing a second cache
+on the project drive. An occupied runtime still receives a safe authenticated
+attach attempt; exit its tray owner explicitly before expecting source updates.
+No installed app was stopped and no new portable package was created.
+
+Resource requests now show one retained compact loader in the existing status
+space, driven only by actual pending/check/scale state. It survives row rebuilds,
+hides at idle, preserves layout height, deduplicates live announcements and
+retires visibility listeners. Shared refresh/call/sharing feedback stays reused.
+Focused Resource view16/0 PASS; loader RED14PASS/2expectedFAIL and unsupported-icon
+preparation failure remain recorded. Earlier1275 Node/20 isolated Edge and scoped
+asset evidence retain their source epoch; full P7/migration/hostedCI/physical
+checks were not repeated or relabeled. Existing historical8/8/deferred gates stay.
+
+Evidence/rollback: existing P8 evidence root, `local-preview-launch-before.json`,
+`local-preview-20261217-161028.json`, `local-preview-running-20261217.json` and
+`resource-local-preview-loader-owned.patch`/ownership/focused receipts. Reverse
+only these owned launcher/document/loader hunks; preserve cumulative P8, private
+data and history. Next: owner interaction/visual review of the running UI. No
+following screen, cleanup, Git publication, release or P9.
+
+## Current Resource Registry and laptop height fixes - local validation PASS
+
+17 December 2026. The maintainer requested useful device lists on smaller Windows
+laptops, compact lower actions/professional dialogs and the first BUILD original.
+Resource Registry now uses five trusted schema widgets and a customizable layout.
+It shares the existing saved feed and directly connects selected-peer checks,
+scale, simulator enable/Test, explicit local-model metadata, selected numeric
+adapter read/revoke and reviewed one-shot Job reads. No new backend/permission/
+dependency/provider/poll or generic catalog/sharing authority. Missing generic
+registration/CRUD stays planned; actual pairing/extension configuration remains
+reachable through existing owners. Core/default UI and prior screens stay intact.
+
+PASS1,275 Node/107webfiles;20 isolated Edge groups/42 geometry observations in both
+themes at1366x768/1280x720/1024x600, plus original-size captures;4 secure Go asset
+checks per exact1.26.12/minimum1.25.0. Browser inputs are local fixtures, never
+fabricated live data. Audio list232-247px, compact six-action card, visible End,
+bounded dialog headers/actions and assistant clearance are checked. Standalone
+minimum900x560 respects the OS work area; smaller work areas have scroll guidance.
+No physical/device/WASAPI/deployed/screen-reader certification is claimed.
+
+Resource errors survive passive saved refreshes without promoting prior values;
+late older snapshots cannot undo scale/simulator revisions. Raw errors and private
+Job approval tokens stay out of widgets. Complete current selection is acquired
+before numeric read/revoke and atomically checked by the existing backend; row-
+render generation continuity and a new atomic select-and-check are not claimed.
+Actual raw peer serialization is respected without changing a Go wire field.
+Job execute/follow-up HTTP/network errors now retain per-row uncertainty; late
+responses after stop/revoke cannot claim acceptance. Consumed review dialogs
+close and restore focus, requiring fresh approval for retry. Job RED4/GREEN37
+and dialog RED1/GREEN14 are retained; final browser includes those real flows.
+The generated-build ignore rule now permits only the Windows pages/build source
+directory while binary/private negative controls stay ignored. Concurrent unrelated
+website additions are preserved and outside this acceptance.
+
+Evidence/rollback: `build/p8-home-preview-20261215/before-resource-registry/`,
+`resource-registry-job-final-result.json` and
+`browser-resources-2026-12-17T10-32-08-518Z/result.json`. Initial browser preparation,
+missing shell whitelist, invalid Job fixture,152px list/cropped actions and
+failure-latch RED4 remain recorded; corrected gates passed without weakening them.
+See [Resource Registry review](P8_RESOURCES_ORIGINAL_REVIEW.md) and its comparison.
+Updated private test bundle PASS: `build/windows/testing/20261217-160345-8cf2d6/`,
+36 files; EXE16,848,384bytes / ZIP7,363,960bytes. EXE SHA256
+`e01fd551b0232463bd6ecc10187d15cca1621eefe00025e97dc4ff1c566fae24`; ZIP
+`9842ae84423e9470a1abc1cadb9e4659825fc1f312c890bf28d7b772b9f57d5b`.
+546 selected public build inputs/1,461 accepted app inputs match. Three isolated
+entry tests, negative-mode exit2/no profile startup, actual PE64 GUI/DPI/icon/
+unsigned checks and ZIP byte/license allowlist PASS. No normal app was launched.
+Both earlier private bundles and production/preview outputs remain preserved;
+use the new package on both laptops after exiting the older tray owner. Current
+hostedCI NOTRUN; historical8/8 and all
+deferred identity/Android/WAN/ZIP/hardware/integration gates retain scope. No user
+process stopped, physical action, cleanup, Git stage/commit/push/merge/release/P9
+or following BUILD screen. Next: owner visual/manual review of this screen.
+
+## Current build cleanup - 2.871GB regenerable artifacts removed safely
+
+17 December 2026. The maintainer requested the EXE path and deletion of unnecessary
+old testing artifacts. Removed24 exact verified roots: preview Go cache, two
+pre-P8 compiler caches and21 legacy root Flutter/plugin/CMake/test-asset trees.
+31,745 files /2,871,167,638 logical bytes removed; observed drive free space is now
+10,038,480,896 bytes (9.349GiB). The former cache-retention wording is superseded
+only for those regenerable bytes; beforecopies, graphs and unique evidence stay.
+
+PASS: exact resolved build containment, no reparse/tracked files, unchanged
+metadata, idle compiler/build tools and exclusive-open checks.588 accepted
+application inputs,8 protected artifact/index hashes and ancestors1832088/d848020
+preserved. No private profiles/keys/data, APKs/releases, tools, current/preview
+binaries, test EXE/ZIP, logs/screenshots/acceptance/rollback/compatibility inputs
+removed. No process stopped, ACL/global configuration changed or Git publication.
+No application tests/builds repeated; current hostedCI NOTRUN, historical8/8 and
+all deferred integrations retain status. Future source builds can recreate caches;
+running the test EXE itself does not require them.
+
+EXE remains `build/windows/testing/20261217-142422-10e81f/NearMitra-P8-Windows-x64/NearMitra-P8-Test.exe`.
+See [updated build audit](BUILD_DIRECTORY_AUDIT.md); exact manifest/result and
+preservation are in `build/p8-home-preview-20261215/audit-output/` with prefix
+`cleanup-regenerable-20261217-`. Matched document beforecopies are in
+`before-cleanup-20261217/`. No new screen/P9 or physical activation.
+
+## Current private P8 Windows test package - built; physical trials pending
+
+17 December 2026. The maintainer requested a transferable EXE for two Windows
+laptops and the existing Android companion. The current Camera/Audio/P8 desktop
+is packaged under `build/windows/testing/20261217-142422-10e81f/` as
+`NearMitra-P8-Windows-x64.zip` (7,335,701 bytes) with a 16,734,720-byte
+`NearMitra-P8-Test.exe`, LAN launcher, manual checklist, manifest, SHA256 sums,
+root GPL license, all23 existing Go license/patent texts and Fluent/SDK provenance.
+This is an unsigned private x64 test artifact, not an installer or release.
+
+Only this artifact uses Go overlays: the existing P8 entry defaults ON for desktop
+startup, while headless/CLI and invalid combinations retain their contracts; the
+ignored owner-only WAN init is replaced with `package wan`. No private file was
+read/copied/hashed for packaging. Original entry source/private configuration,
+production/default binaries and preview PID35404 remain unchanged. The launcher
+clears the Firebase environment override only for its child; existing profile
+settings/services/schedules still apply. Users must keep their own identity/data
+profiles and may turn saved WAN OFF for the LAN baseline; profile isolation and
+zero Internet traffic are not claimed.
+
+PASS: approved exactGo1.26.12/amd64v1/CGO0 offline build, selected graph/input guard,
+3 focused entry/private-default tests, actual loader invalid-mode exit2 before
+startup with no profile-file change, ZIP CRC/byte hashes and original binary/index/
+HEAD preservation. Independent PE inspection confirms x64 GUI, embedded icons,
+PerMonitorV2 DPI, no elevation request and Authenticode NotSigned; static imports
+contain only kernel32.dll.542 selected public-or-replacement application inputs frozen;
+accepted Camera/UI application inputs remain byte-identical. This is not a new
+full-repository regression epoch. The initial sandboxed Go-cache AccessDenied
+preparation receipt remains; the approved cache-access build passed. Completed
+P7/migration/737Node/browser tests were not repeated for packaging.
+
+EXE SHA256 `5cbcade0debd0e801c5d1132c4b7d8a6c11b085798554236b1a2d038449b3fb8`.
+ZIP SHA256 `9f81b1917a89d0c275c29bc6a036056be912051e078b5ab6d9c1f8f8935a96d0`.
+See [physical test guide](../guides/windows/P8_PHYSICAL_TESTING.md) for extraction,
+exact IP pairing, existing Private/LocalSubnet program-firewall scope and the
+A/B/Android pairwise matrix. Three devices can be discovered; media remains one
+peer/session at a time. Actual Windows/Android/physical interoperability NOT RUN.
+No automatic pairing/capture/firewall/install/Android rebuild/signing occurred.
+Current hostedCI NOTRUN, historical8/8 and deferred identity/Android/WAN/ZIP/
+hardware/deployed gates retain their actual status. No next screen/P9 or Git
+staging/commit/push/merge/release. Rebuild recipe:
+`python scripts/windows/build-p8-test-package.py`; evidence/rollback beforecopies
+and command outputs are in that package run's `evidence/` directory. Older blocks
+below describe their dated source epochs.
+
+## Current Camera and Screen - direct functional module; preview running
+
+17 December 2026. The maintainer rejected Camera's old-controller handoffs. All
+existing supported camera operations now run directly inside its six trusted P8
+widgets and themed setup/settings/storage dialogs. Selected Start uses the exact
+source; local capture explicitly requests camera+microphone. Local/remote live
+video, mic mute, local camera enumeration/switch, remote switch/torch/mic requests,
+Stop/reconnect/fullscreen, raw snapshots/recordings/folder and existing visual
+filters/foreground box pilot operate without opening index.html. Explicit pixel
+choices/reset also update the existing `/api/cctv/filter` metadata owner.
+
+Screen/call controls stay inside Camera and reuse the SAME global AudioMedia and
+SignalFeed: video-call setup, current call controls and connected-call display
+picker. Other Device never opens this PC's picker; its owner must start sharing.
+Approved incoming video reuses the single original consent session. No capture,
+recording, upload, model query, Explorer or picker starts on mount/tab/layout.
+Default UI/Core, Audio/global notifications, prior screens and exact authority
+remain preserved. No new backend/dependency/permission or competing media feed.
+
+Stop immediately closes actual camera tracks/PC while retaining recorder chunks,
+upload/body/permission/delivery cleanup until actual completion. Exact identity,
+PC/track/stream/received-time and post-permission guards fence stale work. A later
+Stop cancels pending reconnect. Failed cleanup blocks fresh capture across Camera
+and Audio; busy/uncertain never becomes completed. Reset Appearance is passive
+presentation; Reconnect explicitly restarts capture. Actual default AudioWireless
+binding, local mic and direction regressions are covered; failed receipts remain.
+
+PASS737 affected Node/64files,21 isolated Edge direct Camera checks+6 clean
+approval checks;4 secure asset/order checks per exactGo1.26.12/minimum1.25.0.
+Current Home/Chat/Audio preservation is recorded in the final receipt. Browser
+media/PC/recorder inputs are isolated fixtures; physical camera/phone/WASAPI,
+actual device interoperability, deployed and screen-reader certification NOT RUN.
+Current hostedCI NOTRUN; historical8/8, remote settings and all deferred Android/
+identity/WAN/ZIP/hardware/integration requirements retain their actual status.
+
+Generic multi-camera/catalog/broadcast/view-link/storage-library backends remain
+planned. Saved media observations are current-window only, not a disk catalog.
+Pixel effects do not diagnose objects/health/temperature; foreground crossings
+remain unverified. Existing RAM-backed recording/upload behavior is retained,
+without imposing a new recording quota or claiming a hard RAM/capacity bound.
+
+Running preview PID35404, `http://127.0.0.1:43880/p8.html` > Camera and Screen;
+Go1.26.12 SHA256 `fd9c79c76ec7dee4b043b9c759b3c5ab4379a5b4ae72b65a0cb9ab17f65d6418`.
+Only exact owned previews31332/11440/35412 were stopped gracefully. Production
+binaries/private configuration/SDK/licenses/Git history stay unchanged. Evidence:
+`build/p8-home-preview-20261215/camera-functional-final-result.json`; rollback
+`before-camera-functional`. See [direct Camera review](P8_CAMERA_ORIGINAL_REVIEW.md).
+Next: visual/manual review of this running module, no following screen or P9.
+No cleanup/staging/commit/push/merge/release. Older blocks retain dated epochs.
+
+## Current Audio feedback - direct selected calls and global notices, preview running
+
+17 December 2026. Selected-device Voice/Video/Listen/New Call now dispatch directly
+through the existing exact target; only an absent/local target opens the chooser.
+A reusable activity component renders actual permission/calling/ringing/connected
+and sharing phases. Directional audio flow requires the real existing engine's
+live state. Explicit clicked refresh controls animate only while their owned
+request is pending. Both themes, hidden views and reduced/forced-color motion
+rules are preserved; no decorative animation claims measured audio activity.
+
+One global bottom-right notification component displays current call, message and
+media/audio request observations across the existing P8 screens. Calls name the
+reported device and offer explicit Answer/Decline through the same call owner.
+Message Open binds the exact known or saved conversation; offline history stays
+read-only, changed identities cannot redirect it, unresolved targets have no Open
+action, and failed/busy navigation retains the notice. Presentation dismissal
+never declines or approves a request. No focus stealing, OS notification/sound
+permission or automatic capture/playback/call is added.
+
+Reuse the single shared state observation, SignalFeed, call/wireless and incoming
+consent owners. A necessary opt-in read-only `chat_notices` projection rides the
+SAME authenticated state route and cached history: newest64 incoming non-AI
+metadata only, no message body/attachment, independent revision and quiet initial
+baseline. The old oldest-first128 page cannot see arrivals in longer histories.
+This bounded observation window is not a durable event journal, complete unread
+count or new send/control endpoint/store/provider/permission. Defaults and history
+continuations retain their existing contracts.
+
+A real browser regression exposed immediate Home > wireless Review > Decline
+being rejected until the new page refresh. Corrected by projecting the already
+connected global owner when Audio activates; new calls still need fresh exact
+source refs. The failed browser receipt and its held-page-state regression remain.
+PASS:645 Node/60files;21 isolated Edge functional checks plus3 clean approval
+capture checks on identical UI assets; Go1.26.12 normal/race/minimum1.25.0 each27
+notice/history tests, zero race warnings;4 secure asset/order checks per compiler.
+Current Home28/Chat32/Camera21 preservation also PASS after narrow passive-feed
+fixture/global-bell expectation updates. Bell focus skips hidden controls and
+Escape/dismiss returns to the bell; no weakening of consent or private-body checks.
+Hardware/phone/native WASAPI/deployed/screen-reader certification was NOT RUN.
+
+Updated owned preview PID31332, `http://127.0.0.1:43880/p8.html` > Audio and Calls,
+Go1.26.12 SHA256 `607c527ffd304957bff903084437df2145579f16584d5965b31ac20509604994`;
+59 served assets match current source and authenticated desktop status is OK.
+Only exact owned previews18956/4568 were stopped gracefully. Production outputs/Core/
+default UI/private data/SDK/licenses/Git history remain preserved. Current hosted
+CI NOT RUN; historical8/8 and all deferred integrations keep their prior status.
+See [Audio review](P8_AUDIO_ORIGINAL_REVIEW.md); evidence/owned rollback under
+`build/p8-home-preview-20261215/audio-feedback-*` and `before-audio-feedback`.
+No cleanup/staging/commit/push/merge/release/P9/following screen. Earlier dated
+checkpoints below retain their actual source epochs and outcomes.
+
+## Current Audio and Calls - direct functional P8 controls, preview running
+
+17 December 2026. The maintainer explicitly rejected legacy Audio UI handoffs and
+authorized all existing Audio/Calls functionality inside this P8 module. That direct
+integration is implemented. Voice/video/listen/broadcast, Answer/Decline, actual
+local/remote media, track mute, PTT hold/release, speaker/playback, camera/screen,
+mic selection/test/Stop, native/tab/system/mixed PC audio, phone microphone,
+wireless approval/mute/volume/Stop and the existing activity workflow now operate
+inside the new seven-widget screen and its theme-aware native dialogs. The
+production Audio composition has no legacy navigation port. Prior handoff-only
+acceptance below is historical and does not describe the current Audio module.
+
+Reuse actual NearbyCall, SignalFeed, AudioCapture, NativeAudio and WirelessAudio
+engines and authenticated existing APIs; no duplicate backend/permission owner,
+new dependency/protocol or Core change. Opaque refs retain exact known targets,
+including explicitly selected offline/LAN routes under existing compatibility.
+New setup rechecks identity after OS permission and before invitation/audio offer;
+meaningful late-target RED retained, corrected voice/incoming/wireless tests PASS.
+Current-owner actions never adopt another selection. Stop cancels actual tracks,
+retains pending permission/body/stats/context/delivery cleanup and reports remote
+uncertainty honestly. Both incoming dialogs default to Decline; hidden-control focus
+RED and browser failures remain. PTT releases on key/pointer cancellation and blur.
+
+Actual RMS/dBFS and RTP bytes/levels are shown only when measured. History records
+observed calls in this window only; no seeded/durable/universal history claim.
+Windows output selection chooses native capture endpoint, not a browser sink.
+Missing group/scheduling/general recording/mixer backends remain planned. No
+reference data/capture/playback/call is activated by mounting, tabs or layout edits.
+
+PASS:564 affected Node/55files;26 actual isolated Edge direct-flow checks plus6
+focused dialog/theme/1671/900px checks; Home28/Chat32/Camera21 preservation.4 secure
+asset/order checks per exactGo1.26.12/minimum1.25.0. Final preview Go1.26.12,
+PID18956, desktop/ok;54 served assets equal source; SHA256 `0ab5813762783d26e65b4dc416812a94832b83474a5cb56d0fca23c2a502deeb`.
+Only verified owned development previews6120 and14952 were stopped gracefully;
+production binaries/private configs/Core/default UI/SDK/licenses/history preserved.
+No actual microphone/call/playback/hardware/phone interoperability was automated;
+media/browser tests use isolated injected devices and existing-API fixtures.
+Current hostedCI NOT RUN; historical8/8 and all deferred integration gates unchanged.
+
+Open `http://127.0.0.1:43880/p8.html` > CONNECT > Audio and Calls, or use
+`launch-preview.bat`. Review New Call and Audio Settings directly in P8. Evidence:
+`build/p8-home-preview-20261215/audio-functional-final-result.json`, rollback under
+`before-audio-functional`/owned new-module hashes. See [direct Audio review](P8_AUDIO_ORIGINAL_REVIEW.md).
+No cleanup/staging/commit/push/merge/release/P9/following screen. Running visual and
+real-device user review is next; earlier dated blocks retain their source epochs.
+
+## Current CONNECT Audio and Calls - running preview ready for review
+
+17 December 2026. Continuing the authorized next CONNECT original after Camera.
+Audio and Calls now has seven trusted schema-bound widgets, six tabs and the
+original three-column arrangement. Calls/devices, quick actions, the participant
+control stage, routing, explicit Windows outputs and planned group-call panels
+reuse the modular registry/schema/layout. Default calls-list width28% (22-35%),
+optional order/visibility, undo/redo and revision-safe save remain customizable.
+Both themes, the icon rail, single-line title and900px canvas are checked.
+
+Existing call/video, mic/PTT, screen, PC/phone audio, output, workflow, settings
+and history remain reachable through fixed explicit visible controller handoffs.
+Current-call controls do not inherit an unrelated selected peer. One shared feed
+supplies accepted passive WASAPI activity; Windows output enumeration requires
+explicit Refresh. No capture/playback/call on mount, duplicate owner, new backend,
+permission or dependency. Missing group/mixer/scheduling/general audio recording
+stay planned; no reference people/history/levels/E2E or counts become live data.
+
+PASS:497 affected Node/53files;20 Audio functional and7 targeted visual/geometry
+checks in isolated real Edge;28 Home/21 Camera/32 Chat preservation;4 secure Go
+asset/order checks on each exact Go1.26.12 and minimum1.25.0. Initial registry-name,
+icon-size and source-order failures plus Edge preparation AccessDenied are retained;
+corrected runs passed. The900px title-wrap correction passed both-theme checks.
+These are scoped UI gates, not full P7/migration/race/physical/deployed acceptance.
+Current hostedCI NOT RUN; historical8/8, remote settings and all deferred integration
+requirements remain unchanged.
+
+The prior preview process was absent and ports free; no user app was stopped.
+Only the development preview output rebuilt with approvedGo1.26.12. Current owned
+PID22608, desktop/ok,46 served assets match source; SHA256 `a9faeb55ccbb10c6e99e6ed0fc0547317ebe79d07be2d393535327dddd503e46`.
+Open `http://127.0.0.1:43880/p8.html` > CONNECT > Audio and Calls; reusable
+`launch-preview.bat` remains. Production outputs, Core/SDK/licenses/private data,
+staged content/history/checkpoints1832088/d848020 remain preserved. Evidence/rollback:
+`build/p8-home-preview-20261215/before-audio`, `audio-final-result.json` and
+[Audio review](P8_AUDIO_ORIGINAL_REVIEW.md). Running visual approval is next.
+No cleanup, staging/commit/push/merge/release/P9 or following-screen implementation.
+Earlier blocks retain their original dated source epochs.
+
+## Current CONNECT Camera and Screen - running preview ready for review
+
+16 December 2026. Maintainer authorized the next original after Chat. Camera and
+Screen now has six trusted schema-bound widgets: tabs/summaries, device camera
+controls, quick actions, screen sharing, layout choices and reported sessions.
+Original05 geometry, both themes, existing sidebar/icons and compact one-line title
+are retained. The default60% camera area and right-panel order/visibility are
+customizable with the existing closed layout record/editor/undo/revision handling.
+
+Existing camera/snapshot/recording/settings/recordings controls remain functional
+through explicit exact-target visible handoffs. Screen Share correctly opens the
+existing Audio/Calls flow and retains connected-call/OS-picker requirements. New
+grid placeholders do not fabricate live tracks, camera catalogs, FPS/storage or
+recording lists. Backend owner flags are scoped separately from browser media.
+No capture on page/layout/import; no new backend, authority, media owner or feed.
+All prior screens/default UI/Core stay. Source24 bound preserves exact selected
+Home targets; meaningful RED fixed selection beyond that bound. Initial profile/
+fixture failures and the corrected Quick Actions height regression are retained.
+
+PASS:443 affected Node/51files;21 actual Camera Edge;3 clean geometry/dark/light
+checks;28 Home and32 Chat preservation;4 secure Go asset/order checks on each exact
+Go1.26.12 and minimum1.25.0. These are scoped UI layers, not fresh P7/migration,
+full application/race, physical/deployed or hosted-CI certification. Current hosted
+CI NOT RUN; historical8/8, remote settings and deferred integrations unchanged.
+
+Only exact owned preview26520 retired gracefully/exit0; same development output
+rebuilt Go1.26.12. Current PID5088 desktop/ok,42 served assets match source; SHA256
+`e908acd1c15d6342b10672c3a58214d7b6275bc317857e3c8eaeb79eb1de213d`.
+Open `http://127.0.0.1:43880/p8.html` > CONNECT > Camera and Screen. Existing
+`launch-preview.bat` remains. Production outputs, Chat backend, Core/SDK/private
+data/index/history/checkpoints preserved. Evidence/rollback reuse
+`build/p8-home-preview-20261215/before-camera`; see [Camera review](P8_CAMERA_ORIGINAL_REVIEW.md)
+and `camera-final-result.json`. No cleanup/commit/push/merge/release/P9. Running
+Camera visual review is next; no Audio and Calls redesign started. Earlier status
+blocks below retain their original dated source epochs.
+
+## Current Chat/Files refinement - connected preview ready for visual review
+
+16 December 2026. The selected-peer file pane now has independent tabs and a
+hide/show control; neither changes the main thread/composer. Narrower aside,
+shared Home avatars, stable conversation rows and three-dot pin/remove menus
+preserve exact targets. All shows saved/explicit conversations; Devices exposes
+available peers. Remove hides the local list entry, retains messages/pairing and
+restores it on new incoming content. Clear chat is deny-first confirmed and uses
+atomic explicit IDs plus the accepted history revision; stale identities, arrivals,
+replayed confirmations and failed persistence never broaden or claim deletion.
+
+One reusable attachment menu supports files/media/audio selection, multi-file
+upload and file/folder drop through authenticated retained owners. Composer starts
+at one line, grows to three, keeps emoji inside and has no horizontal thread bar.
+Initial selection follows latest; sender/text stay in the bubble, time/status and
+sent/delivery ticks below. Working full-text Copy, reply/reactions, unread/typing,
+legacy advanced handoffs, original UI and Core remain. Quiet pattern and actual
+byte/speed/ETA progress respect themes/motion. Cancel targets an ephemeral exact
+owner and retains cleanup uncertainty; Pause is disabled because the existing
+wire/deadlines have no safe pause/resume agreement. No fake read receipts/recording.
+
+Final PASS:410 Node/49files,32 actual Edge Chat,28 Home preservation and2 clean
+captures; affected UI+transfer504 normal and504 race/zero warnings; exactminimum
+focused33; affected vet0. Earlier four-package573 normal/race and Core109excluded
+paths/118method cases under three authority states remain scoped executed checks.
+Review reproduced/fixed source/archive cancellation cleanup reporting, quadratic
+folder-path validation and attachment identity re-lookup. Original RED/failures,
+fixture corrections and allocation limits are preserved; no full P7/migration rerun.
+
+Only exact owned prior preview25456 was gracefully stopped, exit0; same development
+output rebuilt with approvedGo1.26.12. Current owned PID26520, desktop/ok,37 served
+assets equal source; SHA256 `85e995342d71b41fb5fd419934b61c4cd91102b89dafd31328ed17e743e99c7a`.
+Open `http://127.0.0.1:43880/p8.html` > CONNECT > Chat and Files, or double-click
+`launch-preview.bat`. Production binaries/pins/SDK234/private data/history remain.
+Index has no staged changes. Hosted CI current epoch NOT RUN; historical8/8,
+remote settings and deferred integrations unchanged. No cleanup/push/merge/release/
+P9/next screen. Evidence/rollback: `build/p8-home-preview-20261215/before-chat-refinement`
+and `chat-refinement-final-result.json`; [Chat review](P8_CHAT_ORIGINAL_REVIEW.md).
+Earlier status blocks below are historical checkpoints. Visual approval is next.
+
+## Current Chat polish - running preview updated; visual review next
+
+16 December 2026. Maintainer-requested Chat/sidebar/assistant corrections are
+implemented through existing trusted widgets, presentation layouts and shared
+components. Discovery order no longer reorders accepted conversation rows. New
+default list width22% and a narrower aside give the thread more space; saved v1
+layouts22-35% remain valid and are not overwritten. Rows retain identity/scroll,
+safe existing avatars, compact previews and bare session pin icons.
+
+Message actions appear on hover/focus, right-click or touch long press. Reply,
+six existing reactions and full accepted-text Copy use fixed opaque references;
+advanced Forward/attachment controls still use the visible existing handoff.
+Existing read-marker IDs and exact peer typing drive unread counts/typing bubbles.
+Typing sends only after explicit input, throttled/coalesced through the existing
+target-bound control, with one retained request/intent and timer cleanup. The
+voice/audio chooser sends an existing user-selected audio file. New microphone
+recording and per-message deletion are NOT implemented; the disabled delete item
+cannot clear history. No new backend/authority/capture/dependency is introduced.
+
+A shared source-owned curved cyan/blue SVG accent and48px colorful assistant
+respect both themes, hidden documents, reduced motion and forced colors. Accepted
+sidebar scale/collapse behavior and assistant dialog ownership remain. Seven new
+custom passive glyphs use the existing offline centralized icon compiler; pinned
+Microsoft/license files remain unchanged. All visual sample data stays isolated.
+
+PASS:281 affected Node,24 actual Edge Chat,28 Home preservation,2 clean dark/light
+captures;4 icon-compiler tests and4 Go asset/order/security checks on each approved
+exact compiler. These are scoped executions, not a new full regression/race run.
+Preserve initial expectation failures and the later real duplicate-error-toast
+regression: it obscured a subsequent uncertain-send click. Send errors now stay
+in the existing composer notice; Copy denial alone uses its separate feedback.
+Its focused regression and final browser checks PASS; failed receipts remain.
+Browser skill bootstrap still fails before JavaScript (missing sandboxPolicy);
+the established isolated Edge/CDP fallback was used, without installing tools.
+
+Only verified task-owned preview PID29592 was gracefully retired (exit0), then
+rebuilt with exactGo1.26.12 at the same ignored path. Current owned PID25456,
+desktop/ok,31 public served-source hashes match; preview SHA256
+`acdb2370d6361d90ac2b095c8bc03b9ff8fb34174c1b670490d4296922aff5bf`.
+Open `http://127.0.0.1:43880/p8.html` through the running preview, then CONNECT >
+Chat and Files; reusable `launch-preview.bat` remains. Production default/binaries,
+Core/SDK/pins/private data/index/history are preserved. Hosted CI current epoch
+NOT RUN; historical8/8, remote settings and deferred integrations unchanged.
+No cleanup/commit/push/merge/release/P9 or next screen. Evidence/rollback reuse
+`build/p8-home-preview-20261215/before-chat-polish`; see
+[Chat review](P8_CHAT_ORIGINAL_REVIEW.md) and `chat-polish-final-result.json`.
+Visual approval of this running screen remains the next step.
+
+## Current CONNECT Chat and Files - functional presentation ready for review
+
+16 December 2026. The maintainer requested the next CONNECT original. Six trusted
+schema-bound widgets now provide conversations, thread/composer, transfer facts
+and explicit actions in the shared dynamic shell. Separate Chat projection keeps
+message bodies/paths/targets out of Home and saved layouts. One awaited active
+subscriber reuses the existing serial state/history feed; no second timer. The
+27% default three-column layout is customizable within22-35%, with mandatory
+thread/composer and separate bounded persistence. No pointer drag/docking claim.
+
+Native Nearby text, reply/reaction, file/folder chooser and user-selected uploads
+use fixed existing authenticated contracts and exact targets. Coherent history,
+storage failures, pending/body ownership, retained drafts and delivery uncertainty
+remain explicit. Cached name/message/filename search sends no extra requests.
+WAN WebRTC/outbox/advanced forward/attachment/full controls retain visible old-
+controller handoffs; saving WAN history is never presented as WAN delivery.
+Group/shared catalogs remain planned. Actual runtime facts only; no sample data.
+
+261focused Node,17actual Edge Chat and prior-screen preservation gates PASS; exact
+counts/receipts are in [Chat review](P8_CHAT_ORIGINAL_REVIEW.md) and
+`build/p8-home-preview-20261215/chat-final-result.json`. Four Go asset/order/security
+checks pass on each approved exact compiler. Preserve all initial failures and
+the search RED/GREEN. Headerless TCP loss controls show browser same-UUID HTTP
+retransmission in both legacy-shaped and new paths despite one application fetch;
+no end-to-end at-most-once claim. Partial-response loss remains uncertain with
+no application retry/fallback. Actual/physical transport guarantees are unchanged.
+
+Updated owned preview is running at `http://127.0.0.1:43880/p8.html`; choose
+CONNECT > Chat and Files. Approved compiler rebuild/status/public-source guards
+PASS. Original default/binaries/Core/SDK/pins/private data/index/history remain;
+evidence/rollback reuse the Home root. Hosted CI current epoch NOT RUN; historical
+8/8, remote settings and all deferred integrations unchanged. No P7/migration/full-
+app/race rerun, cleanup/commit/push/merge/release/P9. Advanced native parity/final
+P8 acceptance are not claimed. Next redesigned screen awaits this visual review.
+
+## Current CONNECT Device Groups - dynamic presentation ready for review
+
+16 December 2026. The maintainer requested the next CONNECT original after
+Devices. Eight trusted widgets reproduce the Group list/overview/topology/info/
+capabilities/automation/activity arrangement as a customizable default. Tabs,
+template-description search, keyboard navigation and separate22-40% layout width,
+reorder/hide/undo/redo/cancel/save work through the shared framework. Groups has
+its own bounded layout key/lock; Devices v1 remains compatible. No pointer drag/
+resize or general docking claim. One shell/feed/consent owner serves all3pages.
+
+The backend audit confirms no production group CRUD/membership/share/join/run/
+automation service. These controls/facts remain explicitly planned/unavailable;
+no sample group, fake topology, membership store or group permission is invented.
+Actual current-view device observations are qualified. Existing individual flows
+remain reachable through Devices and its exact-target/permission/consent controls.
+
+Actual browser checks exposed a denied-authority retry-timer gap when media
+consent received401 first. The local wrapper already blocked further requests;
+typed bounded local-access failure now reaches the controller's existing denied
+path and retires the empty retry timer. RED offline!=denied and GREEN retained;
+no authority/permission/backend change. Earlier harness media/modal/focus/search
+expectation failures remain separate from this actual source fix.
+
+PASS:137 focused Node,19 actual isolated Edge Groups,28 Home and29 Devices checks;
+4 Go asset/order/security checks on each exact1.26.12/1.25.0. Both themes/3widths,
+keyboard/forced colors, layout conflicts/isolation/single-panel geometry, original
+consent ownership and401/no replay are covered. No broad P7/migration/full-app/race
+rerun. Hosted CI current epoch NOT RUN; historical8/8/remote settings/deferred
+integrations retain their actual status.
+
+Current owned preview is rebuilt/running at `http://127.0.0.1:43880/p8.html`;
+choose CONNECT > Device Groups. Authenticated desktop/ok and15public served hashes
+match source. Production binaries/Core/SDK/pins/private data/history remain.
+Evidence/beforecopies reuse the Home evidence root. No cleanup/commit/push/merge/
+release/P9. See [Groups review and comparison](P8_GROUPS_ORIGINAL_REVIEW.md);
+next redesigned screen awaits this review. Earlier Devices-only notes are
+historical, superseded for this Groups presentation slice only.
+
+## Current CONNECT Devices - functional dynamic screen ready for review
+
+16 December 2026. The maintainer approved moving from Home to the next original
+CONNECT screen, Devices. Seven trusted schema-bound widgets compose the reference
+counter strip, searchable/filterable inventory, selected device and four overview
+panels. Shared shell/themes/icons, one authenticated controller/feed and the same
+incoming consent owner survive Home/Devices navigation. Existing Home remains;
+the production default UI and independent Core are preserved.
+
+Real existing state/WAN/hardware data supplies source views, list/cards, pins,
+selection and honest online/offline/unknown counts. Add Device/Rescan and existing
+Chat/File/Screen/Camera/Mic/Call/PC Audio controls are connected through explicit
+fixed actions and visible working controllers. Exact media target handoffs survive
+polling and clear on identity replacement; no fallback peer or automatic capture.
+Missing battery/storage/uptime/groups/session facts stay qualified, not fabricated.
+
+Customize supports bounded panel order/visibility/inventory width, undo/redo,
+cancel/reset/save and conflict/quota protection. Only presentation IDs/order/width/
+revision persist. Pointer drag/resize and general docking are not claimed. The
+Home snapshot still excludes raw peer addresses; Devices uses a separate scoped
+projection. New assets are explicitly embedded/whitelisted in dependency order.
+
+PASS:91 focused Node,29 isolated actual Edge Devices checks,28 preserved Home
+browser checks and4 asset/security checks on each exactGo1.26.12/1.25.0. Browser
+checks cover both themes/three widths, keyboard/forced colors/motion, layout
+conflict/poison/quota, stale targets, existing controller handoffs,401/no replay
+and one retained deny-first consent lease without capture. Initial preparation,
+fixture and actual editor-layering failures remain recorded. No broad P7/migration
+or full-app regression/race rerun. Hosted CI current epoch NOT RUN; historical8/8,
+remote settings and deferred integrations retain their actual status.
+
+The rebuilt owned interactive preview is running at
+`http://127.0.0.1:43880/p8.html`; select CONNECT > Devices. Authenticated status is
+desktop/ok and eleven public served asset hashes match current source. Production
+binaries/Core/SDK/pins/private data/HEAD/unstaged index/history are preserved. No
+cleanup, commit/push/merge/release/P9. Devices visual approval precedes the next
+redesigned screen. See [Devices review, screenshots and rollback](P8_DEVICES_ORIGINAL_REVIEW.md).
+Evidence reuses `build/p8-home-preview-20261215`; earlier Home-only restrictions
+below are historical, superseded for this authorized Devices slice only.
+
+## Current Home - subtle surfaces, interaction feedback and themed assistant
+
+16 December 2026. Styling-only Home refinement: shared semantic border/hover/
+pressed/selection tokens replace harsh card outlines. Containers use subtle
+boundaries and surface separation; existing clickable controls, modes, menu,
+summary cards and links show hover/pressed feedback without moving. Disabled
+and static panels stay passive; selected fills/markers, keyboard focus, forced
+colors and reduced motion remain distinct. Menu sizes/spacing, responsive rail,
+layout schemas/widgets and all controller/permission contracts are preserved.
+
+The reusable assistant now has a340x236 compact layout,420x292 expanded state,
+named expand/restore/close icons, short My AI and Nearby AI copy and one existing
+Open AI Agent handoff. Theme surfaces/ink replace the hardcoded dark popup.
+Native CSS resizing, Escape/focus return and Scope cleanup remain; opening or
+resizing never requests a model or physical resource. No inline AI/chat/backend
+feature is invented by this shell refinement.
+
+PASS:12 affected Node checks and28 isolated actual Edge checks, including real
+hover/press/keyboard states and unchanged geometry in both themes, passive
+disabled/static views, subtle container boundaries, readable assistant text,
+expand/restore/Escape, high contrast/reduced motion and retained Home behavior.
+Current evidence: `build/p8-home-preview-20261215/browser-functional-2026-12-16T06-49-23-049Z`.
+Initial pointer targeting in a scrollable fixture, a Windows codepage assertion
+failure and selected/primary hover cascade correction remain recorded; final
+checks retain their assertions. Prior171-test/P7/migration/Go gates retain their
+epochs; no broad rerun. Existing exactGo1.26.12 rebuild updates only the developer
+preview. Assets/whitelist/load order are unchanged; no new runtime dependency.
+
+Updated interactive Home is at `http://127.0.0.1:43880/p8.html`. Only the verified
+owned preview is gracefully retired; production binaries/default UI/Core/SDK/
+pins/history remain. Evidence/owned beforecopies reuse the Home root under
+`before-home-surface-feedback`. In-app browser metadata blocker and isolated Edge
+fallback stay explicit. Hosted CI NOT RUN/current epoch; historical8/8, remote
+settings and deferred integrations unchanged. No cleanup/push/merge/release/P9;
+other redesigned screens still await Home approval. Earlier notes are historical.
+
+## Current Home correction - original menu scale and responsive rail restored
+
+16 December 2026. Maintainer rejected the reduced menu/icon/brand sizes and logo
+plate. Restore16px menu text,24px navigation icons,48px brand mark,20px brand
+title and prior top spacing. Expanded width is260px (only20px below the original
+280); icon/text gap is20px (previously32). Remove the224/208/196px typography-
+shrinking breakpoints. Keep the78px rail and existing navigation scroll.
+
+Manual toggle previously disabled automatic resize handling for the view lifetime.
+The scoped width state now collapses at1100px, including after a manual toggle
+or further shrink following temporary narrow-window expansion. Growing above
+that threshold restores the menu; same-width/height-only changes retain manual
+choice. Unchanged mode avoids redundant icon replacement. No backend authority.
+
+Logo plate/rect is removed entirely. Hollow cyan nodes retain their trusted
+geometry; a tiny RGB lens and white core sit at each exact node center. Brighter
+light falloff with gradual attack/decay follows the existing6s signal sequence.
+Hidden/reduced-motion/forced-color behavior remains. Theme, observed notification
+count, short version, stable footer and minimum-content guard are preserved.
+
+PASS:7 affected Node checks and25 isolated actual Edge checks, including exact
+restored sizes, no plate/centered LED geometry, RGB phases, manual-toggle/shrink/
+grow behavior, five desktop widths, existing customizable widget lifecycle and
+light-search contrast. Evidence: `build/p8-home-preview-20261215/browser-functional-2026-12-16T06-29-52-822Z`.
+Prior171 focused tests and Go asset/backend gates retain their original epochs;
+no successful P7/migration/full-app gate was repeated. In-app browser remains
+blocked before JS by sandboxPolicy metadata; the existing isolated Edge fallback
+is recorded. Hosted CI for this epoch NOT RUN; historical8/8/remote settings and
+deferred integrations unchanged. Only the owned development preview is rebuilt;
+production binaries/default UI, Core/SDK/pins/history remain. Current source/live
+and rollback receipts reuse the Home evidence root, with owned beforecopies in
+`before-home-spacing-correction`. No cleanup/push/merge/release/P9 or next screen.
+Earlier density/boxed-logo notes below describe the superseded review epoch.
+
+## Current Home - compact Windows shell and functional header refinement
+
+16 December 2026. Continued only original Home. Expanded navigation is now224px
+(previously280),208px at laptop widths and196px on smaller widths; the collapsed
+rail remains78px. Icon/text gaps, brand height and group spacing are reduced;
+existing labels remain reachable and unclipped. Light search text, placeholder
+and shortcut hint have explicit readable contrast. Home title/icon are smaller;
+the fixed sidebar footer shows a short unboxed actual version with full build
+metadata in its tooltip. The subtitle is Connecting things.
+
+The reusable trusted SVG brand now has a subtle bezel, RGB LED lenses/highlights
+and a visible6s sequential signal/glow. It is decorative, not connection status;
+hidden views pause it, reduced motion and forced colors render statically. No
+unrelated widget animations, timers, network traffic or replacement icon catalog.
+Top-right theme control uses the existing authenticated empty-response theme API;
+only successful saves update the local preference. Failure retains prior session
+appearance with a failure hint; no backend rollback guarantee. The notification
+badge projects observed unread chat/pending calls plus the existing incoming-media
+owner. Partial history remains unknown; this is not a general notification inbox.
+
+Footer nodes/slots persist across0-to100 metric changes without moving neighbors.
+Connected · Local describes the actual HTTP-loopback desktop attachment; selected
+LAN/P2P/WAN/device metadata does not establish the computer's network medium.
+A scoped standalone-app viewport guard corrects its own undersized window to a
+900x640 content minimum. Actual headed Edge repeat-resize/dispose proof passes
+at DPR1; ordinary tabs retain minimum-canvas scrolling/guidance. This is browser
+resize correction, not a Win32 border-tracking, multi-monitor or multi-DPI claim.
+
+PASS:171 focused Node checks and24 isolated actual Edge checks, including RGB
+phases/reduced motion, existing theme-action contract, observed notification count/consent,
+stable footer identity/geometry, light-search contrast, five desktop/laptop sizes
+and customizable widget move/undo/redo/cancel/focus return. Current browser receipt:
+`build/p8-home-preview-20261215/browser-functional-2026-12-16T06-19-19-939Z`.
+Expanded checks first exposed seven incomplete editor DOM-fixture failures and
+an actual Escape failure after Undo/Redo disabled the focused control. Retain
+both failed receipts. The fixture now models retained pointer/document events;
+the scoped editor Escape listener works from body while preserving already-
+handled consent/dialog events. Final checks pass without dropping assertions.
+
+The five new runtime assets retain explicit Go embed/whitelist/load order;
+four affected asset checks on each exact1.26.12/1.25.0 compiler passed before
+the final CSS refinement, with registration unchanged. Only the development
+preview is rebuilt for current assets. Prior backend normal/race/minimum gates
+retain their original epochs; no P7/migration/full-app rerun. In-app browser is
+still blocked before JavaScript by missing sandboxPolicy; actual isolated Edge
+fallback is recorded separately. Hosted CI for this epoch NOT RUN; historical
+8/8, remote settings and deferred integration requirements remain unchanged.
+
+Updated interactive Home runs at `http://127.0.0.1:43880/p8.html`, launched through
+[launch-preview.bat](../../launch-preview.bat). Only the verified task-owned
+preview is gracefully retired/rebuilt; no installed app is stopped. Actual
+runtime status/assets and private window capture are retained in the existing
+Home evidence root: runtimePID14636 reports desktop/ok; ten served assets equal
+current source and direct Edge window review confirms the compact connected UI.
+Production binaries/default UI, Core/runtime/protocols/pins,
+SDK234 and all history remain preserved. Rollback: owned beforecopies in
+`before-header-enhancement`, `before-compact-enhancement` and
+`sidebar-density-before.css`, with source hashes in the final receipt; reverse
+only matching hunks, retaining cumulative P8 work. No further build cleanup,
+commit/push/merge/release/P9. Other redesigned screens await Home approval.
+Earlier sections below retain their original source epochs.
+
+## Current Home polish and approved regenerable build cleanup
+
+16 December 2026. Screenshot corrections implemented on the existing dynamic
+Home: concise status descriptions with detailed trust context in tooltips;
+trusted platform icons/validated text avatars; separate accessible pin controls
+using the bounded existing presentation store; lighter green selection, category
+navigation accents, theme-aware Add Device ink and thin5px scrollbars. Devices
+and Capabilities fill spare viewport height; saved region sizes remain minima.
+The footer aligns compact metrics on one row and WAN reads Internet. The content
+minimum is900x640 with scrolling/resize guidance; opt-in Home starts1440x900.
+The underlying Edge/Chrome window can still be resized by Windows: this is a
+minimum presentation canvas, not a claimed native OS resize restriction.
+
+CPU/RAM/application-volume disk usage and build version now use the existing
+authenticated analytics route's `view=home-status` projection. It reuses the
+memory reader, OS system counters/free-space metadata and actual build info;
+no model/device/network probe or new permission/resource owner. CPU first sample
+and native failures are unknown; zero is retained, old/failed readings are stale.
+Network throughput remains unmeasured. Development builds show their actual dev
+revision/dirty state, not an invented release version.
+
+Actual preview review caught the initially proposed new status path being denied
+by the exact ingress allowlist. That live failure is preserved; the final design
+uses the existing allowlisted/authenticated analytics path and bypasses unrelated
+analytics work only for its fixed Home view. No ingress policy was relaxed and
+Core/runtime/protocol/provider/transport/platform source and pins stay unchanged.
+A regression now exercises the complete authenticated ingress, including401
+without a session and no peer/model payload. Independent review also found an
+escaped oversized pin-key write; it is rejected before mutation, with the old
+shared pin store preserved and regression coverage retained.
+
+PASS:146 focused Node checks;17 isolated actual Edge checks including pins,
+telemetry/version, viewport fill, compact controls, both theme inks, minimum-size
+guidance, existing-flow navigation, consent, delayed NFC and401/no replay. Current
+browser receipt: `build/p8-home-preview-20261215/browser-functional-2026-12-16T05-26-17-906Z`.
+Go1.26.12 normal12 Home/ingress checks; pinned Windows race6 selected telemetry/
+ingress checks including concurrent native snapshots; exact1.25.0 current2 ingress
+checks plus prior3 telemetry contracts PASS. Preparation failures (default cache
+AccessDenied, runner argument/CGO setup), initial resize timing failure and all
+earlier failed receipts remain distinct from passing test executions. No full
+P7/migration/application regression was repeated. Hosted CI for this epoch NOT RUN;
+prior8/8, remote settings and all deferred integration requirements remain.
+
+The maintainer subsequently explicitly authorized removal of unnecessary build
+artifacts. Exact manifests/path/no-reparse/untracked/exclusive-open checks passed;
+removed only `build/app/intermediates/` and the obsolete
+`build/core-race-fix-20261215/go-build-cache/`:9,419 files,
+3,258,468,002 logical bytes (3.258GB/3.035GiB). APK outputs, all P8/pre-P8 work,
+rollback/accepted/failed receipts, private data/configuration/keys, active tools,
+current/preview binaries, releases and compatibility resources remain. See
+[audit and cleanup receipt](BUILD_DIRECTORY_AUDIT.md). The old full-size snapshot
+is historical; ongoing cache growth prevents subtracting it into an exact current
+disk-usage claim. No other build tree was deleted or relocated.
+
+The installed app occupied43880; the maintainer closed it explicitly. The agent
+stopped only its own later development preview for the verified telemetry fix,
+using authenticated graceful shutdown and actual process retirement. The updated
+interactive preview is verified/running at `http://127.0.0.1:43880/p8.html`:
+runtimePID4824, authenticated status exit0/desktop/ok and four served assets equal
+current source. Direct owned-window capture (EdgePID13928/handle1312120) confirms
+actual CPU/RAM/application-disk values and build version; it stays private/ignored.
+Use [launch-preview.bat](../../launch-preview.bat); production defaults/binaries
+and independent Core remain. Home approval is pending before another redesigned
+screen. Evidence/rollback stays in the existing `build/p8-home-preview-20261215`;
+branch feature/p8-dynamic-ui/HEADc972a1d/index empty, no commit/push/merge/release/P9.
+Earlier sections below preserve their original source epochs.
+
+## Current Home - connected desktop preview; functional review pending
+
+15 December 2026. Latest maintainer correction requires working Home controls,
+smaller menu/title/search/tab text and NFC after USB. The maintainer explicitly
+approved normal desktop startup, including configured services/schedules. The
+updated opt-in `--p8-home` entry uses the existing desktop composition, same-user
+bootstrap/session and Edge/Chrome window mechanism; no second Core, authority,
+resource producer or permission store. The normal production entry stays on the
+existing UI. Root [launch-preview.bat](../../launch-preview.bat) now launches the
+connected preview at `http://127.0.0.1:43880/p8.html`; `--layout-only` retains the
+separate43881 presentation host. See [launch instructions](../guides/windows/HOME_PREVIEW.md).
+
+Ten registry widgets and the customizable original template remain. Home now
+uses one serial authenticated state feed, saved Workspace/Extension projections,
+exact device selection, explicit discovery/manual pairing, six mode-specific
+views, explicit NFC read and explicit real RAM/CPU/GPU metadata refresh. Backend
+errors, stale values/source times, expired authority and pending actions remain
+distinct. Nil discovery collections are accepted as empty without accepting
+missing/malformed fields. Failed saved-source refreshes preserve prior values
+as stale; failed/disconnected/aged monitoring is not displayed as a live reading.
+Reference samples remain exclusively in isolated visual fixtures.
+
+Existing Chat/Files, Camera/Screen, Audio/Calls, resources/extensions, AI, settings,
+logs and other working controls are reachable through fixed trusted semantic
+actions and an explicit visible handoff to the original controllers. Targets are
+revalidated by current ID/IP; no arbitrary URL/function or hidden iframe. WAN
+selection is restored only for Chat. This preserves access to the working flows;
+it is not completion of every P8-native screen. Home reuses the existing incoming
+media owner with Deny-first approval, explicit Allow/Stop, hidden/pagehide detach
+and an active-media navigation guard. No test activated physical capture, sent
+files/messages, called a real peer or read a physical NFC tag.
+
+Validation PASS:143 focused Node tests (Home adapters/panels, actions, session
+authority and existing incoming-media lifecycle);13 isolated real Edge checks
+for authenticated navigation/modes, delayed NFC, consent, compact layout,
+Windows reflow, serial feed and401 stop/no replay. Both exactGo1.26.12 and1.25.0
+passed2 desktop-entry and8 UI asset/entry checks. Final browser receipt:
+`build/p8-home-preview-20261215/browser-functional-2026-12-15T14-34-41-382Z`.
+The failed cross-document server-count assertion remains: a retired legacy
+request overlapped a new document; the corrected check measures each Home
+document's actual requests and retains the separate server-wide count. Other
+preparation/RED/failure receipts are preserved. In-app browser remains blocked
+before JavaScript by missing sandboxPolicy; the isolated existing Edge fallback
+ran these checks. No P7/migration/full application suite was repeated.
+
+Actual final previewPID13088: existing authenticated CLI status exit0/desktop/ok;
+three served Home assets match current source. Direct owned-window capture
+confirms Desktop API Connected with actual device/saved-entry data. EdgePID16512,
+windowhandle1378122 responds; Windows did not confirm foreground focus. The
+running preview remains open for maintainer interaction. The initial screen-copy
+did not prove the target window; the corrected direct HWND capture is retained
+locally as `Home-owned-window.png` and is private runtime evidence, not publishable
+fixture data. Existing production desktop/MCP binary hashes are unchanged.
+
+The [read-only build audit](BUILD_DIRECTORY_AUDIT.md) covers all observable root
+build entries:14,754,502,743 logical bytes/13.741GiB,191,098 files,240 major
+directories;75 denied ACL fixture directories and5 untraversed reparse entries
+make this an observed lower bound. All build files remain ignored/untracked.
+Per-directory sizes, dependency/protection classifications, regeneration candidates
+and retention proposal are recorded. No build file was deleted or relocated.
+
+Evidence/rollback remains under existing `build/p8-home-preview-20261215`, with
+prior cleanup/P8 beforecopies and checkpoints intact. Branch feature/p8-dynamic-ui,
+HEADc972a1d, index empty; no commit/push/merge/release/P9. HostedCI for this epoch
+NOT RUN; accepted8/8 retains its original source epoch. Remote settings and all
+Android/identity/WAN/storage/hardware/browser/deployed integration requirements
+retain their actual deferred/unresolved status. Home visual/functional approval
+is pending before another redesigned screen. Earlier sections are historical.
+
+## Current interactive Home preview launch
+
+15 December2026. Maintainer explicitly requested a running Windows desktop Home,
+the exact command/URL and a double-click launcher. Added root launch-preview.bat
+and a thin apps/windows/cmd/nearmitra-preview entry. It reuses existing Go embedded
+assets, localserver lifecycle, loopback ingress/session authority and the trusted
+Edge/Chrome app-window launcher. Dedicated address: http://127.0.0.1:43881/p8.html.
+Actual launch verified: hostPID23040 owns loopback43881; p8.html returns200 with
+the production Home entry/no fixture hook. EdgePID29184 window titled
+"NearMitra - Dynamic UI preview" is responding and was brought to foreground
+(nativehandle2294224). Running intentionally for maintainer interaction; no owned
+preview/browser process was terminated after this requested launch.
+This presentation-only process constructs no Core/resource/config/store/provider
+or IPC owner; saved API requests truthfully return unavailable. No sample data.
+The independent Core and production entry/default/binaries remain unchanged.
+
+Preview runs in its own console; Ctrl+C stops the owned HTTP host. Closing only
+the app window leaves that console running; stop it before launching another
+instance. An occupied port is reported without stopping another process. Build
+uses the already approved exactGo1.26.12, readonly/offline pins and an ignored
+build/windows/preview executable/cache. No tool installation or global change.
+
+Host/security validation PASS6top/10nested on exact1.26.12 and minimum1.25.0;
+one-use attachment, source/fixture/encoded aliases, host/origin/body/method gates,
+denied operational routes, no profile/global-owner mutation and actual HTTP
+retirement covered. Failed test-fixture preparation (absolute request URL and
+wrong method for an existing route) remains recorded; ingress was not relaxed.
+Evidence:build/p8-home-preview-20261215 and build/p8-home-preview-launch-20261215.
+See [launch instructions](../guides/windows/HOME_PREVIEW.md). Current visual review
+is of Home only; no next-screen/production replacement/physical/hosted acceptance.
+No commit/push/merge, remote settings, release or P9; deferred integrations remain.
+
+## Current Home - dynamic original layout; visual approval pending
+
+15 December 2026. Latest maintainer instruction authorizes the Home-specific
+registry/schema/layout subset of the preserved framework. Ten trusted reusable
+widgets now render the original Home arrangement as a versioned default template.
+Customize supports drag/swap/reorder, show/hide, bounded pointer/keyboard/form
+resizing, preview/cancel, undo/redo, original-template reset and presentation-only
+import/export. Save uses a captured revision under Web Locks; stale contexts
+cannot overwrite it. Without coordination, edits are explicitly session-only.
+
+The sidebar expands/collapses to an accessible icon rail; version is fixed in its
+bottom footer. Missing actual version displays unavailable. Windows widths reflow
+without whole-page zoom. The reference font is unknown; visual Bahnschrift/Segoe
+matching remains an approximation, not exact font recovery or final approval.
+
+Production contains no reference device/count/metric fixtures. Explicit Refresh
+uses only proven saved GETs /api/resources/workspace and /api/extensions through
+the existing local-session client. No initial/render/layout request, fresh read,
+capture/model action, polling, retry, new authority or backend was added. Scoped
+cached counts preserve their meaning; global trust/session/service/version/CPU/
+RAM/storage facts remain unavailable where unsupported. Operational Home controls
+remain disabled until their existing trusted controllers are adapted. The old
+functional index/app/style remain byte-identical and active by default.
+
+PASS:51 focused framework/Home Node checks (adapter14 rechecked after final text
+changes);14 actual isolated Edge checks, including pointer drag/drop, resize,
+keyboard focus, persistence/reload, two document contexts, poison import, label
+fit, high contrast/reduced motion and835/900/1200/1920 desktop widths. Seven Go
+asset/MIME/alias/embed/load-order checks PASS on each exact1.26.12 and1.25.0.
+869 protected non-UI/pin inputs, including all234 SDK files, remain byte-preserved.
+Limited public source guard PASS/0 findings; no full security clearance implied.
+
+Initial dependency-order, test-frame/selector, gesture tracking and text clipping
+failures remain in timestamped receipts. Renderer denial feedback now survives
+widget updates. No failed assertion was suppressed. No P7/migration/full app
+suites were repeated. Hosted CI for this epoch NOT RUN; prior8/8 retains its old
+source epoch. Remote settings and deferred integration requirements are unchanged.
+
+Evidence/owned rollback: build/p8-home-dynamic-20261215. Final browser receipt:
+browser-2026-12-15T13-46-36-331Z. Side-by-side comparison, collapsed-sidebar and
+production-unavailable screenshots are recorded in [the Home report](P8_HOME_ORIGINAL_REVIEW.md).
+Only Home is ready for visual review. Other screens and broader P8 remain held;
+no final visual acceptance or operational replacement parity is claimed. Branch
+feature/p8-dynamic-ui, HEADc972a1d, index empty; all changes remain local and
+uncommitted. No push/merge/release/P9. Earlier Home snapshots below are historical.
+
+## Current Home original reconstruction - local visual/affected gates PASS
+
+15 December 2026. Latest maintainer direction is one screen/mode at a time:
+ONLY Originals/01_CONNECT/01_Home_Original.png. The Home preview now matches the
+reference composition, connected-node logo, contextual icons, dense panels,
+navy/green palette and tuned Windows typography. Native1671x941 major regions
+match reviewed reference geometry within3px. User selected visual font matching
+because the original family is unknown; Bahnschrift/Segoe fallbacks are used.
+No claim of a recovered exact typeface or maintainer final visual sign-off.
+
+All device/status/count/readings are explicitly labeled REFERENCE fixtures;
+selection/filter/group/tab changes stay local. Network, read, capture, permission
+and customize commands are disabled. Existing index/app/style remain byte-identical
+and the working default. Other screens, general component expansion and P8-B
+remain held. Earlier partial chart/media/gallery work is preserved/unvalidated;
+none of its incomplete behavior is included in this Home verdict.
+
+PASS:30 focused Node;7 Go UI asset/whitelist tests on exact1.26.12 and1.25.0 each;
+4 offlineSVG checks;8 actual isolated Edge Home checks, zeroAPI/provider/model/
+capture/external-font requests; selected10glyph pixel coverage and screenshot
+visual review. Native geometry, label overflow and desktop1200/1920 scale checked.
+Initial unavailable icon-path requests, capability clipping and SVG inherited-color
+paint issue retain failure/diagnostic receipts; corrected native result passed.
+No completed P7/migration/full application suites were repeated.
+
+Core/runtime/protocol/Android/SDK234/pins and paused8 B source files are byte-
+preserved. Current branch feature/p8-dynamic-ui, HEADc972a1d, index unchanged;
+all cleanup/P8 changes remain local/uncommitted. No push/merge/release/P9. Hosted
+CI for this epoch NOT RUN; accepted8/8 remains its historical source result.
+Remote settings and all deferred integration requirements are unchanged.
+
+See [Home review/evidence](P8_HOME_ORIGINAL_REVIEW.md). Evidence/owned rollback:
+build/p8-home-original-20261215; final screenshot/receipt at
+browser-2026-12-15T13-12-50-439Z. Next is visual review/refinement of this Home;
+do not resume broader pages/B from older autonomous instructions. Browser skill
+connection remains blocked beforeJS; approved owned Edge fallback was used.
+
+## Current P8-A visual acceptance REOPENED; P8-B stopped
+
+15 December 2026. Latest maintainer instruction adds Microsoft Fluent UI System
+Icons, custom NearMitra SVG assets, a centralized icon registry and a professional
+component library reconciled with all20 original screen designs. Complete and
+validate these P8-A requirements before proceeding with B. Earlier P8-A PASS
+records remain scoped technical results, not final visual acceptance.
+
+Preserve/reuse the existing modular foundation and old functional default UI.
+Partial B schema/registry/dispatcher/renderer/widget source is retained locally;
+it is not embedded, loaded or accepted, and no further B implementation proceeds.
+Work remains exclusively on Windows Desktop. No Core/backend/Android changes,
+new runtime dependencies, remote push/merge/release or P9. Baseline/rollback:
+build/p8-a-visual-completion-20261215. Icon provenance/license review,20-screen
+visual/component audit and affected security/browser/visual checks are in progress.
+
+## Current P8-A foundation PASS; P8-B declarative framework in progress
+
+15 December 2026. Safe legacy cleanup PASS (details below). Implemented real
+modular themes/components/view lifetime/shell/navigation/assistant under
+apps/windows/internal/ui/web. Optional /p8.html is a presentation preview;
+existing index.html/app.js/style.css remain byte-identical and the active default.
+All20 reference destinations are present with honest pending/unavailable states;
+none is claimed as a feature replacement. The assistant starts collapsed, supports
+pointer/keyboard resize controls and Escape/focus return. No API/provider/capture
+call occurs during preview rendering/navigation.
+
+P8-A local gates PASS:24 Node tests including existing local-session regressions,
+six Go exact-embed/whitelist/MIME/alias/load-order tests, nine real Edge browser
+checks with owned synthetic profile. Actual clicks/search/all20 pages, measured
+dark/light text contrast>=4.5, inert poison labels, seven effective CSS viewport/
+DPI simulations, collapsed/reopened accessibility landmarks and selectable text
+passed. Screenshots visually reviewed; navigation/main now scroll independently.
+This is not screen-reader/physical/installed/OS-zoom certification.
+
+Original in-app Browser connection fails before JS (missing sandboxPolicy).
+Existing isolated Edge/CDP fallback passed; all owned browser processes retired.
+Initial sandboxed CDP timeout, a shell strict-mode syntax error and the mobile
+accessibility fixture's incorrect hidden-navigation expectation remain recorded.
+The syntax and fixture were corrected; no product assertion was suppressed.
+Exact runtime files replace wildcard embedding; tests/private/unregistered files
+are neither embedded nor served. Same local-session authority loads first.
+
+Next: P8-B bounded distinct schemas, sealed trusted widget registry, pure renderer
+and typed action dispatcher with poison/lifecycle/denied/stale/abort tests. Then
+P8-C through H follow their approved affected gates. No new dependencies, backend
+owner, permissions, stack or native detachable windows. Changes remain local and
+uncommitted on feature/p8-dynamic-ui; no push/merge/release/P9. Prior8/8 hosted
+acceptance is preserved for its epoch; this new epoch has hostedCI NOT RUN.
+Remote settings and all deferred integration requirements remain unchanged.
+Evidence/beforecopies/rollback: build/p8-dynamic-ui-20261215 and the separate
+build/pre-p8-cleanup-20261215. Earlier current entries below are historical.
+
+## Current pre-P8 cleanup PASS; incremental P8 implementation authorized
+
+15 December 2026. Latest maintainer approval authorizes final safe cleanup and
+P8-A through P8-H on feature/p8-dynamic-ui after each affected gate. HEAD remains
+c972a1d44354c6d3441bf6614520ce3fb0f35c85; local changes are uncommitted. No push,
+develop/main merge, release or P9. Earlier plan-only/held entries are historical.
+
+All eight named legacy roots are absent. Forty-two original design/reference
+files moved byte-for-byte to docs/design/windows/NearMitra_AI_Desktop_UI. Five
+verified duplicate public asset copies are locally preserved; canonical copies
+remain. Five argument/exit/export-compatible forwarders and their README now
+live in tests/compatibility/legacy-windows. Current fixed outputs moved intact
+to ignored build/windows/current; canonical build and strict live-fixture paths
+were updated together. External private client settings were not read/rewritten.
+The dormant native window icon fallback now points to its canonical asset; its
+resource-first and local-file fallbacks/ABI remain unchanged.
+
+Protected Windows artifacts/profiles/logs: 52,900 files/4,065,662,264 bytes moved
+intact to ignored build/legacy-local/nearmitra-windows-app with relative names,
+sizes, write times and attributes preserved. Root Android diagnostics/cache,
+generated Flutter/plugin/Dart state are separately archived, not merged into
+active apps. Only freshly verified zero-file scaffolds were removed; no private
+content, key, credential, source, user store or unknown executable was deleted.
+
+Affected validation PASS: 35 Node tests/0 fail/0 skip; three BAT forwarding stubs
+preserve arguments and exit37; CJS export/help/usage/I/O-error parity; changed
+Node syntax and12 PowerShell parse-only checks; three Go UI asset tests; both
+exact1.26.12/1.25.0 retain44 application packages and five identical per-compiler
+graphs; SDK234/licenses/workflows/module pins preserved; limited public source
+safeguards0 findings. Full P7/migration/Flutter suites were not repeated.
+
+Preparation failures retained: initial relocation order was corrected by restoring
+Windows staging before consumer transitions; one verification assertion expected
+a literal instead of the actual strict path.join; shared cache AccessDenied
+prevented initial graph discovery. Corrected source inspection and owned-cache
+runs passed without assertion weakening, global configuration or dependency changes.
+
+P8-A starts next: real modular themes/components/shell and secure per-file asset
+manifest, with old UI still the active default. P8-B through H remain pending
+their own gates. Browser connection failure is retained; actual-browser fallback
+must use an owned isolated fixture, never user profiles or physical resources.
+Existing8/8 hosted acceptance remains tied to its accepted source epoch; new
+cleanup/P8 changes have hostedCI NOT RUN. Remote settings and all deferred
+Android/identity/Nearby/WAN/ZIP/H:transfer/hardware/deployed requirements remain.
+Evidence/rollback: build/pre-p8-cleanup-20261215; inverse exact path manifest and
+owned hunks only, no reset/stash/history rewrite. Complete cleanup details are in
+[the inventory](LEGACY_ROOT_CLEANUP_INVENTORY.md).
+
 ## Current GitHub integration COMPLETE - validated main/develop; P8 implementation held
 
 15 December 2026. All eight required hosted checks PASS on final correction source

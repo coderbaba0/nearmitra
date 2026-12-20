@@ -2226,3 +2226,1809 @@ retain their status. Remote protections/security services retain their actual
 unchanged settings; manually require every project gate, never count disabled
 services as PASS. Evidence/scoped rollback: build/ci-ingress-close-fix-20261215,
 final-docs owned beforecopies/hashes; reverse only these continuity additions.
+
+
+## DEV-188 - Approved legacy retirement before modular P8 implementation (2026-12-15)
+
+The maintainer explicitly approves the cleanup inventory and subsequent P8-A
+through H with affected gates, superseding older P8-held wording. Retire the
+physical old roots after canonical consumers and inert compatibility tests pass.
+Archive ignored diagnostics/profiles/unknown binaries intact; remove only verified
+empty scaffolds. Preserve private configs, SDK234/licenses/module identity and
+history. Design42 hashes match; fixed output contract becomes build/windows/current;
+five forwarding entries move to tests/compatibility/legacy-windows. Private client
+configuration migration stays owner-controlled. No new dependency/stack/permission,
+native detachable-window commitment, remote push/merge/release or P9.
+
+Both exact compiler discovery graphs and44 packages match accepted closures;
+35Node/threeGo asset gates and inert forwarding checks PASS. Preparation/cache
+failures remain recorded. Prior8/8 hosted acceptance is historical for its exact
+epoch, not a test of this local cleanup. Root Go ignore remains a harmless defense
+against accidental reintroduction of legacy source; no competing implementation.
+P8 uses real modules under web/framework, components, widgets, shell, layouts,
+workspaces, windows, themes, adapters and grouped pages as implemented. Keep old
+UI active until parity/real-browser gates pass. Evidence and inverse rollback:
+build/pre-p8-cleanup-20261215. No full unrelated P7/Flutter reruns.
+
+
+## DEV-189 - Explicit modular assets and an opt-in foundation (2026-12-15)
+
+P8-A uses small scoped modules and a separate /p8.html presentation preview; the
+existing functional index/app/style remain the default and byte-identical. Exact
+per-file Go embeds and a URL/MIME manifest replace wildcard bundling, keeping
+colocated tests and arbitrary files out of the binary/HTTP surface. Authority
+still loads first; only canonical GET/HEAD assets are served. No new API, token
+store, provider request or parallel media/controller owner. Foundation gates:
+24Node/sixGo/nine real isolated Edge browser checks PASS with explicit synthetic,
+accessibility/viewport and in-app connection limitations. Failures preserved.
+P8-B starts only after this gate; backend feature parity remains pending E-H.
+
+
+## DEV-190 - Reopen P8-A visuals before further B work (2026-12-15)
+
+Latest maintainer correction adds Microsoft Fluent UI System Icons, custom
+NearMitra SVG assets, centralized icon construction and professional reusable
+components aligned with all20 original screens. Existing foundation is reused;
+prior technical PASS remains historical and is not final expanded visual
+acceptance. Stop B; retain its partial unembedded source without changes.
+All new work is Windows Desktop presentation only. Curated static Microsoft
+SVGs are pinned/licensed with no package install; custom vectors are passive,
+scoped and theme-aware. Actual browser/accessibility/visual and asset security
+checks must pass before B resumes. No Android/Core/backend/dependency/permission,
+remote push/merge/release or P9 expansion. Evidence/owned rollback:
+build/p8-a-visual-completion-20261215; existing cleanup history remains preserved.
+
+## DEV-191 - Original Home is a template over trusted reusable widgets (2026-12-15)
+
+Latest maintainer direction authorizes the necessary Home-specific registry,
+presentation schema, renderer and layout/workspace subset of preserved P8 work.
+Keep all ten Home widgets reusable; the original arrangement is a versioned
+customizable template rather than fixed dashboard markup. Reuse actual widget
+nodes during move/hide/resize. Presentation history/import/export contains only
+trusted IDs/slots/bounded sizes; no executable code, targets, credentials or grants.
+
+Capture the edit revision and compare/write the whole record under one Web Lock.
+Without locks use explicit session-only edits, not a localStorage read/write race.
+Pointer movement retains a scalar draft and commits one bounded command on release;
+keyboard and form alternatives remain available. Owned document pointer listeners
+survive focus/reparenting and retire with the editor. Corrupt/version/quota/conflict
+errors preserve the last working presentation and never report successful saving.
+
+Reference facts exist only in tests/fixtures/home-reference.cjs, outside the
+runtime asset tree. The production entry always supplies the existing session
+fetch port and no fixture hook. Explicit Refresh queries only proven saved
+Workspace/Extension GETs; mount/render/layout restore makes zero requests.
+No guessed live totals/version/metrics, fresh operations, retry or new authority.
+Operational controls await existing trusted controller adaptation; old functional
+index/app/style stay default and byte-identical. Sidebar version is bottom-fixed,
+with an icon-only collapsed rail and responsive Windows layout. Original typeface
+is unknown; PNG-based font matching does not claim exact font recovery.
+
+Current validation:51 focused Node, adapter14 after final text,14 actual browser,
+7 Go asset tests per exact compiler. Hosted CI NOT RUN for this epoch; old8/8,
+remote settings, deferred integrations and869 protected non-UI inputs retain
+their exact status. Evidence/owned rollback:build/p8-home-dynamic-20261215.
+Visual comparison is awaiting maintainer approval; other screens/broader P8 held.
+No commit/push/merge/release/P9 or new dependency/backend/native window mechanism.
+
+## DEV-192 - Interactive Home uses an isolated presentation host (2026-12-15)
+
+Maintainer requested an actual running Home, current P8 entry and double-click
+launcher. Use a thin development command under apps/windows/cmd so the existing
+internal UI assets and window launcher remain reusable. Reuse localserver,
+localingress, localauthority and localapi session exchange rather than introducing
+a static Node server, fabricated backend or new authentication logic. Bind only
+127.0.0.1:43881. No bootstrap IPC pipe, Core/resource/config/store or provider is
+constructed; known saved GETs return authenticated503 unavailable, and operational
+APIs remain absent. The preview's client-attachment authority is confined to its
+own origin and grants no resource operations. Tickets are never printed/persisted.
+
+Root launch-preview.bat builds only ignored build/windows/preview output with
+the existing approved compiler and readonly/offline dependencies, then opens the
+existing Edge/Chrome app window. The console owns lifetime; Ctrl+C joins cleanup.
+It never overwrites existing production binaries or stops an occupied service.
+No new native detachable window stack, library dependency or production default.
+Six host/security tests including10nested ingress cases pass on both exact
+compilers; failed fixture setup remains recorded. Other screens await Home review.
+
+## DEV-193 - Home reuses the normal runtime and existing functional controllers (2026-12-15)
+
+The maintainer requires functional feature access as well as visual similarity,
+compact typography and NFC after USB, and explicitly approved normal configured
+startup services/schedules. Add opt-in --p8-home to the Windows desktop entry,
+preserving default index.html, independent Core and existing production binaries.
+Reuse the verified same-user attachment/session and window launcher. No second
+resource/permission/session owner, stack change or dependency is introduced.
+
+Use one serial Home state feed and fixed saved/mode APIs; native metadata reads,
+scan/manual-pair/NFC/monitoring remain classified explicit effects. Render source
+times, failed/stale prior values and scoped counts honestly.401 closes admission
+without automatic replay. A trusted semantic action can open one visible existing
+controller using a strict short-lived navigation intent; exact current ID/IP is
+revalidated, and final send/capture/read consent remains in that controller. WAN
+selection restoration belongs only to Chat. No hidden legacy iframe, arbitrary
+function/URL dispatch, reference facts as runtime data or invented backend feature.
+
+Home incoming media reuses the existing IncomingMedia owner and its single UI
+lease. Deny is initially focused; only explicit Allow reaches its existing capture
+path. Stop/hidden/pagehide cleanup and busy navigation guards preserve ownership.
+Native replacement screens are not completed by the interim visible handoff.
+
+143 focused Node and13 isolated Edge checks pass;2 desktop-entry/8 asset checks
+pass on exact1.26.12 and1.25.0. Retain initial RED/preparation/browser failures;
+correct the server-wide cross-document request assertion to measure each Home
+document's actual serial requests, retaining both metrics. Actual running desktop
+status/assets/direct window capture confirm connected real-data Home; no physical
+send/capture/tag-read validation is claimed. In-app browser remains blocked before
+JS by missing sandboxPolicy; existing Edge fallback is qualified separately.
+
+Root build audit is metadata-only:13.741GiB observed lower bound, all build files
+ignored,75 denied ACL directories/5 untraversed reparse entries protected. Retain
+all current P8/private/compatibility/rollback/acceptance material; no deletion or
+relocation is approved. See BUILD_DIRECTORY_AUDIT.md. No per-test permanent root
+milestone folders are needed; current receipts reuse the existing Home evidence
+root. Hosted CI for this epoch NOT RUN, prior8/8/remote settings/deferred integrations
+unchanged. No commit/push/merge/release/P9; next redesigned screen awaits Home review.
+
+## DEV-194 - Home polish preserves real metadata and approved cache cleanup (2026-12-16)
+
+Apply screenshot feedback to reusable Home modules: concise row status plus
+detailed trust tooltip, trusted platform icons/text avatars, bounded presentation
+pins, viewport-fill region heights retaining saved minima, thin scrollbars,
+Internet label, aligned footer and semantic theme colors. Reject encoded pin keys
+over512 characters before writing the shared store; preserve previous pins on
+failure. Content minimum900x640 uses scrolling/resize guidance; no native OS
+resize restriction or new detachable-window mechanism is claimed.
+
+Read actual build/memory/system CPU counters/application-volume capacity through
+the existing authenticated analytics route's fixed Home view. It skips unrelated
+model/provider/device enumeration. First/failed measurements remain unknown;
+valid zero and stale prior results remain distinct. Concurrent CPU snapshots must
+not move the sampling baseline backwards. Initial live review caught an unlisted
+new endpoint proposal; preserve that receipt and retain the exact ingress policy.
+Regression exercises real authority/ingress rather than only mock API fixtures.
+
+146 focused Node,17 isolated Edge,12 normal Home/ingress,6 selected race and2
+current minimum ingress checks pass; earlier3 minimum telemetry checks remain
+separate. Current interactive runtime status/assets and private native window
+capture confirm actual footer values/version. No physical operation, hosted CI,
+full migration/P7 rerun, next-screen acceptance or release readiness is inferred.
+
+The maintainer explicitly requested removal of unneeded build files after the
+read-only audit. Delete only manifest-verified app/intermediates and old
+core-race-fix compiler cache:9,419 generated files/3,258,468,002 logical bytes.
+Fresh absolute boundary/no-reparse/unchanged metadata/untracked/exclusive-open
+checks gate deletion. Preserve app outputs/APKs, all P8/pre-P8/rollback/evidence,
+private data/config/keys, active tools/current binaries/release and compatibility
+resources. Full inventory stays historical; no current-size estimate is promoted
+to a measured free-space result. All source/history/index/remote settings remain;
+no commit/push/merge/release/P9. Home visual/functional approval is next.
+
+## DEV-195 - Compact Home shell, observed header state and retained UI ownership (2026-12-16)
+
+Latest maintainer feedback reduces expanded navigation to224/208/196px, tightens
+icon/brand/group gaps, improves light search/key-hint contrast and keeps a78px
+collapsed rail. Home title/icon and unboxed actual version are compact; full build
+metadata stays in the tooltip. Connecting things and the reusable6s RGB LED mark
+are decorative. Keep the existing trusted icon geometry/provenance, visibility
+pause and reduced-motion/forced-color fallbacks; no unrelated widget animations.
+
+Theme actions use the existing fixed authenticated API, including its empty200
+response. Publish/store preference only after success; reject arbitrary values,
+retain the last appearance and show failure on save errors. An override fences
+older in-flight state snapshots without changing backend authority or promising
+native-store rollback. Notification state counts only observed unread messages,
+pending calls and the existing media-consent owner. Preserve read-marker/partial-
+history semantics and disclose no chat payloads in the badge/popover. No duplicate
+incoming-media lease, new notification service or fresh physical operation.
+
+Reuse footer nodes keyed by metric ID with fixed tabular slots, so0-to100 values
+cannot move neighboring items. Connected · Local identifies authenticated desktop
+HTTP loopback; never infer physical Wi-Fi/LAN/WAN from the selected view. The
+app-only viewport guard uses its own browser resize API with coalescing/no-repeat
+protection and scoped cleanup. Two actual headed resizes correct to900x640 content
+at DPR1; disposal prevents later correction. Ordinary tabs retain canvas guidance.
+Do not introduce cross-process native hooks, another host or multi-DPI claims.
+
+Expanded checks found seven incomplete editor test-fixture failures and actual
+Escape failure after a focused history control was disabled. Preserve receipts;
+model real document/pointer events in the local fixture, and listen for Escape
+at the owning document while honoring defaultPrevented consent/dialog handlers.
+Move/undo/redo/cancel retains widget identity and returns focus without saving.
+Final171 focused Node and24 isolated Edge checks PASS, including five laptop/
+desktop sizes, readable light search and RGB phases. Four asset/load-order checks
+per exact compiler remain valid for unchanged registration; final preview build
+and actual served source comparison pass. The in-app browser metadata blocker,
+hosted CI NOT RUN/current epoch, historical8/8 and deferred integrations stay
+explicit. Production defaults/binaries/Core/SDK/pins/history remain; rollback only
+matching owned hunks in the existing Home evidence root. Other screens await Home
+approval; no further cleanup, commit/push/merge/release/P9.
+
+## DEV-196 - Restore Home scale and correct responsive toggle ownership (2026-12-16)
+
+The maintainer rejected the boxed brand and shrinking menu/icon/top-brand sizes.
+Restore original16px menu/24px icons,48px mark/20px title and prior top spacing.
+Only excess horizontal space changes: expanded280→260px and icon/text gap32→20px.
+Remove size-shrinking laptop rules; preserve light-theme search fixes, colors,
+existing header controls, short version and stable telemetry slots.
+
+Manual toggling must not disable responsive behavior for the view lifetime.
+Keep presentation-only width state:1100px and below uses the78px rail; crossing
+the boundary or further shrink after a narrow-window manual expansion returns
+to automatic state. Same-width/height-only changes retain manual intent. Grow
+above the threshold to restore the full menu. Scope owns resize registration;
+unchanged mode reuses the existing toggle icon and nodes.
+
+Remove the plate/rect entirely. LEDs use one-quarter of the original node radius
+and tiny white cores; both share exact node centers. Hollow cyan rings/wire retain
+trusted geometry, with stronger RGB light falloff and soft attack/decay along
+the existing6s signal sequence. Keep hidden/reduced-motion/forced-color guards.
+No generic widget animation, additional icon catalog, backend or dependency.
+
+7 affected Node/25 isolated Edge checks PASS: restored dimensions, label fit,
+centered/unboxed LEDs and phase samples, manual-toggle/shrink/grow behavior,
+five widths and existing Home actions/customization/consent/theme contracts.
+Broader171-test/backend/asset evidence keeps its prior epoch. The first batch
+launcher did not retain a runtime; direct current-executable launch with private
+logs reports desktop/ok and matching served assets. Keep both launch receipts;
+no installed app was stopped. Hosted CI NOT RUN/current epoch; historical8/8,
+remote settings and deferred integrations unchanged. Source/binary/history guards
+and matching beforecopies remain in the existing Home evidence root. Other
+screens await approval; no cleanup/commit/push/merge/release/P9.
+
+## DEV-197 - Semantic interaction surfaces and compact themed assistant (2026-12-16)
+
+Apply the maintainer's UI-only feedback through shared semantic tokens for
+container/control borders, hover/pressed fills and selected variants. Home
+container lines use container tokens instead of the stronger control stroke.
+Surfaces and subtle shadows separate sections; selected fills/markers and keyboard
+focus remain explicit. Enabled existing buttons/tabs/links/summary actions get
+feedback; static/disabled views stay passive. Use low-specificity common selectors
+so selected/primary variants retain their intended colors. No layout movement,
+typography change, backend action or pointer-triggered resource operation.
+
+Refine the existing assistant as a340x236 compact/420x292 expanded nonmodal panel.
+Use inherited theme surface/ink, a named expand/restore icon, close icon, concise
+My AI and Nearby AI copy and the existing AI Agent handoff. Keep native CSS resize,
+Escape/focus return, scope cleanup and inert mount. No prompt/model/resource API,
+new icon catalog, dependency or extra resource/permission authority.
+
+12 affected Node and28 actual isolated Edge checks PASS, including both themes'
+hover/pressed/selection/focus/geometry, passive disabled/static views, subtle
+container stroke, assistant readability/resize/Escape and high-contrast/motion
+guards. Preserve early pointer/scroll targeting failures, Windows fixture-codepage
+failure and the selected/primary cascade correction. Exact assertions remain.
+Existing approved compiler rebuilds only the ignored development preview; current
+status/public source hashes match. Production binaries, Core/SDK/pins/history and
+all prior evidence remain. Earlier broad/P7/migration tests retain their epochs;
+hosted CI NOT RUN/current epoch, historical8/8 and deferred integrations unchanged.
+Other redesigned screens await Home approval; no cleanup/push/merge/release/P9.
+
+## DEV-198 - Functional original Devices through shared dynamic UI (2026-12-16)
+
+The maintainer authorized the next CONNECT Devices screen after reviewing Home.
+Use the actual second original reference and preserve Home/production default.
+Extract only the reusable desktop chrome, retaining a Home compatibility facade.
+Prepare seven schema/registry widgets and their presentation layout off-DOM before
+replacing the current view. One controller/state feed, authority attachment and
+root incoming-consent owner survive same-document Home/Devices navigation.
+
+Reuse existing state/WAN/hardware APIs and fixed explicit scan/pair/action routes.
+Only a Devices-specific projection exposes validated display address/actionability;
+the Home saved snapshot retains its previous address/raw-ID boundary. Exact
+reported-online Nearby media handoffs retain identity+address through selector
+refreshes; missing/replaced/offline/local/WAN targets clear instead of choosing a
+fallback. A real trusted operator selection releases the presentation fence.
+No synthetic change/capture, backend authority, protocol or provider is added.
+
+Devices search/filter/list/cards/pins and selected details are functional. Quick
+actions/resources/preview reach existing visible controllers and consent rather
+than declaring working features unavailable. Reference groups/trusted totals/
+battery/storage/uptime and generic per-device sessions are not invented. Keep
+identity unverified and access unchecked until the existing operation checks it.
+
+The reference split is a customizable default: bounded30-50% inventory width,
+optional-panel order/visibility, undo/redo/reset/cancel/save. Persist only trusted
+presentation fields with revision and complete-record comparison under Web Locks.
+Conflicts/quota/poison retain prior accepted storage/draft; unsupported storage
+uses session-only mode. Pointer drag/resize and generalized docking remain pending.
+Explicit embed/whitelist/dependency order excludes unit/fixture files from serving.
+
+91 focused Node,29 actual isolated Devices Edge,28 preserved Home Edge and4 asset
+tests on each exactGo1.26.12/1.25.0 PASS. Checks include stale-target rejection,
+exact Chat/Camera/Mic handoffs, genuine storage failures, one retained deny-first
+consent lease and no capture. Preserve all initial failure/preparation receipts,
+including editor error-layer correction; no assertion removal or failed-check
+bypass. In-app browser metadata remains blocked; isolated Edge proof is qualified.
+
+Only the verified owned preview was gracefully retired and rebuilt. Current
+desktop/ok plus eleven served asset/source comparisons PASS. Persistent desktop/
+MCP binaries, protected Core/SDK/pins/private data/HEAD/index/history remain.
+Hosted CI current epoch NOT RUN; historical8/8 and all deferred integrations keep
+their actual status. Evidence/beforecopies reuse the Home root; see Devices review.
+Devices visual approval precedes the next redesigned screen. No cleanup, new
+dependencies/backend, commit/push/merge/release/P9.
+
+## DEV-199 - Original Device Groups with honest backend boundary (2026-12-16)
+
+The maintainer requested the next CONNECT screen. Implement eight trusted Groups
+widgets over the same saved snapshot/shell/feed/consent, with the original layout
+as a customizable default. Audit found no production group CRUD/membership/share/
+join/bulk/workflow service. Transport group owner, source categories, synthetic
+Core fixtures and resource/UI workspaces are not device-group authority. Keep
+unsupported controls disabled and group facts unavailable; no sample groups,
+membership persistence, implicit permissions or workflow execution. Existing
+individual features remain reachable through Devices and exact-target handoffs.
+
+Extend the shared layout using compiled Devices/Groups profiles only. Devices
+retains byte-compatible v1 records/defaults/key/lock. Groups has fixed8nodes,
+mandatory3/optional5,28% width with22-40% bounds, separate storage/lock and upper2/
+lower3 default geometry. Persist only bounded presentation fields. Retain undo/
+redo/cancel/save/conflict/quota semantics; no pointer drag/resize/docking claim.
+Groups consumes no Devices-only address projection. Named planned descriptions
+are passive searchable previews, with no Apply or local group store.
+
+Actual browser validation found a shared feed timer surviving authority denial
+when the incoming-media consumer saw401 first. Existing authority already blocked
+network replay. Preserve RED offline!=denied; a typed bounded local wrapper error
+now reaches the existing controller denied path and retires the timer. Transport
+failures and abort behavior remain; no text parsing or new grant/permission/API.
+137 focused Node and19 Groups/28 Home/29 Devices actual Edge checks PASS, plus4
+Go asset tests on both approved exact compilers. Earlier fixture media-count,
+native-modal/focus and search-case expectations remain retained failures, distinct
+from the actual denial fix. No test assertion was suppressed to mask that failure.
+
+Only owned preview rebuilt/restarted; desktop/ok and15served asset/source hashes
+match. Production binaries/Core/SDK/pins/private data/index/history preserved.
+Hosted CI current epoch NOT RUN; historical8/8 and deferred integrations retain
+their actual status. Evidence/rollback reuse the Home root and before-groups-screen.
+See Groups review/comparison; next screen awaits visual review. No cleanup, new
+dependency/backend, commit/push/merge/release/P9.
+
+## DEV-200 - Functional Chat and Files over existing contracts (2026-12-16)
+
+The maintainer requested the next CONNECT original. Implement six trusted widgets
+and a separate private Chat adapter; preserve the original full UI. Reuse routing,
+transfer and coherent-history modules, local authority and the shared shell/feed.
+One active private subscriber is awaited after the existing parallel metadata
+batch before the next feed tick. Message bodies/paths/targets stay out of Home
+and presentation persistence. No new backend, permission authority or hidden
+legacy controller. Exact claims remain metadata rather than authenticated identity.
+
+Nearby native text/reply/reaction and explicit file/folder/upload operations reuse
+fixed existing contracts. Keep storage failure, ambiguous message IDs, pending
+body ownership, identity replacement, drafts and delivery uncertainty. No render/
+layout/selection-triggered send or automatic application resend/WAN fallback.
+Original WAN WebRTC/outbox/advanced forward/attachment/typing/read-marker and full
+controls remain reachable through visible exact-target handoffs until native
+replacement passes. Native Downloads/Explorer reuse configured-folder opening.
+Group/shared catalogs remain planned; sample chats/transfers/encryption are not
+runtime truth. Cached message/filename search has a retained RED/GREEN; query
+never issues a request or changes selection/draft.
+
+Chat profile uses27% default width bounded22-35%, separate key/lock, mandatory
+stats/list/selection/thread and two optional right panels. Composer/draft DOM
+identity survives layout preview/save/undo. Persist only trusted presentation
+fields. Pointer drag/resize/docking and final P8-H acceptance are not claimed.
+UTF-8/node-bounded projections disclose long-text fallback without deleting data.
+Locale short times retain original ISO metadata; malformed times stay unknown.
+
+Affected Node, actual Edge Chat and Home/Devices/Groups preservation checks pass;
+exact counts, source epochs and commands are indexed in the Chat review/final
+receipt. Both exact compilers pass four asset/order/security tests. Preserve all
+fixture/preparation failures and browser transport controls: one JS fetch can
+produce repeated same-UUID HTTP observations on headerless TCP failure in both
+legacy-shaped/new paths. No end-to-end at-most-once guarantee, transport workaround
+or weakened uncertain-delivery policy is inferred. Partial-response loss retains
+the explicit single-request/no-application-retry test. Physical/deployed gates
+remain unchanged.
+
+Only verified owned preview is gracefully rebuilt/restarted. Original default/
+production binaries/Core/SDK/pins/licenses/private data/index/history remain.
+Hosted CI current epoch NOT RUN; historical8/8, remote settings and deferred
+integrations retain their actual status. Evidence/rollback reuse the Home root
+and before-chat-screen. No cleanup/commit/push/merge/release/P9. Chat visual review
+precedes the next redesigned screen.
+
+
+## DEV-201 - Stable Chat presentation and contextual controls (2026-12-16)
+
+Follow the maintainer's correction of Chat proportions, conversation movement,
+message tools and shared visual polish. Keep all six trusted widgets/controllers.
+Discovery order must not reorder accepted canonical conversation IDs. Default
+unsaved list width22%, centre/aside1.8:1; preserve every valid saved v1 layout.
+Do not sort/recreate rows on every poll. Safe existing avatar text and fixed icons
+stay inert; pins are bare icons and session-only as before.
+
+Use one reusable source-bound message tool component for hover/focus/context menu
+and touch long press. Fixed opaque references drive original reply/reaction and
+full accepted-text Copy; no descriptor URL/function or partial-projection copy.
+Preserve keyboard dismissal/focus, hold cancellation and disposal. Missing
+per-message deletion cannot map to destructive history clearing. The explicit
+audio-file chooser reuses upload, without claiming voice recording/capture.
+Advanced WAN/forward/attachment/clear functions retain visible old-controller
+handoffs. No backend, permission, dependency, resource owner or hidden UI is added.
+
+Reuse original incoming-read marker IDs/baseline semantics with bounded storage;
+only selected visible Chat acknowledges completed incoming items. Use actual
+typing_peers and existing throttled target-bound typing controls on explicit user
+input. One request plus coalesced intent and inactivity timer are retained; stale
+identity, hidden/deactivation and real request cleanup remain honest. No new feed.
+
+Add a shared decorative cyan/blue curved wave and compact colorful existing SVG
+assistant, with theme/hidden/reduced-motion/forced-color support. Only that
+decorative accent uses a moving gradient; flat card surfaces remain. New seven
+custom passive SVG glyphs use the existing offline compiler/central registry.
+Pinned Microsoft provenance and third-party notices remain exact.
+
+Preserve failed receipts: initial visual expectations were updated for authorized
+geometry/palette changes; a later real duplicate error toast obscured the send
+button in uncertain-send testing. Keep send failures in the existing composer
+notice and separate clipboard denial feedback. Add its regression; final281 Node,
+24 actual Edge Chat and28 Home preservation checks PASS. Other scoped asset/icon
+checks and2 clean captures are indexed in the Chat review/final receipt. These
+are not physical/deployed/full-app or new hosted CI acceptance.
+
+Rebuild/restart only the verified exact owned preview. Production default/binaries,
+Core/SDK/pins/private data/index/history remain. Historical8/8 hosted CI, remote
+settings and deferred integrations keep their actual status; current hosted CI
+NOT RUN. Reuse the existing evidence root and hash-matched before-chat-polish
+rollback hunks; no cumulative reset, cleanup, commit/push/merge/release/P9.
+Running Chat visual review remains the next step.
+
+## DEV-202 - Selected-peer Chat files and retained controls (2026-12-16)
+
+Maintainer authorized narrowly necessary chat/file backend work. Keep one existing
+authority/feed/history/transport owner. Right tabs/collapse, compact composer,
+shared avatars, hidden-list presentation state and source-owned pattern are modular
+views. New folder multipart stage reuses existing attachment/quota/wire policy;
+linear component validation bounds deep-path cost without a new quota. Exact local
+transfer references operate actual admitted owners, retain pending/fault cleanup
+and never imply rollback. Pause needs a separate negotiated compatibility policy.
+
+Extend clear with exact explicit IDs and atomic accepted history revision, preserving
+legacy forms. Frontend confirmation captures current claim/set/revision and excludes
+late prior reads. Retain the resolved attachment identity through source inspection;
+never reselect metadata by a later IP occupant. Protect original116-route fixture
+and add explicit two-route isolation cases, rather than regenerating the golden.
+
+Final layered validation:410Node,32Chat/28Home Edge,2captures; UI+transfer504normal/
+504race0warnings/33minimum, vet0. Review RED/failure receipts remain. No full P7/
+migration rerun, hardware/deployed claim, new permission/dependency, cleanup or Git
+publication. Current preview26520/37assets verified; production/Core/history/pins
+preserved, hostedCI NOTRUN/historical8of8 unchanged. Rollback only hash-matched
+before-chat-refinement owned hunks/files together, never user data or cumulative
+work. See P8_CHAT_ORIGINAL_REVIEW.md and chat-refinement-final-result.json.
+
+## DEV-203 - Original Camera presentation and retained media owners (2026-12-16)
+
+The maintainer authorizes the next CONNECT original. Add a private active-only
+metadata adapter and six schema/registry-bound widgets using the existing shell
+and per-page layout engine. Existing global media owners remain behind explicit
+visible handoffs until native replacement is validated; never load a hidden legacy
+controller or second consent/poller. Camera records and frame metadata are unknown
+unless reported. Backend CCTV flags remain explicitly scoped owner facts, not
+browser-local tracks/recording or a universal catalog. Screen sharing is an existing
+call operation: open Audio/Calls, retaining its connected-call/browser-picker gate.
+
+Use exact opaque source refs and frozen existing selection intents. Preserve the
+selected target before the24-card cap; a beyond-bound target RED caught and fixed
+the ordering bug. Closed presentation records hold no routes/tokens/media/targets.
+Fix camera-specific100%-height inheritance; Quick Actions uses intrinsic height,
+with a live-area ratio/title geometry regression. Other pages retain their owners.
+
+Validation:443Node;21Camera/28Home/32Chat real Edge;3approval checks;4assets per exact
+compiler. Preserve failures and limitations; no full P7/migration/race or current
+hostedCI claim. Preview5088/42assets verified, production/Core/SDK/history preserved.
+No next screen, cleanup, Git publication, release or P9. Roll back only matched
+before-camera hunks/new modules together; never user data or cumulative source.
+See P8_CAMERA_ORIGINAL_REVIEW.md and camera-final-result.json for exact receipts.
+
+
+## DEV-204 - Original Audio presentation and retained call/audio owners (2026-12-17)
+
+Continue the authorized final CONNECT original through seven trusted widgets and
+one active-only private metadata adapter. Reuse the existing serial state and
+Workspace fetch, single consent lease, current call/native/wireless audio owners
+and explicit fixed visible legacy controls. Source/output IDs are opaque; selected
+Nearby refs remain exact across discovery changes and before the24-row cap. Current
+call controls carry no unrelated selected peer. History uses a fixed source-owned
+Recents Calls focus bridge only. No mount/selection/tab/layout starts capture,
+playback, calls or workflow. Explicit existing output GET is metadata only.
+
+Use a separate bounded presentation record for the three-column default, optional
+positions/visibility and calls-list22-35% width. Existing editor/undo/revision and
+node ownership stay. Native observations need coherent version/time/activity;
+unknown does not become speech/audibility/readiness. Omit seeded history/levels,
+reference photos/E2E/timers/rooms and unsupported recording/mixer/group operations.
+Retain initial sorting, registry-ID/icon-size failures and Edge preparation failure.
+Final497Node;20Audio+7visual,28Home/21Camera/32Chat Edge;4asset checks per exact
+compiler PASS. Production/default/Core/SDK/private data/history preserved; only
+preview rebuilt and46served assets verified. No new hostedCI/fullP7/migration/race
+or hardware/deployed claim. See P8_AUDIO_ORIGINAL_REVIEW.md/audio-final-result.json.
+Rollback only matched before-audio owned hunks/new modules together, never cumulative
+source or private data. No cleanup, commit/push/merge/release/P9/following screen.
+
+
+## DEV-205 - Direct P8 Audio and Calls, no legacy UI handoff (2026-12-17)
+
+The maintainer explicitly rejects handoff-only acceptance and authorizes complete
+existing Audio/Calls functionality inside the new module. Reuse the actual
+NearbyCall/SignalFeed/AudioCapture/NativeAudio/WirelessAudio engines with private
+orchestration ports and single current owners. No new backend/permission/dependency
+or protocol is added. New Call/Settings and both deny-first native dialogs dispatch
+fixed trusted commands. Existing source/output/workflow APIs are explicit, media
+never starts on mount/import, and raw device/peer IDs stay outside schemas/storage.
+
+Retain OS permission, delivery/body/native read/context/getStats cleanup through
+actual completion; Stop does not imply remote acknowledgment. Revalidate exact
+setup identity after permission before invitation/offer; preserve its demonstrated
+late-target RED and corrected call/incoming/wireless regressions. Offline known
+routes keep existing explicit compatibility. Current-call actions retain their
+owner independently of selection. RTP/mic metrics must be measured; memory history
+contains actual observed calls only. Windows IMM output IDs select native capture,
+not playback sink; mute/PTT backend flags remain metadata, not a new authority.
+
+Final564Node/55files,26direct Edge+6dialog checks and scoped compiler asset gates
+PASS; prior Home/Chat/Camera checks preserved. Actual hardware/phone/deployed tests
+are NOT RUN here. Current hostedCI NOTRUN, historical8/8/deferred requirements stay.
+Only exact owned previews replaced, production/Core/private data/SDK/history stay.
+See P8_AUDIO_ORIGINAL_REVIEW.md/audio-functional-final-result.json. No cleanup,
+Git publication, release, P9 or next screen; direct running review remains next.
+
+
+## DEV-206 - Selected calls, shared activity and global request notices (2026-12-17)
+
+The maintainer requires direct use of an already selected peer and one global
+bottom-right call/message/request surface. Reuse the single state/signal/media/
+consent owners and trusted source-owned actions; no UI descriptor supplies an API,
+route or executable callback. An absent/local peer keeps the chooser. Shared
+activity visuals project actual phase/live state, explicit refresh pending and
+motion/theme/visibility guards, without claiming measured sound or throughput.
+
+Add a bounded opt-in recent metadata projection on the SAME authenticated state
+route and cached HistoryManager: newest64 incoming non-AI fields only, independent
+revision, no body/attachment/store/provider/poll/new endpoint. Oldest-first128
+history cannot observe newer arrivals. Matching revisions require no history
+scan/copy. Retain existing default/continuation contracts, quiet initial baseline,
+finite dedupe and the explicit limitation: observed window, not durable inbox or
+complete unread count. This narrow read-only integration implements the requested
+message notices; it adds no send/control capability, permission or authority.
+
+Notification actions revalidate captured invitation/request/known-or-saved peer.
+Missing targets never open an unrelated thread; offline Chat is read-only and
+same-IP identity replacement is stale. Dismissal is presentation only; failed/busy
+Open retains its notice. Answer explicitly mounts Audio and retains OS consent;
+wireless/media Review uses the original consent owner. No focus stealing, sound,
+OS permission or passive capture. One global SignalFeed persists across inactive
+pages; no second audio engine, backend session or resource owner is introduced.
+
+Actual Edge found immediate wireless Review > Decline rejected before page state
+refresh. Reuse the already connected global media owner's truthful projection on
+Audio activation; fresh starts still require fresh exact source refs. Preserve
+that failure and its held-page-state regression.645Node/60files,21Edge+3capture,
+Go scoped27 normal/race/minimum and4asset checks per compiler PASS. Hardware and
+current hostedCI are NOTRUN; historical8/8/deferred gates keep actual status.
+
+Current Home28/Chat32/Camera21 browser preservation PASS. Inherited fixtures
+receive valid empty passive SignalFeed metadata and replace the superseded Home
+popover/unread-count expectation with the new observed global-notice behavior.
+Explicit bell focus skips hidden controls; Escape/dismiss restores the bell.
+Consent/private-body/identity/paging/delivery assertions remain; failed preparation
+and obsolete-fixture receipts are preserved. No actual device was activated.
+
+Rollback the matched before-audio-feedback patch/new files and shared embedding
+as one set, preserving all earlier P8/user source, private data and Git history.
+Only the verified owned preview is replaced. No cleanup/commit/push/merge/release,
+P9 or following screen. See P8_AUDIO_ORIGINAL_REVIEW.md and audio-feedback receipts.
+
+
+## DEV-207 - Direct Camera and Screen parity over existing media owners (2026-12-17)
+
+The maintainer rejects Camera handoffs to the legacy UI. Bind all existing real
+camera/stream/snapshot/recording/pixel/pilot/screen controls to trusted Camera
+widgets, fixed typed commands and themed dialogs. Keep the original default UI
+and independent Core. No hidden iframe, old app.js, dependency/permission/new
+backend or competing state/SignalFeed/consent/call authority is introduced.
+
+One UI camera coordinator retains actual local/remote tracks, PC, exact source
+and current promises. Reuse the original scoped stream signaling and global
+AudioMedia for call/screen sharing. View commit precedes player binding; explicit
+nullable wireless playback fixes the browser-demonstrated contract failure.
+Approved incoming streams remain owned by the original consent/lease controller.
+Stop closes capture promptly while actual recorder/upload/delivery completion
+stays retained. Later Stop cancels reconnect; source changes fence old frames and
+callbacks. Unconfirmed cleanup blocks fresh captures across both modules.
+
+Raw snapshot/MediaRecorder uploads and explicit folder opening retain existing
+APIs and truthful failed/uncertain outcomes. Pixel choices/reset synchronize the
+existing filter metadata API; effects never claim semantic AI measurements.
+BoxCounter stays byte-preserved, exact-frame-bound, calibrated and unverified.
+Recording remains existing RAM-backed bulk behavior, without a new quota or upload
+timeout; successful current-window items are not a filesystem catalog. Missing
+multi-camera/catalog/broadcast/library/storage/semantic AI backends stay planned.
+
+This PC/App Window preserve connected-call display picking; Other Device cannot
+open a local picker and must initiate sharing itself. Reset Appearance is purely
+presentation, while Reconnect explicitly starts capture again. No mount/layout/
+tab/metadata action opens capture, records, uploads or launches Explorer.
+
+737Node/64files,21Camera Edge+6captures and4secure embed checks per exactcompiler
+PASS. Preserve true privacy/binding/reset/source failures, overspecified idempotent
+Stop fixture correction and pre-execution/obsolete-handoff/source-epoch failures.
+Real hardware/phone/WASAPI/deployed/current hostedCI NOTRUN; historical8/8 and all
+deferred integration requirements retain actual status. Only owned preview paths
+are rebuilt; production/private data/SDK/licenses/Git history remain preserved.
+Rollback matched before-camera-functional hunks/new hashes and shared integration
+as one set. No cleanup, commit/push/merge/release/P9 or following screen.
+
+## DEV-208 - Private transferable P8 Windows test artifact (2026-12-17)
+
+The maintainer requests an EXE for two laptops and the installed Android companion
+to conduct real owner-operated testing. Build current embedded desktop with the
+approved offline Go1.26.12, Windows amd64v1/CGO0, GUI resources and existing host.
+No dependency, protocol, backend or production entry-source change is required.
+Test-only Go overlays select the existing P8 entry by default and replace ignored
+owner WAN init with an inert package. Never read/copy/hash the private initializer
+or bundle settings/profiles/keys/history/attachments/Android APKs. The LAN launcher
+clears only its child's environment override; saved profile WAN/schedules/services
+are still applicable, and each laptop retains its own protected identity.
+
+Package explicit public files only: EXE, launcher, guide, build/checksum manifest,
+GPL license and current Go/SDK/Fluent notices/provenance. Focused entry tests,
+empty compiled WAN default, actual invalid-mode loader exit before initialization,
+selected source freeze and ZIP byte integrity pass. Original application source,
+current/preview binaries, index and HEAD remain preserved. Initial sandbox cache
+AccessDenied is retained as preparation failure; approved cache access passes.
+Independent PE inspection confirms x64 GUI/icons/PerMonitorV2, no elevation request,
+kernel32.dll-only static import and the intended unsigned Authenticode state.
+Do not reclassify current physical or hostedCI as PASS. Existing accepted tests
+and historical8/8/deferred gates remain qualified at their own epochs.
+
+Manual pairing uses real LAN discovery/hello and explicit per-operation consent;
+there is no three-party media engine. No automatic firewall/hardware/network
+activation, installation/signing/Android rebuild, publication or next screen/P9.
+Evidence: `build/windows/testing/20261217-142422-10e81f/`; rollback is limited to
+that owned artifact and matched document/script additions, never user profiles
+or cumulative P8 source. Keep complete Git history; no commit/push/merge/release.
+
+## DEV-209 - Delete exact regenerable build caches and legacy outputs (2026-12-17)
+
+The maintainer requests removal of unnecessary old testing artifacts to recover
+disk space. Fresh full metadata/dependency review selects only24 exact ignored,
+untracked roots: preview Go cache, the two pre-P8 exact-compiler caches and21 old
+root Flutter/plugin/CMake/test-asset output trees. Current Android CI builds under
+apps/android/build. Compiler caches contain standard hash-named generated entries
+only; unique graphs/receipts/beforecopies and executable outputs are siblings.
+This supersedes earlier cache-retention proposals for these exact bytes only.
+
+After resolved containment/no-reparse/fresh-metadata/exclusive-open/idle compiler
+checks, removal PASS31,745files/2,871,167,638logical bytes. Observed free space rose
+from7,154,241,536 to10,038,480,896bytes; this is not an exact attribution of cluster
+reclamation because other filesystem activity can occur. All588 accepted app
+input hashes,8 protected binary/artifact/index hashes and1832088/d848020 ancestry
+remain unchanged. No user process, Java/Dart service or ACL/global setting changed.
+
+Preserve test/current/preview EXEs/ZIP, APKs/releases, private data/keys/profiles,
+tools, compatibility baseline and all unique source/rollback/acceptance/log/visual
+evidence. No app regression/build rerun or current hostedCI claim is warranted;
+historical8/8 and all deferred integration requirements keep their actual status.
+Evidence/manifest/script/result/preservation: existing P8 audit-output directory,
+cleanup-regenerable-20261217 prefix. Restore only matched document hunks; regenerate
+discarded caches with existing pinned tools if needed. Never roll back cumulative
+P8 work/private data. No Git staging/commit/push/merge/release, P9 or new screen.
+
+## DEV-210 - Dynamic Resource Registry and short-height Windows usability (2026-12-17)
+
+The maintainer authorizes the first BUILD original and height corrections to
+current screens after real14-inch laptop feedback. Use effective CSS work area,
+not physical diagonal size. Prioritize device lists, compact lower actions and
+accessible themed dialogs without shrinking accepted navigation typography.
+Audio list rows never collapse; End remains visible on short clients, while long
+secondary content scrolls. Minimum900x560 respects the OS work area. Five Resource
+widgets use the existing schema/registry/layout; one immutable implemented-page
+catalog drives host/shell/deep links to prevent omissions.
+
+Reuse the one saved Workspace/extension feed and existing explicit phone/scale/
+simulator/Ollama/adapter/Job APIs. No new backend, permission, provider, generic
+resource catalog/CRUD/sharing grant or dependency. Each numeric adapter action
+obtains the current paired selection then uses the server atomic full-selection
+fence; Workspace row-render generation continuity is not available. Compound
+select/check remains its legacy separate contract. Exact phone navigation uses
+Workspace session continuity and serialized raw peer ID/IP/claim/online facts;
+the private raw Go session field is not exposed or modified. Local Files navigation
+cannot reuse an unrelated prior Chat conversation.
+
+Prior values/source times and latest failed attempts remain distinct through
+passive refresh; only confirmed target success/newer accepted observation clears
+failure. HTTP200 unavailable is not accepted fresh success; removal requires
+revoked_local. Old scale/simulator snapshots cannot undo newer revisions. Job
+tokens stay private; only a separate explicit one-shot review dispatches a read.
+Inert rendering, schemas, layout and metadata do not capture/send/read providers.
+
+1,275 web Node,20 actual isolated Edge groups/42geometry samples and4secure asset
+checks per compiler PASS. Retain real routing/serialization/height/failure RED
+and preparation/fixture failures with corrected acceptance. Current physical/
+deployed/hostedCI NOTRUN; historical8/8 and deferred integration requirements keep
+their actual status. Preserve all1791 baseline public inputs except matched owned
+UI/docs/tool hunks, all SDK/licenses/design references, source history, production
+binaries and the earlier private test artifact. Prepare the updated private EXE
+using the existing sanitized overlay recipe after this UI acceptance. No following
+screen, cleanup, new dependency, release, Git publication or P9.
+
+The generic build/ ignore rule also matched pages/build source. Add only the narrow
+Windows source-directory exception, preserving binary/private exclusions verified
+with negative controls. Concurrent unrelated website additions stay untouched and
+outside this module acceptance; they are never bundled by the explicit allowlist.
+
+Final review additionally reproduced thrown Job execute/follow-up failure losing
+its row uncertainty. Preserve RED4/GREEN37 and stopped/revoked completion fences.
+Consumed Job approvals close their old review on terminal completion, retaining
+error/history and returning focus; unchanged busy/denied approval stays reviewable
+(RED1/GREEN14). Final full web1275/browser20 PASS. A test-only refresh selector
+failure is retained separately. The initial Resource package is superseded by the
+subsequent corrected private bundle; earlier raw receipts/artifacts stay intact.
+
+Corrected private delivery: `build/windows/testing/20261217-160345-8cf2d6` (36 public files,
+546 selected build inputs/1461 accepted app inputs). EXE SHA256
+`e01fd551b0232463bd6ecc10187d15cca1621eefe00025e97dc4ff1c566fae24`, ZIP
+`9842ae84423e9470a1abc1cadb9e4659825fc1f312c890bf28d7b772b9f57d5b`.
+Entry3/negative-mode/static PE/archive checks PASS without normal startup or
+physical activation. Earlier packages remain available for historical comparison;
+use this corrected bundle for the next owner trial. No release or Git publication.
+
+## DEV-211 - Local preview first and truthful retained request feedback (2026-12-17)
+
+The owner wants each UI iteration running on this computer through the existing
+Go preview and launch-preview.bat. Do not produce another transferable EXE/ZIP
+unless needed for a separately requested physical trial. Rebuild only the same
+local preview output; preserve production and earlier test packages. Reuse the
+per-user Go compiler cache and explain when an existing runtime is attached
+without rebuilding. Never stop an installed owner implicitly.
+
+Use existing theme/motion-aware Activity visuals only while actual request/owner
+work is pending. Resource row rendering used to retire its transient button
+spinner, so keep one compact retained status in the existing notice space. No
+new poll/timer, provider call, layout row or fabricated completion/progress.
+Live announcements change only when real state/label changes; idle/disposal
+retires its visibility listener. Focused16PASS, RED14PASS/2FAIL retained, together
+with one unsupported icon-size preparation failure corrected to registry16/CSS12.
+
+Local runtime PID5904/window Edge4520 started; current static assets match source.
+No tool-triggered authenticated action or physical test was executed. No new
+portable package, dependency, backend, permission, following screen, cleanup,
+commit/push/merge/release/P9. Previous test/CI/physical scopes remain qualified.
+
+## DEV-212 - Shared Windows typography without short-height text shrink (2026-12-17)
+
+Keep the existing inherited desktop family and accepted CONNECT navigation sizes.
+The Resource-only11px main tabs/9px compact text were an inconsistent cascade.
+Use semantic tokens in themes/tokens.css: tab14, command15, control12, body13,
+secondary12 and tab icon20. Shared table/status primitives and Audio/Camera tab
+styles consume those values without reducing their previous computed type sizes.
+Resource detail tabs use12/18px; avoid page-height rules that make text tiny.
+
+Use wrapping, optional-column/detail access, scrolling tabs/inspector and normal
+list overflow for short clients. Status words never split midword. Keep pending
+loaders and exact action/lifecycle owners; no new request/backend/authority.
+
+21 isolated real Edge groups PASS, six typography comparisons and42 geometry
+samples across both themes/three laptop viewports. Preserve the failed14 versus
+15px primary comparison and the before/after visual discoveries; strengthened
+status and assistant clearance assertions pass. Runtime30432 now serves current
+assets after verified-idle graceful retirement of our5904preview. No forced or
+installed-user shutdown, physical test, full regression repeat or portable package.
+Rollback only matched owned typography/document/harness changes; current hostedCI
+NOTRUN/historical8/8 and all deferred integrations/history/private data stay intact.
+
+## DEV-213 - Dynamic Extension Center over existing catalog and resource owners (2026-12-17)
+
+Implement only BUILD Original08 through five sealed widget definitions, closed
+presentation/resource schemas and the existing layout engine. Preserve shared
+14px tabs/13px body/12px secondary and short-client scrolling; keep action controls
+clear of the floating assistant. The featured/default layout remains customizable,
+not fixed executable markup. No new dependencies, icon provenance or backend.
+
+Reuse the one Home feed. ResourceRegistry remains its sole active-page subscriber;
+a bounded private callback delivers already-observed state to Extension Center.
+Wait for the first verified parent connection before the one saved metadata load;
+no automatic retry after failed refresh/reconnect, no resource request on mount.
+Catalog/interface GETs are passive and bounded. Eight categories organize actual
+compiled approved types, without inventing marketplace/update/install services.
+
+Pure opaque Resource lookup reuses the SAME private current row references.
+Numeric Read/valid paired Remove obtain current status and rely on complete
+OperationRef/incarnation/pairing-generation backend fences. Job prepare/approve/
+cancel reuse existing one-shot reviews and never expose the token in schema data.
+Legacy identity-Test and invalid-grant/pending-Pair repair-Remove are global-slot
+APIs: local mutation fences do not grant new server atomic-target guarantees.
+
+Fingerprint/one-time secret/approval remain transient review fields; endpoint or
+operation changes, submit/cancel/disposal clear them. Discovery is explicit on
+one selected interface; unverified announcements expire and grant nothing.
+A failed Remove reconciles saved status once without retrying mutation. Unknown
+reconciliation blocks actions; failed persistence is never durable revoke success.
+Preserve prior value, source time and latest failure independently.
+
+Final1,324 Node/109files and18 isolated Edge groups PASS; four secure embed/MIME/
+alias/order checks per exact1.26.12 and minimum1.25.0 PASS. Preserve failed feed,
+first-load, removal, fixture-preparation and compact geometry receipts. Final six
+type/12geometry/14screenshots prove only synthetic browser behavior, not physical,
+deployed or screen-reader acceptance. Existing in-app browser remains blocked
+before JavaScript; existing isolated Edge/CDP fallback used without new tools.
+
+Verified-idle owned preview30432 gracefully retired; runtime12360/window4520 now
+serves all247 source assets. Same output/launcher/cache, no new portable package
+or installed-app stop. Preserve historical8/8/deferred gates,1799-input baseline,
+Core/default UI, existing P8, private data, licenses/Originals, Git HEAD/index and
+all history. Rollback matched extension-center-owned.patch hunks/new modules as
+one integration only; no cumulative reset. Visual review is next; no next screen,
+cleanup, publication, release or P9.
+
+## DEV-214 - Protocol presentation and private gateway review (2026-12-17)
+
+Implement only Original09 through five trusted schema widgets, the existing
+closed layout engine and shared Windows typography/themes. Present source-backed
+protocol support separately from runtime connections, configured endpoints,
+observations and permissions. Preserve actual selected Serial/RFCOMM metadata CLI
+clients; do not equate PnP enumeration or reserved directories with a generic UI
+transport driver. Missing driver/mapping/custom protocol services remain planned.
+
+Reuse the parent callback and SAME ResourceRegistry; the latter remains the one
+active-page subscriber. Initial verified connection reads saved configuration
+only. Hardware GET can enumerate on first use, so it runs only through an explicit
+refresh. Sensor GET projects only validated moisture0..100; scale Read delegates
+to its existing captured-revision owner. Home retains native/gateway NFC; direct
+P8 Camera/Audio/Chat/Extension/Resource entries retain their current authorities.
+No capture, playback, call, tag read, relay command or device request on mount.
+
+Keep the complete seven-URL gateway record private to its explicit editor and
+controller. Preserve legacy HTTP(S)/hostname/query/path-space rules and untouched
+fields, without leaking endpoints/query secrets into schema/layout/logs. Use text
+inputs with a URL keyboard hint to avoid browser URL-input whitespace rewriting.
+Nonempty owner storage notices become static warnings. Save failures reconcile
+one GET, never repeat POST. A captured editor baseline survives Refresh/conflict
+and failure reconciliation; repeated Save cannot silently rebase an old draft.
+The precheck is not backend CAS and does not close the final concurrent-write gap.
+
+Attach the dialog to the existing themed canvas, not document.body outside the
+scoped CSS. Retain modal focus, scrollable body, readable actions and endpoint
+clearing on disposal. Preserve the real browser theme failure and valid RED6/1,
+then GREEN; an initial RED diagnostic attempted to inspect large circular DOM
+objects and exhausted the test worker heap. That is a preparation failure, not
+valid regression proof. Boolean identity diagnostics corrected it without heap
+flags or test suppression. Preserve the separate VM optional-query-selector and
+fixture-only selector/regex/variable preparation failures.
+
+Final1,379 web Node/112files and19 isolated Edge groups PASS; secure embed/MIME/
+alias/order checks4per exact1.26.12 andminimum1.25.0 PASS. Six typography and12
+geometry samples/14 screenshots cover two themes and three laptop viewports with
+simulated DPR1/1.25/1.5. No real device/provider operation or screen-reader/physical/
+deployed certification. Existing in-app browser remains blocked before JavaScript;
+existing isolated Edge/CDP fallback adds no dependency.
+
+Our verified idle preview12360 gracefully retired;22616/Edge4520 now serves all252
+source assets. No forced/installed stop, new portable package, backend/dependency/
+permission, following screen, cleanup, Git publication, release or P9. Preserve
+1,807-input baseline, previous P8/Core/default UI/private data, production/three
+test bundles, licenses/Originals and Git history. Rollback matched protocols-owned
+hunks/new modules and integration together only. Historical8/8/deferred gates keep
+their actual scope; current hostedCI/physical NOTRUN. Visual approval is next.
+
+## DEV-215 - MCP setup, private review and exact saved-tool contract (2026-12-17)
+
+Implement only BUILD Original10 through five trusted widgets, schemas and the
+existing customizable layout. Reuse the one authenticated Home feed and a bounded
+private callback; do not create another registry, authority, provider or poller.
+One saved settings GET follows verified connection. Picker and finite local test
+remain explicit existing backend operations; page mount never runs an executable.
+
+Discard the unrelated Agent AI profile/token before projection. Keep executable
+path and generated setup in private controller/UI ports, outside schemas, layout
+storage, telemetry and public errors. Opaque selection ordinals invalidate path
+ABA, rejected edits, page changes and reconnects. A rejected edit cannot silently
+test the older valid file. Manual setup preserves PowerShell single-quote escaping
+and JSON path data; Copy never executes client commands or writes configuration.
+
+Require explicit trust review of the captured target before local Test. Backend
+filename/absolute-path/file checks follow the existing rules; they are not signature,
+hash or reparse-target authentication. The local diagnostic checks reported server
+name, Workspace presence and a usable saved Workspace, not exact four-tool identity
+or actual external-client compatibility. Surface initialize/list/Workspace failures
+individually, never turn HTTP 200 or a partial result into PASS. Unknown tool names
+are counted, never registered. Prior results become historical after target/failure.
+
+The native picker is not context-cancellable. Closing a review/view or timing out
+does not prove native/process retirement. Keep existing backend admission and actual
+cleanup ownership, suppress late UI publication and never auto-retry. Independent
+review reproduced retained private path/trust after disconnect (RED), then repaired
+immediate clear/close/dispose; 23 focused tests PASS. Final browser 401 checks cover
+an open trusted review, no execution and stopped authenticated traffic.
+
+Preserve all four empty-object read-only tools. list_windows_capabilities has its
+documented explicit audio/Ollama metadata probe exception; other tools project
+saved IPC observations. No new tool, capture, inference, server CRUD/daemon registry,
+HTTP MCP transport or traffic/log backend. Go/Python/Android public SDKs remain P9
+README-only reservations, distinct from the patched upstream SDK dependency.
+
+Final 1,432 web/114 files and 20 isolated Edge groups PASS; four secure asset/order
+checks per exact 1.26.12/minimum 1.25.0 PASS. Retain 17px-icon browser failure, separate
+offscreen-action fixture-preparation failure, view preparation and privacy RED/GREEN
+receipts. In-app browser remains BLOCKED before JS by missing sandboxPolicy; existing
+isolated Edge/CDP fallback adds no dependency. Six type/12 geometry/14 screenshots
+are synthetic browser evidence, not native-picker/client/physical/deployed clearance.
+
+Idle verified preview 22616 gracefully retired; 17760/Edge4520 serves all 256 assets
+from current source. Normal sandbox process isolation briefly hid host port/window;
+host verification found them healthy, with no startup fix or forced stop. Same local
+output/cache/launcher only, no portable bundle. Preserve 1,817 baseline public inputs,
+Core/default UI/prior screens/private data/SDK/licenses/designs and complete Git
+history. Rollback matched mcp-owned hunks/new modules together only. Hosted CI and
+actual external clients/physical NOT RUN; historical 8/8 and deferred gates unchanged.
+Owner visual approval is next; no following screen, cleanup/publication/release/P9.
+
+## DEV-216 - Direct Settings, private drafts and ordered parent observations (2026-12-17)
+
+The maintainer advances explicitly to SYSTEM Original19. Implement five trusted
+widgets and eight categories through the existing registry/schema/layout, with
+shared Windows type/themes and scrolling instead of shrinking short-client text.
+Connect all old core Settings functions directly, plus supported AI configuration;
+reuse existing P8 gateway/media/integration pages. No new backend/dependency or
+permission authority, native window mechanism, update/cache/import/reset service.
+
+One bounded private callback reuses the existing Home state feed. No added poller.
+Theme dispatches the existing Home action. Preserve private paths/prompts/keys and
+complete streaming records; discard masked key prefixes before public projection.
+Explicit captured drafts retain their baseline across refresh/conflict/failure;
+partial prechecks are not backend CAS. Whole-policy saves can revoke active media
+even when persistence fails. Failed writes reconcile once without automatic retry;
+configured autostart is not verified native startup. Profile changes may rescan.
+
+Native Explorer uses GET-only /api/open-save-dir, as required by ingress policy;
+the handler alone misleadingly accepts any method. The trusted UI action is
+ui.settings.folder.open: the earlier hyphen spelling failed the actual registry
+grammar and was corrected without relaxing the framework. Preserve that failure.
+
+Add only a private, read-only serial request cursor to the existing Home owner.
+Settings captures it at mutation acknowledgement and ignores older/equal parent
+responses for the confirmed fields. A greater cursor accepts actual fresh data,
+including another writer; no infinite optimistic override, timer or backend token.
+The targeted negative control removes only this guard and fails two meaningful
+cases; it is not claimed as an executed historical production RED. Beforetexts of
+these two additional Home files are retained separately, preserving the initial
+1,825-input baseline. The cursor never enters presentation storage or Core APIs.
+
+AI keys remain password-only transient replacements; blank means preserve. Backend
+cannot delete keys, clear stored nonempty prompt/config fields or set temperature0.
+Keep these limits visible. Explicit Ollama metadata distinguishes runtime response,
+model discovery and observation time, never implying inference/GPU/sharing grants.
+Unknown or unreachable is not a demonstrated missing model. Clear private fields
+after consumption, close, disposal or access expiry; retain actual pending owners.
+
+Final 1,496 web tests/116 files, 23 isolated Edge groups and four secure asset
+checks per exact Go1.26.12/minimum1.25.0 PASS. Preserve all preparation failures,
+controller negative control and corrected receipts. Browser native/API/config effects
+are fixtures; physical/deployed/real registry/Explorer/client/screen-reader NOT RUN.
+The established in-app browser missing-sandboxPolicy blocker and isolated Edge
+fallback remain qualified. Hosted CI NOT RUN; historical8/8/deferred scope unchanged.
+
+The path/hash/port/idle-verified preview was gracefully updated at its same local
+path; current runtime9856/Edge4520 serves260 source assets. No force/installed
+stop or new portable bundle. Preserve Core/default UI/prior P8/private data, all
+licenses/designs/SDK patch, production/three packages and full Git history. Rollback
+matched settings-owned.patch/new modules and internal read-cursor integration
+together only. Owner visual review next; no next screen/cleanup/publication/P9.
+
+## DEV-217 - Shared accent and honest saved-device presentation (2026-12-17)
+
+17 December 2026 maintainer correction: the large Settings banner is removed.
+The reclaimed area now belongs to the category editor. A shared presentation-only
+accent owner applies eight source-controlled accessible presets immediately across
+all eleven implemented P8 pages, dialogs and shared controls in dark/light themes.
+The bounded local preference is separate from runtime configuration, permissions
+and layout records; invalid storage is preserved, and save failure reports session
+mode. Cross-window updates and focus remain stable. Status danger/warning/success
+and brand RGB retain their separate meanings. No OS-wide accent is changed.
+
+Saved media preferences now show real names and validated avatars/device icons
+from existing reported/WAN/LAN metadata. Exact IDs/known aliases take priority;
+legacy IP/name matching requires an unambiguous existing observation and stays
+qualified as unverified. Display matching never changes the original saved action
+target or authenticates a peer. Metadata remembered only in the current Settings
+lifetime helps known offline rows; unresolved identifiers remain Unknown saved
+device. No second identity registry or persistent metadata store was introduced.
+
+The reusable profile editor offers64 named Unicode avatar choices, custom emoji,
+live name/icon preview, roving keyboard/scrolling and the existing explicit Save.
+Changing a preview or cancelling sends no profile request. Captured drafts, secret
+clearing, consent, pending cleanup and failed persistence behavior are preserved.
+
+Final1,531 web tests/118 files and26 isolated Edge groups PASS. Four secure
+embed/MIME/alias/load-order tests per exact Go1.26.12 (3.403s) and minimum1.25.0
+(3.156s) PASS. Accent12, Settings controller44 and view/component41 focused tests
+are included in the full suite. Real-browser checks cover global persisted color
+across all eleven pages/reloads, avatar choice/preview/keyboard/cancel, actual saved
+fixture names, both themes and three effective laptop viewports. Six typography/
+12 geometry samples and14 screenshots are synthetic API/configuration evidence;
+no real registry/Explorer/provider/device, deployed or screen-reader claim.
+
+Verified-idle owned preview9856 retired through authenticated graceful shutdown.
+Current runtime34312/visible Edge4520 serves all263 source assets byte-for-byte.
+Same launcher/output/cache only; no forced/installed stop or new portable package.
+Configured normal startup remains explicitly approved. Verification issued no
+physical command. Production and three physical-test bundles remain preserved.
+
+Evidence in existing build/p8-home-preview-20261215: settings-polish-before.json
+(1,833 known public inputs/18 owned beforetexts), settings-polish-node-final.json,
+settings-polish-assets-final.json, browser-settings-polish-2026-12-17T13-37-17-600Z/result.json,
+settings-polish-preview-assets.json, settings-polish-final-result.json and
+settings-polish-owned.patch. Preserve initial requirement-change/test-double and
+browser fake-peer allowlist preparation failures. No successful P7/migration test
+was repeated. Current hosted CI/physical NOT RUN; historical8/8 and all deferred
+Android/trust/WAN/ZIP/H:folder/hardware/deployed requirements keep their scope.
+
+Keep one source-owned accent palette and one owner per P8 host. Mount after shared
+chrome and before Settings; load palette CSS last so both canvas themes inherit
+the selection. Source constants determine semantic tokens and swatches, never
+descriptor-selected CSS. Use the existing scope for event/subscriber cleanup.
+Contrast checks cover primary/selected text4.5:1 and focus3:1 in both themes;
+forced colors keep OS colors. Local storage failure is session-only, not a backend
+configuration save. Public UI schemas include only bounded appearance metadata.
+
+Saved legacy media strings do not carry universal names/avatars. Resolve existing
+metadata solely for presentation, preserve original target on removal and deny
+ambiguous adoption. A current-view label cache is not a registry, trust store,
+durable identity or permission grant. Clear it on lifetime/access changes.
+
+Profile choices use64 reviewed source Unicode characters and the existing emoji
+field, not executable/file contributions or a changed wire format. Preview is
+inert, names/emoji remain editable, keyboard focus/scroll is retained and fields
+clear on disposal/access expiry. All earlier settings/consent/full-record guards
+remain in force. Only matched settings-polish-owned.patch hunks/new modules may
+be rolled back together; preserve all earlier P8/user work and evidence.
+No following screen, cleanup, publication, release or P9.
+
+## DEV-218 - Remove duplicate Settings category sidebar (2026-12-17)
+
+17 December 2026. The maintainer removes the duplicate internal Settings sidebar.
+Only the eight existing top tabs now select categories. The form fills the entire
+available workbench width, including short/scaled laptop viewports; the main app
+sidebar and its19 entries/collapse behavior remain intact. Dynamic widgets/layout,
+all settings actions, accent persistence,64-avatar picker, saved-device metadata,
+private drafts and consent/Core/default UI retain their existing owners.
+
+1,531 web tests/118 files and26 isolated Edge groups PASS. Both themes and three
+viewport/DPR combinations assert no inner sidebar, exact form/workbench width,
+top-tab keyboard/category access and unchanged global navigation. Six typography/
+12 geometry samples and14 screenshots are synthetic API/native fixtures. Secure
+asset/module/order inputs are unchanged; earlier exact Go asset PASS is retained,
+not rerun. No P7/migration/hosted-CI or physical validation was repeated.
+
+Idle path/hash/port-verified owned preview34312 gracefully retired through the
+existing authenticated command. Runtime26776/visible Edge4520 now serves263
+public assets byte-for-byte from source at the same output/cache/launcher. No
+forced/installed stop, portable package or user-setting mutation was performed by
+verification. Normal configured startup remains explicitly approved. Production
+and three test packages, all prior work/private data/history/licenses are preserved.
+
+Evidence: existing build/p8-home-preview-20261215, settings-tabs-before.json
+(1,838 known public inputs/12 beforetexts), settings-tabs-node-final.json,
+browser-settings-tabs-2026-12-17T13-55-38-892Z/result.json, settings-tabs-preview-assets.json,
+settings-tabs-final-result.json and settings-tabs-owned.patch. The first browser
+preparation incorrectly expected20 main-navigation entries; actual source has19,
+with Notifications as a separate global screen. That failed receipt is retained;
+corrected execution keeps all functional/layout assertions. Hosted CI NOT RUN;
+historical8/8 and all deferred integration gates retain their accepted scope.
+
+Remove its rendered node, duplicate listeners/update calls and all reserved
+180/155/132px CSS columns. Keep the existing top-tab helper and category/action
+controller, no new routes, module, settings persistence or schema migration.
+Rollback only settings-tabs-before hash-matched hunks; preserve cumulative work.
+Owner visual review next; no next screen/cleanup/publication/release/P9.
+
+
+## DEV-219 - Logs and Diagnostics over the existing bounded feed (2026-12-18)
+
+18 December 2026. SYSTEM Original18, Logs and Diagnostics, is implemented through
+five trusted widgets, presentation schemas and a separate customizable layout.
+Nine reference tabs, bounded safe activity summaries, source/level/search filters,
+pause/follow, scoped real CPU/RAM/application-volume observations and confirmed
+clear reuse the single authenticated desktop feed. Existing diagnostic tests are
+reachable through their functional P8 owners, with no duplicate provider or
+permission logic. Full diagnostics/traces/crash/report/export/automatic fixes
+remain planned; no sample Healthy/Resolved/results or 24-hour totals are invented.
+
+Clear explicitly names BOTH recent logs and displayed transfer progress. Files,
+chat and actual transfer owners are preserved. Lost/failed responses remain
+uncertain; no automatic retry or optimistic success. A request-start fence keeps
+older snapshots from resurrecting either cleared display. Raw private logs/state
+and structured payloads are projected into fixed source-backed summaries, never
+stored in layouts or exported. Unknown events remain generic counted rows.
+
+Final1,588 web tests/120 files and15 isolated Edge groups PASS. Four secure
+embed/MIME/alias/load-order tests per exact Go1.26.12 (33.921s) and minimum1.25.0
+(26.415s) PASS on the unchanged final manifest/order. Final JS/CSS source bytes
+are covered by Node/browser/live-asset checks. Six typography/12 geometry samples
+and14 screenshots cover dark/light, three laptop viewport/DPR combinations,
+keyboard/dialogs, filters/pause/follow, private data, clear failure/stale reads,
+existing-owner navigation and401 retirement. The initial font/canvas issue,
+manual-review follow positioning and401 body-cleanup ordering defect were fixed;
+failed/preparation and intermediate receipts remain preserved. Metrics may start
+unknown until the next existing parent-feed publication; that bounded phase adds
+no telemetry request. Synthetic API/native fixtures are not physical/deployed or
+screen-reader validation. Current hosted CI NOT RUN; historical8/8 unchanged.
+
+After the owner exited installed NearMitra, port43880 was verified free. The old
+recorded preview had already exited; no process was stopped by the assistant.
+The same launcher/output/cache now runs runtime14652/visible Edge17768 and serves
+all267 public assets byte-for-byte from source. No new portable package or
+production overwrite. Normal configured startup remains explicitly approved;
+verification sent no physical action or settings/log-clear mutation.
+
+Evidence in existing build/p8-home-preview-20261215: logs-before.json (1,477 known
+public inputs/16 beforetexts), logs-node-accepted.json, logs-assets-initial.json,
+browser-logs-2026-12-18T05-47-37-333Z/result.json, logs-controller-independent-review.json,
+logs-preview-assets.json, logs-original-comparison.html, logs-final-result.json
+and logs-owned.patch. Production/three test bundles, Core/SDK/licenses/designs,
+private data and Git HEAD/index/history remain preserved. Deferred Android,
+identity/WAN/ZIP/H:folder/hardware/deployed requirements keep their actual status.
+
+See [Logs Original/API review](P8_LOGS_ORIGINAL_REVIEW.md). Owner visual review is next; no following screen, backend/dependency,
+cleanup, portable package, Git publication, release or P9. Earlier entries retain
+their source epochs.
+
+Choice: retain the Original hierarchy through five independently registered
+widgets and a closed logs layout profile. Use fixed source/outcome summaries
+rather than exposing raw diagnostic text, a second logging store or a new global
+redaction/security claim. Open existing P8 diagnostic owners for their actual
+supported explicit tests; do not invent a full diagnostic orchestrator. Clear
+keeps existing backend semantics, review, current-request fences and uncertainty.
+
+Reversal: logs-before.json exact owned hunks plus the eight owned new files in
+logs-final-result.json; remove composition/assets/navigation/layout registrations
+as one unit, never reset cumulative work, user data or history. Preview rebuilds
+only at the same owned output when authorized. No release/CI/physical clearance.
+
+
+## DEV-220 - Presentation workspaces reuse the Home layout owner (2026-12-18)
+
+18 December 2026. ORCHESTRATE Original11, Workspace, is implemented through
+five trusted widgets, the existing schema/registry and a separate page layout.
+The named presentation collection supports16 layouts, eight trusted templates,
+create/rename/duplicate/remove/pin/lock, manual pointer/keyboard move and resize,
+hide/show,50-entry draft undo/redo, Save/Discard, validated import/export and
+reviewed Apply to Home. The canvas reuses actual HomeLayout geometry, including
+all imported weights and the secondary split. No second Home/resource authority.
+
+Only UI layout metadata is persisted, under a1MiB versioned record with actual
+Web Locks revision/baseline checks, conflict/quota/corrupt recovery and explicit
+session-only fallback. Built-in defaults do not claim a disk save. Apply captures
+the collection, draft/selection and Home revision, then calls the existing Home
+owner; stale reviews fail. Runtime device/resource facts are bounded read-only
+projections of the existing shared feed and are never exported into layouts.
+Denied runtime access wipes those facts while local layout editing remains usable.
+No provider/picker/capture/inference/control runs on mount, template or import.
+Generic executable projects/workflows/agents/datasets/model CRUD and deployment
+backends remain planned; actual existing P8 resource/media/extension/settings
+controls remain reachable. This is not full P8/docking/native-window acceptance.
+
+Final1,671 web tests/123 files and18 isolated Edge groups PASS. Four secure
+asset/embed/MIME/alias/load-order checks per exact Go1.26.12 (4.065s) and minimum
+1.25.0 (3.348s) PASS; final manifest/order unchanged through JS/CSS corrections.
+Six typography/12 geometry samples and14 screenshots cover both themes, three
+laptop viewport/DPR combinations, actual pointer/keyboard geometry, dialogs,
+collection persistence/16-limit, two real browser-context Web Locks conflicts,
+quota/corrupt/session recovery, safe import/export and Home revision fencing.
+Runtime mutation count0/max shared-state requests1 per document. API/native data
+is synthetic; physical/deployed/screen-reader proof and current hosted CI NOT RUN.
+Historical accepted8/8 and deferred integration scopes remain unchanged.
+
+The denial-label regression was reproduced RED, then fixed/GREEN and covered by
+the final browser. Initial native-summary/cross-realm fixture errors, undersized
+canvas text and intermediate visual findings remain recorded with their actual
+results. No schema/prototype guard was weakened. Header/search non-overlap and
+actual primary SVG path foreground are now asserted in each theme/viewport.
+
+Owned preview14652 was idle/path/hash verified and gracefully retired. An owned
+intermediate preview4504 was refreshed for final SVG styling, after verifying its
+recorded launcher parent/path/hash and idle state. Current runtime20780/visible
+Edge17768 serves all272 public assets byte-for-byte from source, at the same
+launcher/output/cache. No forced or installed-app stop, new portable package or
+production overwrite. Verification issued no physical, settings or resource
+mutation; normal configured desktop startup remains explicitly approved.
+
+Evidence in existing build/p8-home-preview-20261215: workspace-before.json
+(1,485 known public inputs/16 beforetexts), workspace-node-verified.json,
+workspace-assets-initial.json, browser-workspace-2026-12-18T06-13-48-790Z/result.json,
+workspace-denial-red.tap/green.tap, workspace-source-review.json,
+workspace-preview-assets.json, workspace-original-comparison.html,
+workspace-final-result.json and workspace-owned.patch. Core/SDK/licenses/designs,
+production/three test bundles, private data, earlier work and Git HEAD/index/history
+are preserved. Android/identity/WAN/ZIP/H:folder/hardware/deployed requirements
+retain their deferred/unresolved scopes. No P7/migration suite was repeated.
+
+See [Workspace Original/API review](P8_WORKSPACE_ORIGINAL_REVIEW.md). Owner visual review is next; no following screen, backend/dependency,
+permission, cleanup, portable package, Git publication, release or P9. Earlier
+entries below retain their source epochs.
+
+Choice: wrap only validated existing Home layouts in a bounded UI-only named
+collection. Reuse HomeLayout rendering/commands and the original Home store for
+Apply, with captured revision review; do not duplicate an approximate canvas,
+resource registry, workflow engine or permission authority. The UI collection
+has its own key/lock and metadata while domain Resource Workspace remains with
+its existing backend. Preview/undo/import is presentation-only. Cross-context
+writes require real Web Locks; localStorage alone is not treated as CAS.
+
+Reversal: workspace-before.json hash-matched owned hunks plus the ten owned new
+files listed in workspace-final-result.json, removing composition/assets/page
+registration as one unit. Preserve inherited work/user records/history. Never
+reset the worktree or remove user workspaces as an automatic source rollback.
+
+
+## DEV-221 - Workspace sidebar uses page navigation, Customize stays explicit (2026-12-18)
+
+18 December 2026 correction: the main-sidebar Workspace entry retained the
+Home-only `onCustomize` special case. It now uses the shared page navigator like
+other implemented screens. Home's footer Customize remains separate. No workspace
+collection, layout, draft, runtime/resource owner, backend or permission changed.
+The earlier18-group Workspace receipt started from a deep link and did not prove
+sidebar entry; it retains that original scope, superseded here for navigation.
+
+The actual reported sidebar failure was reproduced in the isolated real browser
+before the fix. Final1,671 web tests/123 files and19 Edge groups PASS, including
+Home/Settings entry, pointer/keyboard activation, collapsed rail, active-page
+reclick, correct selected navigation and no customization dialog. Home Customize
+still opens/closes normally. A preparation failure with incomplete native Enter
+simulation is retained; the corrected fixture supplies the actual Enter character
+without changing product keyboard behavior. All previous Workspace interactions,
+privacy/revision/geometry/two-context and zero-resource-action guards remain.
+
+Verified-idle owned preview20780 retired through authenticated graceful shutdown;
+current runtime18660/visible Edge21900 serves all272 source assets byte-for-byte.
+Same launcher/output/cache; no forced/installed stop, portable package or production
+overwrite. No user setting, workspace layout or physical action was mutated by
+live verification. Configured normal startup retains its earlier explicit approval.
+
+Evidence: existing build/p8-home-preview-20261215/workspace-navigation-before.json
+(1,495 known public inputs/10 beforetexts), workspace-navigation-node-final.json,
+browser-workspace-2026-12-18T06-22-57-776Z/result.json, retained RED
+browser-workspace-2026-12-18T06-21-06-594Z/result.json, workspace-navigation-preview-assets.json,
+workspace-navigation-final-result.json and workspace-navigation-owned.patch.
+Manifest/embed/MIME/order are unchanged, so prior exact-compiler asset checks are
+retained, not rerun. Current hosted CI/physical NOT RUN; historical8/8, all deferred
+integrations, private data, production/test bundles and Git history remain intact.
+Owner visual review next; no following screen, cleanup, publication, release or P9.
+
+Choice: remove the obsolete Workspace-only sidebar alias and redundant initial
+availability exception. Keep compiled page membership as the single navigation
+catalog; preserve footer Customize and legacy domain Resource Workspace handoffs.
+Rollback only workspace-navigation-before.json matching hunks; preserve all user
+workspace/layout records, accumulated source and immutable prior receipts.
+
+
+## DEV-222 - Original12 AI presentation over existing explicit AI owners (2026-12-18)
+
+The maintainer requested AI Agent below Workspace with closer original-reference
+quality. Implement five trusted reusable widgets and a separate customizable
+presentation layout. Reuse existing saved Agent/My AI/Nearby AI/provider and
+one-read Job APIs; a private subcontroller shares the same parent state feed.
+Do not turn model output, templates or a visual builder into backend commands.
+Keep prompts/context/answers/profile/approval tokens outside public layout/model
+persistence. Existing local-AI device allow/revoke receives a separate exact-target
+review; global sharing remains with Settings and failed saves stay uncertain.
+
+The saved Agent has backend profile/context acceptance fences. Legacy My AI
+supports only before/after presentation checks, not atomic supplied-profile
+execution; retain this limitation. Discovery identity and durable grant limits
+are not upgraded by the new UI. Missing generic runner/CRUD/schedules/memory/
+marketplace backends remain planned. Context ready is not human approval.
+
+Final1,769 web tests,17 isolated browser groups and four secure-asset checks per
+exact compiler PASS; real APIs/provider/device/deployed/hosted CI are not newly
+certified. Source-freeze stops and failed fixture preparations remain recorded.
+See [the scoped review](P8_AI_AGENT_ORIGINAL_REVIEW.md). Existing preview updated;
+owner visual approval is next. Roll back only ai-agent-before.json matching owned
+hunks/new AI files and ai-agent-owned.patch as one composition/assets unit. Keep
+all earlier P8 work, records, private data, history and immutable receipts.
+
+
+## DEV-223 - Explicit Send is chat admission; safe Markdown remains presentation (2026-12-18)
+
+The maintainer rejected a generic modal for every question and raw Markdown.
+Capture the existing opaque request review on the actual Send/Enter gesture,
+retaining provider/context/target/token fences. Remote saved-context disclosure
+and consent are inline and consumed by one request. Job and AI access decisions
+keep their separate exact-operation/identity dialogs. No backend permission
+change or model-driven action is introduced.
+
+Render a bounded Markdown vocabulary with constructed DOM/text, no raw HTML,
+new dependency, executable output or automatic media fetch. Keep full admitted
+text through a visible plain-text fallback when structural limits are reached.
+Reuse the current widgets/layout/themes and private controllers; clear a draft
+only after a current accepted response, retaining interrupted/failed prompts.
+Preserve answer DOM across draft typing and share the explicit clipboard port.
+
+Final1,793 web tests,18 isolated browser groups and four secure-asset checks per
+approved compiler PASS. Same owned preview updated. Initial old-modal fixture/
+encoding failures and the real smooth-scroll Copy trap remain recorded. Scope,
+limits, exact receipts and rollback: [AI Agent review](P8_AI_AGENT_ORIGINAL_REVIEW.md).
+Roll back only ai-chat-polish-before.json matching hunks plus the three new
+Markdown files as one asset/view integration. Preserve all earlier work, user
+records, private data, licenses and Git history. No following screen/publication.
+
+
+## DEV-224 - Sessions observes existing owners; Stop retains exact identity (2026-12-18)
+
+The maintainer approved Original13 and then removed its repeated lower heading/
+description, preserving the shared header. Implement a bounded dynamic view over
+existing call/camera/audio/transfer owners, not a universal registry or new engine.
+Use opaque exact-owner Stop handles, strict existing transfer cancellation refs,
+private review tokens and truthful cleanup/failed-save outcomes. Keep media bound
+once while visiting Sessions; return to the same existing view/controller.
+
+202 cancellation stays pending across re-entry until its exact ref retires. A
+reported backend flag without this window's owner is observable but not controllable.
+Completed rows use genuine bounded records; host CPU/RAM/app-volume are not session
+usage. Missing schedule/templates/pause/metrics remain planned. No implicit start,
+permission expansion, backend/dependency or provider action is introduced.
+
+1,855 web tests,14 isolated browser groups and four secure-asset checks per approved
+compiler PASS. Same owned preview updated; physical/deployed/hosted CI not newly
+certified. Retained failure details and rollback: [Sessions review](P8_SESSIONS_ORIGINAL_REVIEW.md).
+Restore only sessions-before.json matching hunks/new files as one assets/composition/
+layout/media unit; preserve all earlier work, private data, artifacts and history.
+
+
+## DEV-225 - Original14 adapts narrow workflows; generic execution stays planned (2026-12-19)
+
+The maintainer approved the next Tasks and Workflows page after Sessions. Reuse
+five trusted dynamic widgets/layout and original professional hierarchy, with
+actual tab content and existing Relay schedule, Audio activity and Replay controls.
+Do not create an executable graph/task engine or infer an API from an internal
+in-memory automation helper. Keep Core/default UI and single runtime/authority/feed.
+
+Relay creation/cancellation reviews exact existing configuration/ON+OFF records,
+private physical-effect disclosure and current preflight. Legacy APIs lack supplied
+expected revisions; no atomic backend fence is claimed.400/storage/network failures
+retain save/physical uncertainty and never auto-retry. Audio opt-in uses its same
+owner, metadata-only policy and runtime lifetime. Replay wraps existing pure
+engines, explicit local import/run/export/comparison and compact declaration
+publication, with private inputs outside persistent page geometry.
+
+1,945 web tests,15 isolated browser groups and four secure-asset tests per exact
+approved compiler PASS. Same preview updated after old recorded owner had exited;
+no process stopped, new package, actual hardware/deployed or hosted CI claim.
+Scope, inherited limits, evidence and rollback:
+[Tasks review](P8_TASKS_WORKFLOWS_ORIGINAL_REVIEW.md). Restore only tasks-before.json
+matching owned hunks/new files as one composition/assets/layout/controller unit;
+preserve cumulative source, private data, tests/artifacts/licenses and Git history.
+No following screen, new backend/dependency/permission, publication, release or P9.
+
+
+## DEV-226 - Rules presents existing policies without another automation owner (2026-12-19)
+
+The maintainer approved Original15 after Tasks. Implement trusted dynamic widgets
+and closed geometry-only layout over the SAME Tasks/Audio/Replay/Camera owners.
+No new polling, scheduler, rule store, arbitrary executable graph or permission.
+Generic rules/conditions/templates/notifications/history/import-export remain
+planned where no authenticated backend exists. Actual Audio and relay controls
+retain captured private reviews, legacy preflight/no-CAS limits and uncertainty.
+Camera crossing is an unvalidated foreground observation; replay is declared input,
+not an executed rule or physical prediction. Never repurpose one-shot phone
+telemetry as automatic rule simulation. Public models exclude private endpoint/
+session/peer fields and raw log payloads. New Rule is an explicit existing-control
+chooser; same Tasks handles timer creation.
+
+Independent review found inherited Agent unsubscribe affecting unrelated listener/
+parked media fields. Narrow only that closure to its own slot; preserve actual
+owners/cleanup and recorded beforetexts. Normal AI?Rules/Tasks?Rules navigation
+and denial tested; no unexecuted historical RED is claimed.
+
+1,992 web tests,14 isolated browser groups and four secure-asset checks per exact
+approved compiler PASS. Same owned preview updated; hosted CI/physical/deployed
+remain NOT RUN with historical scopes intact. Review/evidence/rollback:
+[Rules review](P8_RULES_TRIGGERS_ORIGINAL_REVIEW.md). Restore matching rules-before.json
+owned hunks/new files as one composition/layout/asset/controller unit, preserving
+prior source/data/licenses/artifacts/history. No following screen or publication.
+
+
+## DEV-227 - System Health reports actual observations without a new diagnostic authority (2026-12-19)
+
+The maintainer approved Original16 after Rules. Reuse trusted dynamic widgets,
+closed UI geometry and the existing serial desktop/Home telemetry and Logs owners.
+Do not turn initialized router defaults into network measurements or desktop API
+connection into a universal service/Core/MCP/agent health verdict. Retain genuine
+zero, unavailable/stale values and source timestamps. Keep bounded received samples
+in this view lifetime only; never backfill screenshot histories or persist metrics.
+
+Monitor metadata remains an explicit call through its original owner; PnP uses
+only the existing explicit metadata endpoint, bounded body and retained response
+cleanup. Retirement occurs immediately on access denial, including a Home action
+that stops the parent feed. Existing module controls remain reachable; generic
+suite/network benchmark/report backends remain planned. No backend/dependency/
+permission or action on mount. Keep Core/default UI/private data and earlier work.
+
+2,034 web tests/15 isolated browser groups and four secure asset tests per exact
+approved compiler PASS. Actual high-contrast icon deficiency found in screenshot
+review was corrected only within System Health; bounded metadata now has an
+accessible disclosure. Same preview updated. Scope/evidence/preparation failures
+and rollback: [System Health review](P8_SYSTEM_HEALTH_ORIGINAL_REVIEW.md). Restore
+only matching health-before.json owned hunks/new files as one composition/layout/
+asset/controller unit; preserve cumulative source/data/artifacts/licenses/history.
+Hosted CI/physical/deployed retain prior qualifications. No following screen or publication.
+
+
+19 December 2026, DEV-227 presentation correction: the maintainer removed the
+System Health Devices reported-view card and identified clipped Resource Usage
+content. Remove only the device subpanel, retain Logs within the same optional
+widget and existing IDs/storage. Span Resource Usage into the former lower-left
+area, grow its real sample plot and keep thin non-scaling strokes/caption/metadata.
+19 affected view tests and six focused browser groups PASS; prior broad web and
+compiler gates retain their original epoch, not rerun. Same owned preview updated.
+Rollback: matching health-height-before.json hunks and health-height-owned.patch;
+no backend/permission/feed/Core/default UI/data/history or following-screen change.
+
+
+## DEV-228 - Separate trust scopes; reuse permission owners and retire authority before cleanup (2026-12-19)
+
+The maintainer approved Original17 after System Health. Build trusted dynamic
+widgets/layout over the SAME Settings, Logs, feed and consent owners. Media saved
+preferences, WAN records, AI permissions and pinned adapter grants remain distinct.
+Do not upgrade reported names/legacy IDs into authenticated trust or add absent
+roles/scans/policies/audit/security-score backends. Keep global allow-request flags
+separate from per-device identity and fresh actual capture consent.
+
+Reviewed media save/add/remove delegates the existing Settings private whole-record
+and opaque-target checks. WAN inspection/removal is an explicitly opened adapter
+for the existing singleton service: bounded cached metadata, exact private target,
+preflight and one POST/readback, no poller or startup. HTTP200 is a local removal
+acknowledgement; storage warnings, reimport, remote/key and restart guarantees stay
+uncertain. AI/pinned-grant operations stay with their existing P8 control owners.
+No action on mount, authority/dependency/backend/store expansion or private export.
+
+Reproduce the existing Settings401/403 cleanup-order defect RED2 before changing
+it. Retire authority before slow/rejected body cleanup; retain pending ownership
+until actual return. GREEN2 and full46 Settings tests pass; final full web2,119,
+17 isolated interaction groups plus5 final visual/dialog groups and four secure
+asset checks per approved exact compiler PASS. Device-label and forced-color
+visual findings/fixture selector preparation failure remain recorded. Same preview
+updated, qualified hosted/physical/deferred gates unchanged. Review/rollback:
+[Security and Trust review](P8_SECURITY_TRUST_ORIGINAL_REVIEW.md). No following screen/publication.
+
+
+## DEV-229 - Complete Notifications before the approved remaining native integrations (2026-12-19)
+
+The maintainer explicitly authorizes Original20 first, then existing advanced Chat,
+WAN, Chat Camera/Call shortcuts and received-files functionality. IoT is excluded.
+Reuse the trusted dynamic framework and existing sole authorities/controllers;
+local observation/read/dismiss state never authorizes media or changes chat-read.
+Preserve old UI/Core, private data, history, current wire/compatibility and actual
+cleanup. No absent backend, permission/dependency or automatic physical action is
+inferred. Finish and validate each affected slice, updating the same local preview
+and evidence root. No Git publication, cleanup, portable package, release or P9.
+Initial implementation is IN PROGRESS; execution evidence will be recorded after
+actual gates, with failures and rollback ownership preserved.
+
+
+DEV-229 Notifications acceptance,19 December2026: five trusted widgets and the
+same global notifier/Settings/feed/consent owners now implement Original20.
+Local read/dismiss is not chat-read or consent. Fold only duplicate observed
+toasts in full-page presentation; preserve pending alerts and exact parked media
+binding.2,159 web/101 affected/16 isolated browser groups and four secure-asset
+checks per exact compiler PASS. Failures retain actual preparation/product scope.
+See [Notifications review](P8_NOTIFICATIONS_ORIGINAL_REVIEW.md). Proceed next only
+to approved Chat/WAN/shortcuts/received-files; IoT remains excluded. No publication.
+
+
+## DEV-230 - Native Chat/WAN controls retain existing owners and wire (2026-12-19)
+
+After Original20 acceptance, complete the specifically approved existing Chat,
+WAN, media-shortcut and received-file controls; IoT remains excluded. Use closed
+native dialogs and private captured refs, not a hidden old document or arbitrary
+URL/action descriptor. Forward, explicit queued retry, native attachment review,
+Open/Reveal and Share Link retain the SAME Chat/history and authenticated owners.
+Open200 reports launch requested, not process-start proof or atomic path identity.
+
+One data-only WebRTC owner reuses existing mixed-case signaling fields, ordered
+channel, handshake/ACK and64KiB file wire. Initial local persistence precedes bytes;
+receiver ACK follows local persistence; no-ACK peers and final-save failures remain
+qualified. Pairing and incoming checks/acceptance are explicit, with no provider/
+pair/send on mount or automatic uncertain replay. Separate call/camera RTC/feed
+owners stay unchanged. Folder uploads use a dependency-free stored ZIP64 container
+with original Blob parts and independent standard-library decoding/CRC evidence.
+Existing RAM-backed receive/10GB policy is preserved, not a process memory claim.
+
+Root/controller/channel checks retain actual response/body/file/RTC cleanup across
+Stop, auth retirement, stale callbacks and reconnect. A demonstrated older WAN
+cache read overwriting a newer control readback was reproduced RED then fixed by
+a cache epoch fence (GREEN). Only explicit same-peer reconnect can replace a
+retired run after its actual cleanup. Native received paths/PINs/SDP/session IDs
+stay private; opaque presentation IDs confer no backend authority.
+
+Final2,348 web tests,15 native Chat and10 native WAN browser groups, four affected
+asset checks per exact compiler and independent ZIP64 decoding PASS. Same owned
+preview refreshed; production/test bundles/Core/default UI/private data/history
+preserved. Actual physical/WAN/Android/deployed/external-client/screen-reader and
+hosted CI retain NOT RUN/DEFERRED status. No publication/dependency/new backend.
+Review and rollback: [native integration review](P8_NATIVE_CHAT_WAN_INTEGRATION.md).
+
+
+## DEV-231 - Truthful pending Chat, native media Open and scoped footer facts (2026-12-19)
+
+The maintainer explicitly requests loader feedback during Chat navigation, in-card
+menus/Online checks, direct Windows media opening, WAN settings/public/saved
+controls and actual footer metrics. Reuse existing owners; ticks show observed
+reachability, not authenticated trust. Direct media Open is limited to exact saved
+raster/video names and private current paths after an explicit gesture. Nonmedia
+and executable/active-content formats keep review. This supersedes the earlier
+per-media review interaction only; Windows association and native-launch outcome
+remain unconfirmed by HTTP200, and no atomic filesystem identity guarantee exists.
+
+WAN actions use the same current controller and exact reviewed request/removal
+preflight/readback. Add no saved-peer authority or automatic pairing. Existing
+configured first-use enabled default and explicit saved OFF remain separate;
+page mount never writes preferences. Cached WAN state is shared through the same
+feed. Passive Windows default-route metrics/physical-interface flags supply only
+standardized public network labels; ambiguous/virtual/unknown metadata stays
+unknown with no active probe or custom private interface disclosure.
+
+Footer throughput is known NearMitra file payload rate, not total-system traffic.
+Only actual active browser transport stats can name a WAN cipher. Plain Nearby
+TCP, DTLS data channel, DTLS-SRTP media, TLS-pinned adapters and protected IPC remain
+distinct. Stats are captured-owner observations retained through cleanup, without
+another poller or delaying auth retirement. Stable footer slots wrap into two
+laptop rows; the shared three-column header retains existing page geometry via
+one WAN/search wrapper. Real clipped-title/footer and SVG color-cascade findings
+were fixed and checked in actual browser viewports.
+
+2,385 web/13 isolated browser groups/29 Home-status+four asset checks per exact
+compiler PASS. Same local preview updated; no Core/default/production/test/private
+or Git publication change. Qualified hosted/physical/deferred requirements remain.
+Review/rollback: [Chat/WAN refinement](P8_CHAT_WAN_POLISH.md).
+
+
+## DEV-232 - WAN settings stays with WAN device search; Online uses plain dots (2026-12-19)
+
+The maintainer corrects only presentation: remove WAN settings from common header
+search and show it immediately right of Home's lower device-search in WAN mode
+only. Reuse the same native WAN dialog and existing actions. No automatic toggle,
+new authority or controller is added. Plain small reachability dots replace the
+introduced checks; Home's prior dot and real message delivery ticks are preserved.
+72 affected checks and13 isolated browser groups PASS in both laptop themes.
+Refresh only the owned preview; no package, publication or new feature follows.
+See [current evidence and rollback](P8_CHAT_WAN_POLISH.md). Hosted CI and actual
+physical/deferred integration status remain qualified and unchanged.
+
+
+## DEV-233 - Native queued text and device-scoped Windows controls (2026-12-19)
+
+Restore verified text-only offline intent through the SAME authenticated send
+route and guarded history owner, without another browser queue. Add explicit
+queue-only persistence and atomic Queued-to-Sending automatic-attempt admission;
+normal live requests and existing wire remain compatible. Independent review's
+two-window duplicate reproduction required the history claim before acceptance.
+No exactly-once remote delivery or authenticated legacy identity is inferred.
+
+Use the single retained state feed to drain confirmed text intent when the exact
+route returns. Keep uncertain results out of silent retries, preserve real cleanup
+and busy WAN ownership, and retain pending notification targets on Chat re-entry.
+After restart, history hydration remains necessary. Files/folders are excluded
+from offline queuing until separate approval of [the proposed payload storage and
+retention policy](P8_OFFLINE_ATTACHMENT_QUEUE_PROPOSAL.md); no fake queue or old-UI
+detour is substituted.
+
+Put Home WAN settings LEFT of compact lower search. Provide saved-row Pin/Remove,
+public-row Connect and only exact operation reviews. Keep menu DOM/focus through
+unchanged feed updates and use theme-aware anchored vertical menus. Device detail
+tabs stay inline and project only exact-selected observations through existing
+widgets/layout IDs. Missing remote logs/catalogs remain honestly unavailable.
+
+Final2,410web/15browser groups/25focusedGo normal/minimum/race PASS; same preview
+refreshed after gates. Core/default UI/private data/history and production/test
+bundles remain preserved. Hosted/physical/deferred status keeps its actual epoch.
+No IoT, new dependency/permission, cleanup, publication, package, release or P9.
+Review: [current evidence and rollback](P8_CHAT_WAN_POLISH.md).
+
+## DEV-234 - Compact shared Windows shell and quiet exact-target Chat loading (2026-12-19)
+
+Refine existing trusted components rather than add parallel footer/profile/feed
+owners. Eight stable slots form4x2 rows at laptop widths within the existing60px;
+future media reuse truthful observed slots. Monitoring retains its action behind
+the existing NearMitra SVG. Saved avatars/PC fallback, subtle accessible accent
+ring and enlarged notification count share existing theme/lifecycle ownership.
+WAN opaque order and structural row identity retain selection/menu/focus/scroll
+across live status/time changes; actual target retirement still invalidates actions.
+
+Separate unhydrated list loading from requested-thread resolution and ordinary
+background refresh. A retained requested target must keep the old composer/media/
+private-message ports nonactionable even after an admitted earlier send finishes.
+Do not alter that send's captured-target completion or add another poller. Coherent
+accepted absence retires the request; incomplete history retains it; deliberate
+manual selection supersedes it. Three RED failures and four passing regressions
+establish this edge, with existing queue/uncertainty behavior preserved.
+
+Final2,419web/142affected and18 browser groups PASS; actual owner/HTTP/CDP final
+maxima1. Earlier intermittent CDPmax2 and source-change diagnostics remain failures;
+no threshold relaxation or unsupported root-cause claim. Only the same owned idle
+preview is gracefully refreshed and317 served assets byte/MIME checked. No new
+Go/backend/permission/dependency, IoT, cleanup, package, publication, release/P9.
+Offline attachment queue remains deferred, hosted/physical gates remain qualified.
+Evidence/rollback: [current integration review](P8_CHAT_WAN_POLISH.md).
+
+## DEV-235 - Current private laptop test package and narrow cache retention (2026-12-19)
+
+The owner explicitly requests another current EXE and safe build cleanup. Update
+the existing package builder to require the current accepted source chain and317
+browser-frozen assets rather than an obsolete Resource Registry receipt. Freeze
+all selected compilation inputs and retain the same approved offline compiler,
+public payload allowlist, licenses, checksums, P8-only default and inert private-
+WAN initializer overlays. No owner private source/configuration is read/copied;
+receiving profiles and startup policies remain their own. Three focused entry
+checks, invalid-mode loader and ZIP/PE/payload verification pass. No physical,
+installed, signed or release acceptance is inferred from packaging.
+
+Fresh inventory permits deletion of only four exact historical standard Go
+caches:612,205,067logical bytes/7,300files after unchanged metadata, no-reparse,
+workspace containment, ignored/untracked, compiler-idle and exclusive-open checks.
+Everything unique/private, tools, compatibility and all old/new packages/current
+preview/production remain protected. No process, ACL, global setting, source
+feature, dependency/permission, IoT, Git publication, release or P9 changes.
+
+Evidence: build/p8-home-preview-20261215/package-cleanup-20261219-final-result.json
+and audit-output/cleanup-regenerable-20261219-*. Source/docs can roll back only
+through matching owned beforecopies/hunks; cache rollback is regeneration.
+See [the audit and retention record](BUILD_DIRECTORY_AUDIT.md) and
+[physical testing guide](../guides/windows/P8_PHYSICAL_TESTING.md).
+
+## DEV-236 - Fresh Chat projection reuse and bounded no-op presentation (2026-12-19)
+
+Investigate responsiveness with representative saved history before changing
+queues, network policy or safety limits. A2,048-row fixture exposes194 full
+history merges per projection/draft caused by three per-message whole-history
+uniqueness checks. Reuse one fresh merged array and projection-local unique-ID
+index; action-time validation still recomputes current data. No persistent private
+authority/history cache or delayed input is introduced. Home composition consumes
+the already-published snapshot and uses its validated aside state.
+
+Share normalized models only after schema validation and descriptor-proven deep
+immutability within each trusted definition set. Mutable/shallow-frozen and getter
+poison inputs remain freshly validated. Skip unchanged list/thread/transfer DOM,
+row clocks and scroll geometry; composer measures once per edit and keeps scoped
+resize/font cleanup. Preserve exact target/queue/consent/media/delivery semantics.
+P8 title is the requested ASCII NearMitra AI, avoiding the old preview mojibake.
+
+2,426web/18 integration browser groups and large-history performance fixture PASS.
+Timing observations and remaining672.7ms full-history arrival/185ms max long task
+are scoped, not universal smoothness/physical claims. Before60s selection timeout,
+RED/harness failures and bounded Node DOM diagnostics remain evidence. Refresh
+only the verified-idle owned preview and317 current assets; preserve all production/
+private/history and four prior test packages. No backend/dependency/permission,
+IoT, cleanup, package, publication/release/P9 or redundant P7/migration test run.
+See [the current evidence and rollback](P8_CHAT_WAN_POLISH.md).
+
+## DEV-237 - WAN pairing window, incoming review and compact alignment (2026-12-19)
+
+Fix the demonstrated frontend 15-second pairing cutoff while retaining the
+backend's existing 45-second approval and actual operation/cleanup owner. Only
+direct-send and PIN-claim use a finite 90-second frontend deadline. Go server
+header/body-read limits do not shorten dispatched handlers. Unconfirmed outcomes
+remain unconfirmed and must never be retried automatically.
+
+Bind incoming WAN requests to the SAME global notification and authenticated
+feed/cache owners. Surface a current exact Accept/Decline review while visible
+and unobstructed, with Cancel focused and no approval on mount. Private request
+tuples and current preflight protect response actions; removed/replaced requests
+or authority loss retire them. Preserve unchanged first-observed cache timestamps
+and replace the pending map on successful snapshots, including null/empty. Failed
+reads retain the last observation. These repairs add no wire, policy, remote
+identity authentication or durable trust/revoke claim.
+
+Keep compact footer/status/logo/Customize at the existing 60px two-row height and
+align their bottom with the sidebar; wrap narrow WAN peer controls with readable
+shared typography. Preserve dynamic widgets/layout, prior Chat performance and
+all permission/media/transport/cleanup owners.
+
+2,433 web tests, 35 affected WAN tests each normal/minimum/race, and 12 WAN plus
+18 Chat browser groups PASS. Retain expected RED and corrected preparation/
+CSS/label failures. Refresh only the verified-idle owned preview and verify its
+317 assets/title. Preserve four prior packages/production/private data/history;
+physical two-device WAN and current hosted CI remain unexecuted, offline file/
+folder queuing deferred. No IoT, cleanup, new package/dependency/permission,
+Git publication/release/P9. See [evidence and scoped rollback](P8_CHAT_WAN_POLISH.md).
+
+## DEV-238 - Camera controls inside a compact vertical preview rail (2026-12-19)
+
+Move only the existing ten Camera preview controls from the bottom action row
+into a named native-button group at the preview's top-right. Reuse trusted icons,
+buttons and action bindings; keep accessible labels and meaningful tooltips while
+visually hiding button text. Apply translucency only to the surface, with opaque
+icons, existing focus/hover and solid forced-color/reduced-transparency fallbacks.
+Constrain rail height and allow independent vertical scrolling rather than hiding
+commands or shrinking controls on short laptops. Preserve the separate screen/
+call toolbar, current camera elements, exact owner/consent gates and real cleanup.
+
+30 Camera view tests and 24 isolated browser groups PASS with both themes/laptop
+scaling, visible keyboard reachability and injected direct media operations. No
+physical resources, backend/dependency/permission, IoT, cleanup, new package or
+Git publication/release/P9. Update only the verified-idle same owned preview and
+317 assets; preserve production/private data/history/four earlier test bundles and
+qualified hosted/physical/deferred gates. Rollback only matching owned hunks in
+build/p8-home-preview-20261215/camera-toolbar-owned.patch or beforecopies.
+
+## DEV-239 - Contextual Back trail and exact WAN Chat transitions (2026-12-19)
+
+Keep presentation navigation separate from browser history, resource authority
+and operation ownership. A shared shell Back button occupies the first existing
+control row, outside its tablist. A bounded 32-page-ID memory trail is committed
+only after page admission/render succeeds. Direct menu/initial entry resets it;
+active-menu reset must not reselect the Home target. Retain existing controller
+and parked-media lifetimes, keyboard focus and dynamic layout ownership.
+
+Consume confirmed pairing completion privately once against the exact current
+saved peer; use current data-channel generation only after actual open. Signaling
+setup, cancelled/declined/stale/uncertain actions or persistence warnings cannot
+produce a success navigation. Close the WAN review before opening canonical Chat
+and preserve existing Nearby/LAN preference. A valid already-selected conversation
+is a no-op for draft/reply/history/typing. No implicit channel or new send/retry.
+
+Independent review caught a deferred WAN redirect surviving a newer content-page
+navigation. Capture a navigation revision; invalidate it on any newer successful
+content/Back/menu visit, except the same request's own exact Chat commit. This
+preserves current pending work and prevents late navigation overriding user intent.
+
+2,451 web tests and final 15 browser groups PASS, including all 20 rows, nested
+Back, active-menu selection retention, exact WAN flows and shared feed/auth/wire
+cleanup. Preserve RED, preparation failures and the earlier browser source epoch.
+Refresh only the same verified-idle preview; no Go/backend/dependency/permission,
+IoT, cleanup, package, publication/release/P9. Production/private/history/four
+packages and qualified hosted/physical/deferred gates remain intact. Evidence:
+build/p8-home-preview-20261215/context-navigation-final-result.json and matching
+context-navigation-owned.patch/beforecopies; rollback owned matching hunks only.
+
+## DEV-240 - Natural Logs card heights and native scroll handoff (2026-12-19)
+
+Scope this correction to Logs CSS. Optional right panels must not flex-shrink
+below their natural card content; their widget heights must be intrinsic rather
+than inherited 100% of a collapsed slot. Retain the existing detail/page scrolling
+and allow vertical native handoff at the inner edge. Keep horizontal containment,
+shared typography, dynamic reorder/hide/show records and all existing controller,
+privacy, auth, permission and cleanup contracts unchanged.
+
+118 affected logic tests and final 15 browser groups PASS, including both themes,
+three laptop/scaling cases, full card bounds, native End/PageDown and wheel edge
+handoff. Earlier geometry PASS did not certify keyboard reachability; two later
+negative keyboard receipts exposed final content behind the footer and remain
+FAIL at those epochs. The final corrected CSS passes without arbitrary padding,
+font reduction or another scroll/controller owner.
+
+Refresh only the verified-idle owned preview and 317 current assets. Preserve
+production/private data/history/licenses/SDK/four prior packages; unchanged-code
+Go/P7/migration/full-JS evidence and hosted/physical/deferred gates retain their
+scope. No backend/dependency/permission, IoT, cleanup, package or Git publication/
+release/P9. Evidence/rollback is build/p8-home-preview-20261215/logs-column-final-
+result.json with matching owned beforecopies/patch; never reset cumulative work.
+
+## DEV-241 - Reviewed P8 feature-branch GitHub checkpoint (2026-12-20)
+
+The maintainer explicitly requested GitHub update of feature/p8-dynamic-ui.
+Commit the reviewed accumulated approved cleanup/P8 source, public references,
+tests, licenses and continuity reports, then use a normal fast-forward push to
+that branch only. Preserve all existing Git ancestry, including1832088. Exclude
+unrelated nearmitrawebsite/, ignored build/private data and regenerable Python
+bytecode. Add bytecode ignore rules without deleting local caches. Reuse the
+existing process-local checkpoint author; do not alter Git configuration.
+
+Review exact source/acceptance hashes and staged blobs, limited current-source
+credential/artifact guards, license/SDK/design provenance and documentation.
+Sessions/Tasks browser fixtures absent from the later aggregate freeze are
+included only after matching their own final source receipts. Historical8/8 is
+not current CI: existing push filters exclude feature branches, so record current
+hosted CI as NOT RUN unless actually executed. Preserve prior failed/deferred
+evidence and do not claim full P8 physical/visual/release acceptance.
+
+No merge, force push, branch deletion, repository-settings change, preview rebuild,
+package, new implementation, IoT or P9. Keep the running preview, production/test
+outputs and private data untouched. Record exact commit/remote hashes in the
+existing ignored evidence root; rollback any later source change with new scoped
+commits, never rewrite or discard history. This supersedes earlier no-publication
+wording only for the explicitly requested feature checkpoint/push.

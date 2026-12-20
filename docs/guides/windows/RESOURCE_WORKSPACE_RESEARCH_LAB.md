@@ -1,5 +1,12 @@
 # Resource Workspace UX + Research Lab — Milestone 12
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 Implemented in phase order; existing live providers, v1 experiment format,
 bundled fixtures and evaluator are preserved. No GPU/NVIDIA integration.
 
@@ -33,12 +40,12 @@ pairs outcome borders with text. No fake replay progress animation is added.
 
 Built-UI evidence:
 
-- [Live Resources, dark 1440px](../../../nearmitra-windows-app/build/research-lab/phase1-live-dark-1440.png)
-- [Live Resources, light 760px](../../../nearmitra-windows-app/build/research-lab/phase1-live-light-760.png)
-- [Import review](../../../nearmitra-windows-app/build/research-lab/phase1-import-review.png)
-- [Invalid import](../../../nearmitra-windows-app/build/research-lab/phase1-invalid-import.png)
-- [Scale failure after success](../../../nearmitra-windows-app/build/research-lab/phase1-scale-failure-after-success.png)
-- [Stale phone renderer fixture](../../../nearmitra-windows-app/build/research-lab/phase1-stale-phone-ui-fixture.png)
+- [Live Resources, dark 1440px](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase1-live-dark-1440.png)
+- [Live Resources, light 760px](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase1-live-light-760.png)
+- [Import review](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase1-import-review.png)
+- [Invalid import](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase1-invalid-import.png)
+- [Scale failure after success](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase1-scale-failure-after-success.png)
+- [Stale phone renderer fixture](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase1-stale-phone-ui-fixture.png)
 
 The phone screenshot is explicitly staged renderer data, not a real phone
 read. Late replies after changing phone selection, timeout/denial, route
@@ -83,10 +90,10 @@ Repeating comparison returned identical derived data; the actual downloaded
 JSON equals the in-memory comparison. Both file declarations remain distinct
 from independent verification in the UI and exports.
 
-- [Completed result](../../../nearmitra-windows-app/build/research-lab/phase2-completed-result.png)
-- [Side-by-side comparison](../../../nearmitra-windows-app/build/research-lab/phase2-comparison.png)
-- [Narrow dark comparison](../../../nearmitra-windows-app/build/research-lab/phase2-comparison-dark-narrow.png)
-- [Narrow light comparison](../../../nearmitra-windows-app/build/research-lab/phase2-comparison-light-narrow.png)
+- [Completed result](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase2-completed-result.png)
+- [Side-by-side comparison](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase2-comparison.png)
+- [Narrow dark comparison](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase2-comparison-dark-narrow.png)
+- [Narrow light comparison](../../../build/legacy-local/nearmitra-windows-app/build/research-lab/phase2-comparison-light-narrow.png)
 
 ## Phase 3 — Read-only MCP replay result
 

@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$InterfaceIP,[switch]$Build)
 . (Join-Path $PSScriptRoot 'local-api.ps1')
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
-$out=Join-Path $workspace 'nearmitra-windows-app/build/external-extensions'
+$out=Join-Path $workspace 'build/windows/external-extensions'
 $existing=@(Get-Process NearMitra -ErrorAction SilentlyContinue)
 if($existing.Count -gt 1){throw 'Expected at most one desktop'}
 $originalPath=if($existing.Count){$existing[0].Path}else{$null};$wan=$null
@@ -16,8 +16,8 @@ try{
  try{
   go test -p 1 ./core/... ./runtime/... ./platform/... ./transports/... ./protocols/... ./providers/... ./integrations/... ./examples/... ./apps/windows/internal/...;if($LASTEXITCODE -ne 0){throw 'Go regression failed'}
   if($Build){
-   go build -ldflags='-H windowsgui -s -w' -o nearmitra-windows-app/build/external-extensions/NearMitra.exe ./apps/windows;if($LASTEXITCODE -ne 0){throw 'Desktop build failed'}
-   go build -o nearmitra-windows-app/build/external-extensions/NearMitra-MCP.exe ./integrations/mcp;if($LASTEXITCODE -ne 0){throw 'MCP build failed'}
+   go build -ldflags='-H windowsgui -s -w' -o build/windows/external-extensions/NearMitra.exe ./apps/windows;if($LASTEXITCODE -ne 0){throw 'Desktop build failed'}
+   go build -o build/windows/external-extensions/NearMitra-MCP.exe ./integrations/mcp;if($LASTEXITCODE -ne 0){throw 'MCP build failed'}
   }
  }finally{Pop-Location}
  $accessPath=Join-Path $configDir 'external-extension.dpapi';if(Test-Path -LiteralPath $accessPath){Remove-Item -LiteralPath $accessPath}

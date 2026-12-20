@@ -1,5 +1,12 @@
 # Windows Nearby connection reliability — Milestone 14
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 This is a Windows-only change. The installed Android companion and wire protocol
 are unchanged. Extension Center, Agent Connections, Resource Workspace and all
 four existing MCP tools retain their contracts.

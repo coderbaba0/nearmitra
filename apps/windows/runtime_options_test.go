@@ -22,3 +22,15 @@ func TestRuntimeOptionsModesAndBoundSelection(t *testing.T) {
 		}
 	}
 }
+
+func TestP8HomeOptionIsWindowsPresentationOnly(t *testing.T) {
+	options, err := parseRuntimeOptions([]string{"--p8-home"})
+	if err != nil || !options.p8Home || options.headless || options.command != "" {
+		t.Fatal("explicit Home entry was not selected")
+	}
+	for _, args := range [][]string{{"--p8-home=true"}, {"--p8-home", "--p8-home"}, {"--p8-home", "--headless"}, {"--p8-home", "--runtime-command=status"}} {
+		if _, err := parseRuntimeOptions(args); err == nil {
+			t.Fatalf("ambiguous P8 mode accepted: %v", args)
+		}
+	}
+}

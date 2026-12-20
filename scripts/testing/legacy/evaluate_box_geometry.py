@@ -94,7 +94,7 @@ def main():
               "mean_processing_ms": float(np.mean(timings)), "p95_processing_ms": float(np.percentile(timings, 95)),
               "scope": "Tiny manually labeled detection probe only, not crossing or general recognition validation. No rectangular-carton positive available.",
               "decision": "NOT INTEGRATED: geometric proposals have no semantic box/hand/shadow identity; complete positive/negative protocol unavailable."}
-    output = ROOT / "nearmitra-windows-app/build/box-pilot/m92/geometry-evidence.json"
+    output = ROOT / "build/windows/box-pilot/m92/geometry-evidence.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2))
     print(json.dumps(result))

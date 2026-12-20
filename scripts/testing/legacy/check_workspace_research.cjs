@@ -5,7 +5,7 @@ const fetch = localAPI.fetch;
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http');
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
 const experiments=require('../../../apps/windows/internal/ui/web/replay-experiment.js'),fixtures=require('../../../apps/windows/internal/ui/web/batch-replay-fixtures.js');
-const root=path.resolve(__dirname, '../../..'),out=path.join(root,'nearmitra-windows-app/build/research-lab'),base='http://127.0.0.1:43880';
+const root=path.resolve(__dirname, '../../..'),out=path.join(root,'build/windows/research-lab'),base='http://127.0.0.1:43880';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn){for(let i=0;i<120;i++){if(await fn())return;await pause(100);}throw Error('Condition timed out');}
 async function json(url,options){const r=await fetch(url,options);if(!r.ok)throw Error('HTTP '+r.status);return r.json();}

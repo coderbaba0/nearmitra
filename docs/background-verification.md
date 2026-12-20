@@ -61,7 +61,7 @@ Focused Flutter regression tests: **28 passed**, covering discovery recovery,
 background startup, durable notification replies, runtime ownership, foreground presence, UI
 attachment and native event dispatch. Captures, generated fixtures, receiver
 results and test output are under ignored `build/background-verification/`.
-`tool/background_delivery_check.mjs` sends labelled fixtures through the running
+`scripts/testing/android/background_delivery_check.mjs` sends labelled fixtures through the running
 Windows peer's local API and inspects only the generated replies.
 
 Scope: short device checks on this Samsung and a Windows Nearby peer. Long idle

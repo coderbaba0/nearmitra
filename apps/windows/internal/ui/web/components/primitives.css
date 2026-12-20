@@ -1,0 +1,40 @@
+[data-nm-ui] .nm-button, [data-nm-ui] .nm-search {
+  min-height: 40px;
+  border: 1px solid var(--nm-control-border);
+  border-radius: 7px;
+  padding: 8px 12px;
+  color: var(--nm-text);
+  background: var(--nm-raised);
+  font: inherit;
+}
+[data-nm-ui] .nm-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-decoration: none; font-weight: 500; }
+[data-nm-ui] .nm-button { transition: background-color 120ms ease, border-color 120ms ease; }
+@media (hover: hover) {
+  [data-nm-ui] .nm-button:not(:disabled):not([aria-disabled=true]):hover { background: var(--nm-hover-surface); border-color: var(--nm-control-border); }
+  [data-nm-ui] .nm-button-primary:not(:disabled):not([aria-disabled=true]):hover { background: var(--nm-primary-hover); }
+}
+[data-nm-ui] .nm-button:not(:disabled):not([aria-disabled=true]):active { background: var(--nm-pressed-surface); }
+[data-nm-ui] .nm-button-primary:not(:disabled):not([aria-disabled=true]):active { background: var(--nm-primary-pressed); }
+[data-nm-ui] .nm-button-primary { color: var(--nm-accent-ink); background: var(--nm-accent); }
+[data-nm-ui] .nm-button-danger { color: var(--nm-danger); }
+[data-nm-ui] .nm-button-quiet { border-color: transparent; background: transparent; }
+[data-nm-ui] .nm-icon { flex: 0 0 auto; vertical-align: middle; }
+[data-nm-ui] .nm-icon-button { width: 40px; height: 40px; padding: 8px; flex: 0 0 auto; }
+[data-nm-ui] .nm-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+[data-nm-ui] button:disabled { opacity: .6; cursor: not-allowed; }
+[data-nm-ui] .nm-card { min-width: 0; padding: 20px; border: 1px solid var(--nm-border); border-radius: var(--nm-radius); background: var(--nm-surface); overflow-wrap: anywhere; }
+[data-nm-ui] .nm-card-title { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+[data-nm-ui] .nm-description { color: var(--nm-muted); margin: 8px 0 16px; max-width: 85ch; }
+[data-nm-ui] .nm-status { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--nm-border); border-radius: 5px; padding: 3px 8px; font-size: var(--nm-type-control); font-weight: 500; }
+[data-nm-ui] .nm-status[data-state="active"] { color: var(--nm-accent); }
+[data-nm-ui] .nm-status[data-state="failed"], [data-nm-ui] .nm-status[data-state="denied"] { color: var(--nm-danger); }
+[data-nm-ui] .nm-status[data-state="stale"], [data-nm-ui] .nm-status[data-state="planned"] { color: var(--nm-warning); }
+[data-nm-ui] .nm-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 16px; }
+[data-nm-ui] .nm-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+[data-nm-ui] .nm-toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+[data-nm-ui] .nm-empty { position: relative; padding-top: 16px; }
+[data-nm-ui] .nm-empty > .nm-icon { display: block; color: var(--nm-muted); margin-bottom: 8px; }
+@media (forced-colors: active) {
+  [data-nm-ui] .nm-button, [data-nm-ui] .nm-status { border-color: ButtonText; }
+  [data-nm-ui] .nm-button-primary { background: Highlight; color: HighlightText; }
+}

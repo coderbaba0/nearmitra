@@ -1,5 +1,12 @@
 # Agent Connections — Milestones 16A and 20
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 ## Milestone 20: one user-approved fresh Job Status read
 
 The in-app action is separate from an ordinary question about saved observations.
@@ -346,11 +353,11 @@ only one saved Workspace call and prohibited commands/files.
 
 Evidence:
 
-- [Structured UI/model/MCP/Codex results](../../../nearmitra-windows-app/build/agent-connections/evidence.json)
-- [Local handshake screen](../../../nearmitra-windows-app/build/agent-connections/local-mcp-passed.png)
-- [Agent simulated source and answer](../../../nearmitra-windows-app/build/agent-connections/agent-simulated-answer.png)
-- [Disabled simulator / no current reading](../../../nearmitra-windows-app/build/agent-connections/agent-disabled-no-reading.png)
-- [Model unavailable](../../../nearmitra-windows-app/build/agent-connections/model-unavailable.png)
+- [Structured UI/model/MCP/Codex results](../../../build/legacy-local/nearmitra-windows-app/build/agent-connections/evidence.json)
+- [Local handshake screen](../../../build/legacy-local/nearmitra-windows-app/build/agent-connections/local-mcp-passed.png)
+- [Agent simulated source and answer](../../../build/legacy-local/nearmitra-windows-app/build/agent-connections/agent-simulated-answer.png)
+- [Disabled simulator / no current reading](../../../build/legacy-local/nearmitra-windows-app/build/agent-connections/agent-disabled-no-reading.png)
+- [Model unavailable](../../../build/legacy-local/nearmitra-windows-app/build/agent-connections/model-unavailable.png)
 
 **231 JavaScript/SDK/CLI tests** and Go `go test ./internal/... ./cmd/...` pass.
 Windows desktop/MCP builds and `git diff --check` pass. Unit coverage includes

@@ -1,0 +1,72 @@
+/* Semantic presentation tokens, scoped to the new client. No legacy overrides. */
+[data-nm-ui] {
+  color-scheme: dark;
+  --nm-background: #0c1422;
+  --nm-surface: #111e30;
+  --nm-raised: #18283d;
+  --nm-border: #293b4e;
+  --nm-control-border: #455b70;
+  --nm-hover-surface: #20364b;
+  --nm-pressed-surface: #29445b;
+  --nm-selected-border: #3d806c;
+  --nm-selected-hover: #1d4b40;
+  --nm-selected-pressed: #285c4e;
+  --nm-primary-hover: #76edc9;
+  --nm-primary-pressed: #3bc79d;
+  --nm-card-shadow: 0 1px 3px #0002;
+  --nm-text: #edf3fc;
+  --nm-muted: #b0c0d5;
+  --nm-accent: #55e2b5;
+  --nm-accent-ink: #05251d;
+  --nm-focus: #86bfff;
+  --nm-danger: #ffb4b4;
+  --nm-warning: #f7d783;
+  --nm-radius: 10px;
+  --nm-space: 8px;
+  --nm-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  /* One role-based type scale; compact layouts change spacing, not readability. */
+  --nm-type-tab: 14px;
+  --nm-type-command: 15px;
+  --nm-type-control: 12px;
+  --nm-type-body: 13px;
+  --nm-type-secondary: 12px;
+  --nm-icon-tab: 20px;
+  font-family: var(--nm-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--nm-text);
+  background: var(--nm-background);
+}
+[data-nm-ui][data-theme="light"] {
+  color-scheme: light;
+  --nm-background: #f3f6fb;
+  --nm-surface: #ffffff;
+  --nm-raised: #e8eff8;
+  --nm-border: #dce4ec;
+  --nm-control-border: #c0cdda;
+  --nm-hover-surface: #e4edf5;
+  --nm-pressed-surface: #d5e3ef;
+  --nm-selected-border: #97beaf;
+  --nm-selected-hover: #cce7da;
+  --nm-selected-pressed: #bddccc;
+  --nm-primary-hover: #086647;
+  --nm-primary-pressed: #07573d;
+  --nm-card-shadow: 0 1px 3px #172d3c0a;
+  --nm-text: #15243a;
+  --nm-muted: #455a73;
+  --nm-accent: #087653;
+  --nm-accent-ink: #ffffff;
+  --nm-focus: #134caa;
+  --nm-danger: #a81e32;
+  --nm-warning: #795300;
+}
+[data-nm-ui] *, [data-nm-ui] *::before, [data-nm-ui] *::after { box-sizing: border-box; }
+[data-nm-ui] [hidden] { display: none !important; }
+[data-nm-ui] :focus-visible { outline: 3px solid var(--nm-focus); outline-offset: 3px; }
+[data-nm-ui] ::selection { background: var(--nm-accent); color: var(--nm-accent-ink); }
+@media (prefers-reduced-motion: reduce) {
+  [data-nm-ui] *, [data-nm-ui] *::before, [data-nm-ui] *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  [data-nm-ui] { --nm-border: CanvasText; --nm-control-border: ButtonText; --nm-text: CanvasText; --nm-muted: CanvasText; --nm-surface: Canvas; --nm-background: Canvas; --nm-raised: Canvas; --nm-accent: Highlight; --nm-accent-ink: HighlightText; --nm-focus: Highlight; --nm-hover-surface: Highlight; --nm-pressed-surface: Highlight; --nm-selected-border: Highlight; --nm-selected-hover: Highlight; --nm-selected-pressed: Highlight; --nm-card-shadow: none; }
+}

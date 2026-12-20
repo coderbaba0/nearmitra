@@ -1,5 +1,47 @@
 # Repository structure and module status
 
+## Current direct Audio scope, 17 December 2026
+
+Audio page widgets now operate existing call/native/wireless/audio/signaling engines
+through private frontend adapters, directly inside P8. No new backend implementation
+is added to reserved providers/audio; it stays README-only/NOT IMPLEMENTED. Default
+UI/Core and existing engines stay. See [direct Audio review](../development/P8_AUDIO_ORIGINAL_REVIEW.md).
+Earlier inventories and handoff checkpoints below retain their historical scope.
+
+## Current P8 source scope, 17 December 2026
+
+The final CONNECT original, Audio and Calls, has actual modular page files under
+apps/windows/internal/ui/web/pages/connect/audio and a private frontend adapter.
+Its seven trusted widgets reuse the existing runtime/feed/consent and explicit
+original call/audio owners. This UI page does not implement reserved providers/audio,
+which stays README-only/NOT IMPLEMENTED. Home/Devices/Groups/Chat/Camera/default UI
+and Core remain. No additional backend, platform binding, SDK, dependency or CI
+target is introduced. See [Audio review](../development/P8_AUDIO_ORIGINAL_REVIEW.md).
+Current visual review is pending; earlier source inventories below are historical.
+
+## Current P8 source scope, 16 December 2026
+
+Dynamic Windows Home, Devices, Device Groups and Chat/Files are preserved under
+apps/windows/internal/ui/web. The current authorized original is Camera and Screen:
+its camera page modules reuse the trusted registry/schema/layout, shared runtime
+feed and explicit original media controllers. This UI directory is distinct from
+reserved providers/camera, which remains README-only/NOT IMPLEMENTED. No additional
+backend, platform binding, public SDK, dependency or CI target is introduced.
+See [Camera review](../development/P8_CAMERA_ORIGINAL_REVIEW.md). The directory tree
+records actual module directories; partial P8 tags do not imply release acceptance.
+Earlier migration inventories below retain their original dated scope.
+
+## Latest approved cleanup and P8 authority, 15 December 2026
+
+Legacy root cleanup passed its affected gates: design references now live in
+docs/design/windows, compatibility entries in tests/compatibility/legacy-windows,
+fixed local outputs in ignored build/windows/current, protected artifacts in
+ignored build/legacy-local. No source/private data was deleted. P8-A through H
+are approved incrementally under apps/windows/internal/ui/web using the modular
+boundaries in the P8 plan. The older UI remains active until replacement gates
+pass. Future platform/SDK/transport/provider reservations remain README-only;
+P8 authorization does not implement them. No push/merge/release/P9 is authorized.
+
 14 December 2026. **README-only future paths approved; implementation NOT AUTHORIZED.** The validated migration remains the implemented baseline. The latest maintainer explicitly permits missing architecture directories to be reserved with honest status documentation, superseding the earlier prohibition on placeholder folders only for these README-only reservations.
 
 Sources of truth: [original GitHub management document](../governance/NearMitra_GitHub_Management.md#2-target-monorepo-and-dependency-boundaries), [master architecture](NearMitra_Master_Architecture_v3_FINAL.md), [execution plan](../governance/NearMitra_Autonomous_Execution_Plan_v1.md), [migration acceptance](../development/REPOSITORY_MIGRATION_ACCEPTANCE.md). Original policy/master and all completed validation receipts remain unchanged. Directory presence does not imply runtime support, protocol compatibility, device access or test PASS.
@@ -89,14 +131,13 @@ nearmitra/
 |   |-- http-adapter-simulator/
 |   |-- lab-adapter/
 |   `-- experiment-sdk/     existing internal Python/CSV examples, not public SDK
-|-- tests/compatibility/mcp-sdk-v1/  existing historical upstream-client fixture
+|-- tests/compatibility/     mcp-sdk-v1 client fixture and legacy-windows forwards
 |-- benchmarks/mcp/         existing explicit synthetic diagnostic
 |-- scripts/                existing CI/Windows/test helpers
 |-- docs/                   architecture, governance, development and guides
 |-- third_party/            existing local MCP dependency and notices
 |-- config/                 existing public example/emulator configuration
 |-- screenshot/             existing documentation media
-|-- nearmitra-windows-app/   existing legacy forwards; local artifacts ignored
 `-- go.mod, go.sum, README.md, LICENSE, ARCHITECTURE.md, CONTRIBUTING.md,
     SECURITY.md, CODE_OF_CONDUCT.md, ROADMAP.md, CHANGELOG.md, AGENTS.md
 ```

@@ -4,7 +4,7 @@ const fetch = localAPI.fetch;
 // The isolated profile and JSON evidence stay in ignored build/box-pilot/.
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
 (async()=>{
-  const root=path.resolve(__dirname, '../../..'),output=path.join(root, 'nearmitra-windows-app', 'build','box-pilot');fs.mkdirSync(output,{recursive:true});
+  const root=path.resolve(__dirname, '../../..'),output=path.join(root, 'build', 'windows','box-pilot');fs.mkdirSync(output,{recursive:true});
   const phoneIP=process.argv.find(a=>a.startsWith('--phone='))?.slice(8);
   const clip=process.argv.find(a=>a.startsWith('--clip='))?.slice(7);
   const trial=process.argv.find(a=>a.startsWith('--trial='))?.slice(8)||'phone';
@@ -32,7 +32,7 @@ const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:chil
     const fixtureURL=require('node:url').pathToFileURL(clip||path.join(root,'scripts/testing/legacy','box-pilot-fixture.html'));
     if(process.argv.includes('--baseline-fixture')){
       const manifest=JSON.parse(fs.readFileSync(path.join(root,'scripts/testing/legacy','box-clip-labels.json'),'utf8'));
-      const hash=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output,'m92-baseline-box-counter.js'))).digest('hex');
+      const hash=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'build/legacy-local/nearmitra-windows-app/build/box-pilot/m92-baseline-box-counter.js'))).digest('hex');
       if(hash!==manifest.baseline_detector_sha256)throw new Error('Baseline fixture checksum mismatch');
       fixtureURL.searchParams.set('provider','baseline');
     }
@@ -57,7 +57,7 @@ const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:chil
         const label=manifest.clips.find(item=>item.file===path.basename(clip));
         const hash=crypto.createHash('sha256').update(fs.readFileSync(clip)).digest('hex');
         if(!label||hash!==label.sha256)throw new Error('Missing manual label or clip checksum mismatch');
-        const baseline=process.argv.includes('--baseline'),provider=path.join(root,baseline?'nearmitra-windows-app/build/box-pilot/m92-baseline-box-counter.js':'apps/windows/internal/ui/web/box-counter.js');
+        const baseline=process.argv.includes('--baseline'),provider=path.join(root,baseline?'build/legacy-local/nearmitra-windows-app/build/box-pilot/m92-baseline-box-counter.js':'apps/windows/internal/ui/web/box-counter.js');
         const source=fs.readFileSync(provider,'utf8'),providerHash=crypto.createHash('sha256').update(source).digest('hex');
         if(baseline&&providerHash!==manifest.baseline_detector_sha256)throw new Error('Baseline provider checksum mismatch');
         let result={file:label.file,sha256:hash,provider_sha256:providerHash,expected:label.expected_crossings,status:'NOT_SCORABLE',reason:label.reason};

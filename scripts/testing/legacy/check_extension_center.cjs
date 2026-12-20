@@ -3,7 +3,7 @@ const fetch = localAPI.fetch;
 // Built Windows extension lifecycle + existing shared capability/MCP path.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
-const root=path.resolve(__dirname, '../../..'),out=path.join(root,'nearmitra-windows-app/build/extensions'),base='http://127.0.0.1:43880',id='nearmitra.sample-device-simulator';
+const root=path.resolve(__dirname, '../../..'),out=path.join(root,'build/windows/extensions'),base='http://127.0.0.1:43880',id='nearmitra.sample-device-simulator';
 const stage=process.argv.find(a=>a.startsWith('--stage='))?.slice(8)||'first';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn){for(let i=0;i<120;i++){if(await fn())return;await pause(75);}throw Error('Condition timed out');}

@@ -1,5 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {LocalSession,install}=require('./local-session.js');
+
+test('local access errors are typed and bounded while ordinary transport failures retain their type',async()=>{
+ const {LocalAccessError}=require('./local-session.js'),f=fixture('');f.seed();f.response=new Response('denied',{status:401});await f.client.fetch('/api/state');await assert.rejects(f.client.fetch('/api/state'),error=>error instanceof LocalAccessError&&error.name==='NearMitraLocalAccessError'&&!error.message.includes('denied'));assert.equal(f.calls.length,1);const failed=fixture('');failed.seed();const transport=new TypeError('transport');failed.options.fetch=async()=>{throw transport;};await assert.rejects(failed.client.fetch('/api/state'),error=>error===transport);
+});
 const ticket='a'.repeat(64),token='b'.repeat(64),key='nearmitra.local-session.v1',origin='http://127.0.0.1:43880';
 const deferred=()=>{let resolve,reject;const promise=new Promise((r,j)=>{resolve=r;reject=j;});return {promise,resolve,reject};};
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};

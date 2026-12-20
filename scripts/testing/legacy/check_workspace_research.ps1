@@ -17,7 +17,7 @@ $configBytes=if($hadConfig){[IO.File]::ReadAllBytes($configPath)}else{$null}
 $desktop=$null;$restore=$false
 try {
  if($existing.Count){Stop-Process -Id $existing[0].Id;$null=$existing[0].WaitForExit(3000);$restore=$true}
- $desktop=Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/research-lab/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+ $desktop=Start-Process -FilePath (Join-Path $workspace 'build/windows/research-lab/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
  & node (Join-Path $PSScriptRoot 'check_workspace_research.cjs') "--desktop-pid=$($desktop.Id)"
  if($LASTEXITCODE -ne 0){throw 'Workspace research UI/MCP test failed'}
 } finally {

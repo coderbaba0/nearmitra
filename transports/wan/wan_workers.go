@@ -188,7 +188,7 @@ func (ws *WanService) pollIncomingRequestsForRun(r *wanRun) {
 	}
 	defer cancel()
 	var requests map[string]map[string]interface{}
-	if err := client.Get(ctx, "pairRequests/"+deviceID, &requests); err != nil || requests == nil || !ws.workerRequestCurrent(r, ctx) {
+	if err := client.Get(ctx, "pairRequests/"+deviceID, &requests); err != nil || !ws.workerRequestCurrent(r, ctx) {
 		return
 	}
 	staged := make(map[string]*WanPairRequest)
@@ -216,8 +216,19 @@ func (ws *WanService) pollIncomingRequestsForRun(r *wanRun) {
 		return
 	}
 	for requestID, request := range staged {
-		ws.pendingRequests[requestID] = request
+		// The timestamp is first-observed metadata, not a new invitation on
+		// every poll. Keep an unchanged request's exact UI review stable.
+		if previous := ws.pendingRequests[requestID]; previous != nil {
+			old, next := *previous, *request
+			old.CreatedAt, next.CreatedAt = time.Time{}, time.Time{}
+			if old == next {
+				request.CreatedAt = previous.CreatedAt
+			}
+		}
 	}
+	// A successful null/empty response retires removed remote requests too.
+	// Failed or cancelled reads above retain the last accepted observation.
+	ws.pendingRequests = staged
 }
 
 func (ws *WanService) sweepPublicPresence() {

@@ -89,7 +89,7 @@ function guardedBuildInputs(){
  for(const name of ['core','desktop','mcp','simulator']){
   const item=config.binaries[name];requireCheck(item&&/^[0-9a-f]{64}$/.test(item.sha256||''),'BINARY_HASH_REQUIRED');const file=plainPath(item.path);
   if(name==='core'||name==='simulator')requireCheck(inside(file,temporary),'TEMPORARY_BINARY_SCOPE');
-  else requireCheck(samePath(file,path.join(repository,'nearmitra-windows-app/build/current',name==='desktop'?'NearMitra.exe':'NearMitra-MCP.exe')),'FIXED_BINARY_SCOPE');
+  else requireCheck(samePath(file,path.join(repository,'build/windows/current',name==='desktop'?'NearMitra.exe':'NearMitra-MCP.exe')),'FIXED_BINARY_SCOPE');
   requireCheck(hash(file)===item.sha256,'CURRENT_BINARY_CHANGED');
  }
  const compiler=config.compiler;requireCheck(compiler?.version==='go1.26.12'&&compiler.sha256==='a8fad7a4f4d426b19d6b2e6def4f2b244f1829aabfc68c80ea315e59f6210665'&&hash(plainPath(compiler.path))===compiler.sha256&&samePath(compiler.path,path.join(repository,'build/p7-tools/go1.26.12/go/bin/go.exe')),'COMPILER_CHANGED');

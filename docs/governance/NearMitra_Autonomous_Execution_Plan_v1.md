@@ -1,7 +1,625 @@
 # NearMitra — Autonomous Phase-by-Phase Execution Plan v1.0
+
+Latest maintainer instruction, 20 December 2026: publish the reviewed accumulated
+cleanup/P8 source checkpoint ONLY to the existing feature/p8-dynamic-ui branch.
+Review exact staged content, private/generated exclusions, licenses and accepted
+source receipts before a history-preserving commit and normal push. Preserve all
+history, checkpoint1832088, preview/production/test outputs and private data. Keep
+unrelated nearmitrawebsite/ and Python bytecode outside the checkpoint. Reuse
+successful source-matched local checks; do not relabel historical8/8 as current
+hosted CI. No develop/main merge, force push, branch deletion, remote settings,
+release, new implementation, IoT or P9. This explicit instruction supersedes older
+no-publication wording only for the requested feature-branch checkpoint/push.
+
+Latest maintainer correction, 19 December 2026: fix ONLY Logs and Diagnostics'
+right-column lower cards collapsing into clipped header strips. Keep natural
+readable card heights and the existing column/page scroll owner at laptop sizes;
+preserve optional hide/show/reorder, trusted widgets/layout, typography, existing
+diagnostic/log/action owners and prior features/Core/private data/history. Validate
+affected browser/theme/layout and refresh only the same verified-idle owned
+preview. No backend/dependency/permission, physical action, IoT, cleanup, package,
+Git publication, release or P9.
+
+Latest maintainer correction, 19 December 2026: after confirmed WAN pairing or
+an actually opened current data channel, open that exact device's canonical Chat
+through the existing Chat route/owner. Pending, uncertain, failed or stale actions
+must not navigate or reconnect/send automatically. Add a shared contextual Back
+arrow at the left of each destination's existing first tabs/control row when
+arriving through another page's card/action. Direct sidebar navigation, including
+the active item, clears that trail; initial deep links have no Back. Store only
+bounded page IDs in memory and commit navigation after existing pending/media/
+cleanup gates succeed. Preserve dynamic widgets/layout, all previous actions,
+Core/private data/history and same owned preview. Validate affected logic/browser
+and refresh only the verified-idle preview; no backend/permission/dependency,
+physical action, IoT, cleanup, new package, Git publication, release or P9.
+
+Latest maintainer correction, 19 December 2026: move ONLY the current Camera
+preview's bottom horizontal controls into a compact, lightly translucent vertical
+toolbar inside that preview at its top-right. Keep every existing action, shared
+icon/accessibility/theme behavior, exact media/permission owner and cleanup. At
+short laptop heights bound and scroll the toolbar inside the card without hiding
+actions or shrinking accepted icons. Preserve separate screen/call controls and
+all previous screens/Core/private data/history. Validate affected interaction and
+browser layouts, then refresh only the same verified-idle owned preview. No new
+backend/dependency/permission, physical action, cleanup, package, Git publication,
+IoT, release or P9.
+
+Latest maintainer correction, 19 December 2026: fix WAN outgoing pairing pending/
+timeout behavior and restore incoming WAN pairing Accept/Decline notifications
+through the existing shared feed, exact reviewed WAN actions and notification
+owner. Preserve real pending/cleanup/uncertain outcomes; no automatic trust grant,
+resend, live peer operation or backend configuration change. Correct demonstrated
+existing pending-request cache defects without new wire, permission or policy.
+Align small-window WAN controls and common footer with sidebar bottom, removing
+only unnecessary outer bottom space while retaining readable two-row status slots.
+Preserve Chat performance, all earlier screens/Core/private data/history and
+physical-test artifacts. Validate affected synthetic logic/browser and refresh
+only the SAME owned preview; no new dependency, IoT, cleanup, portable package,
+Git publication, release or P9.
+
+Latest maintainer correction, 19 December 2026: investigate and fix demonstrated
+Chat performance regressions in typing, incoming updates, scrolling and navigation
+to/from Chat. Measure representative saved-history and browser workloads; preserve
+current schemas, trusted components, exact target/auth/queue/transport/lifecycle
+owners, all existing functionality, private data and current/physical-test outputs.
+Change the P8 desktop title to NearMitra AI. Reuse the SAME owned preview after
+affected correctness/security/performance acceptance. No new backend, dependency,
+permission, IoT, cleanup, portable package, Git publication, release or P9.
+
+Latest maintainer instruction, 19 December 2026: prepare the current accepted
+P8 Windows test EXE/package for owner-operated testing on another laptop. Reuse
+the approved offline compiler, embedded host and reviewed test-only P8/default and
+private-WAN-exclusion overlays; never copy private configurations/keys/profiles.
+Preserve the running preview, production and prior test outputs/history. Also
+remove only freshly verified ignored/untracked regenerable build caches/temp
+artifacts after exact containment/no-reparse/metadata/handle/dependency checks;
+preserve unique acceptance/rollback evidence, public source/tools/licenses and
+all private data. No process/ACL/global configuration changes, hardware action,
+new feature/dependency/permission, IoT, Git publication, release or P9. This explicit
+request supersedes older no-package/no-cleanup wording only for this bounded task.
+
+Latest maintainer correction, 19 December 2026: refine the existing shared
+Windows footer into balanced compact two-row slots at small widths, within its
+existing height. Reuse truthful connection/transport slots for future media;
+do not fabricate Bluetooth/COM/NFC states. Replace the pre-Customize icon with
+the existing NearMitra logo while keeping its monitoring action. Header profile
+uses existing saved avatar metadata or a PC fallback, with a subtle accent
+ring respecting hidden/reduced-motion/forced-color settings. Enlarge the real
+notification badge and apply the shared accent. Stabilize WAN order, row/scroll,
+selection and open-menu focus across reachability/poll updates; genuine removed
+or changed targets must still retire their bindings. Chat list/thread loaders
+are only for unhydrated initial data or unresolved requested threads, never
+routine post-send/background refresh. Preserve same feed/action/media/cleanup
+owners and every prior integration; no new backend, permission/dependency,
+IoT, cleanup, package, Git publication, release or P9. Update the SAME owned
+preview after affected acceptance. Offline attachment policy remains deferred.
+
+Latest maintainer correction, 19 December 2026: restore verified existing offline
+Chat delivery behavior through the same authenticated history/outbox/transport
+owners, preserving Queued versus Sent/uncertain outcomes and exact target fences.
+Audit text/file/folder behavior before claiming parity; do not invent a durable
+payload queue or erase storage/retention decisions. Put WAN settings immediately
+LEFT of the lower compact device-search in WAN mode only. Saved WAN rows expose
+real in-card Pin/Remove menus and Public Radar rows expose direct Connect, with
+only exact action review instead of the whole manager. Devices Resources,
+Sessions and Logs tabs display only selected-device facts inline, never a generic
+page redirect. Reuse trusted dynamic widgets/layout, shared feed/owners and
+existing reviewed actions. No new dependency/permission, IoT, cleanup, package,
+Git publication, release or P9; update the SAME owned preview after affected gates.
+This supersedes preceding right-of-search and generic detail-tab navigation.
+
+Latest maintainer correction, 19 December 2026: place WAN settings ONLY inside
+Home's WAN-mode Devices and Resources toolbar, immediately RIGHT of its lower
+device-search control. Remove it from the common top search/header. Restore
+Home's prior small solid reachability dot; Chat Online uses only a small green
+dot, never a verification check. Preserve Online labels, message delivery ticks,
+all existing WAN/controller/action owners and previous functionality. This
+supersedes the preceding shared-search placement/checkmark wording only. No new
+backend, permission/dependency, IoT, cleanup, publication or next feature.
+
+Latest maintainer correction,19 December2026: refine current Chat navigation with
+actual pending list/thread loaders, in-card conversation menus, concise Online
+labels and small reachability checks. Explicit saved photo/video clicks may use
+the existing exact-private-path Windows default-app launch; nonmedia remains
+reviewed. Show measured NearMitra file-transfer rates, actual active network medium
+and accurately scoped encryption/protocol facts in the common footer, preserving
+stable slots and reduced-motion. Add accessible WAN settings beside shared search,
+clear enabled/disabled state, public Radar and saved peers with exact reviewed
+request/remove actions. WAN first-use defaults remain configured-service enabled;
+existing saved preferences and no-mutation-on-mount contracts remain preserved.
+Reuse the SAME dynamic widgets, authenticated feed, WAN/history/media/consent and
+cleanup owners; no invented identity, encryption, measurement or delivery success.
+No IoT, new dependency/permission, cleanup, portable package, Git publication,
+release or P9. Validate affected browser/security/laptop themes and update ONLY
+the same owned preview. User instruction supersedes older presentation holds.
+
+Latest maintainer instruction, 19 December 2026: complete GLOBAL Original20,
+Notifications, FIRST through the existing trusted dynamic Windows widgets/schema/
+customizable layout and SAME notification, Settings, authenticated feed, media and
+consent owners. Reuse current call Answer/Decline, request Review and exact Chat
+navigation; local notification read/dismiss state is not chat-read, consent or a
+durable inbox. Do not fabricate workflow/AI/update/security alerts or add absent
+email/push/sound services. After affected Notifications acceptance, continue the
+explicitly approved native P8 integration of existing advanced Chat (Forward,
+attachment review/open, outbox and receive/share controls), WAN enable/mode/
+pair-code/request/WebRTC chat/files, Chat Camera/Call shortcuts, and received-file
+catalog/open/show-in-folder. Preserve existing wire, authority, target, storage,
+consent and actual cleanup contracts; no hidden legacy controller or duplicate
+feed/RTC owner. IoT work is explicitly excluded. No new dependency, permission,
+arbitrary executable code, cleanup, portable package, Git publication, release or
+P9. Keep Core/default UI, earlier pages/private data/history and qualified hosted
+CI/physical/deferred gates. This supersedes earlier following-screen holds only
+for the listed sequence; no further planning approval is required within it.
+
+Latest maintainer instruction, 19 December 2026: implement ONLY SYSTEM Original17,
+Security and Trust, using the Original, trusted dynamic Windows widgets/schema/
+customizable layout and existing authenticated backend contracts. Reuse the SAME
+Settings media/trust owner, Logs/feed and incoming-consent owners. Keep media
+preferences, WAN saved records, per-peer AI access and pinned adapter grants as
+separate scopes. Wire existing reviewed media/save/remove controls; add an explicit
+scoped WAN manager through cached list/current-target removal only. No identity
+upgrade, key/remote/durable revoke guarantee, fabricated security score/scan/history,
+automatic approval/pair/capture/provider action or new backend/dependency/permission.
+Preserve failed-save/cleanup uncertainty and existing drafts/owners/Core/default UI,
+previous pages/private data/history. Correct demonstrated auth-retirement ordering
+without changing policy. Validate affected logic/security/browser/laptop themes and
+refresh the same owned preview. No following screen, cleanup, portable package,
+Git publication, release or P9. Earlier Health-only holds are superseded here only.
+
+Latest maintainer correction, 19 December 2026: remove ONLY System Health's
+Devices reported-view panel and reclaim its lower-left space for Resource Usage.
+Keep Recent System Logs, existing widget IDs/layout records, readable typography,
+all backend/feed/action owners and previous pages. Gauges, growing plot, caption
+and collapsed metadata must fit the taller card at laptop viewports. Validate
+optional reorder/hide/show and both themes, then refresh the same owned preview.
+No backend/dependency/permission, other screen, cleanup, portable package or Git publication.
+
+Latest maintainer instruction, 19 December 2026: implement ONLY SYSTEM Original16,
+System Health, through existing trusted dynamic Windows widgets, presentation
+schema and customizable layout. Match the Original hierarchy and shared readable
+themes at laptop heights. Reuse the single authenticated desktop feed and real
+CPU/RAM/application-volume counters, safe bounded log summaries and current owner
+observations. Explicit monitor/PnP metadata checks reuse existing contracts; no
+scan, model, capture or physical action on mount. Do not turn legacy router sample
+values into measurements or invent GPU usage, uptime, universal service health,
+agent/workflow counts, network tests or report backends. Preserve all earlier
+pages/Core/default UI/private data/history, actual cleanup and qualified hosted
+CI/deferred integrations. No new backend/dependency/permission, following screen,
+cleanup, portable package, Git publication, release or P9. Validate affected
+logic/browser/security/themes, then update the same owned preview. Earlier
+Rules-only next-screen holds are superseded for Original16 only.
+
+Latest maintainer instruction, 19 December 2026: implement ONLY ORCHESTRATE
+Original15, Rules and Triggers, through existing trusted dynamic Windows widgets,
+presentation schema and customizable layout. Match original professional hierarchy,
+shared readable themes and responsive laptop presentation without repeated titles.
+Integrate existing narrow Audio activity, relay schedule and declared replay flows
+through the SAME owners and explicit reviewed actions. Generic rule CRUD/graph/
+conditions/notifications/templates/import-export engines remain planned where no
+backend exists; do not invent execution or observed counts/history. No automatic
+physical/provider action on mount, new backend/dependency/permission, following
+screen, cleanup, portable package, Git publication, release or P9. Preserve earlier
+pages/Core/default UI/private data/history and qualified CI/integration requirements.
+Validate affected logic/browser/security/themes then update the same owned preview.
+Earlier Tasks-only next-screen holds are superseded for Original15 only.
+
+Latest maintainer instruction, 19 December 2026: implement ONLY ORCHESTRATE
+Original14, Tasks and Workflows, using the original reference and trusted reusable
+dynamic Windows widgets/schema/customizable layout. Integrate existing supported
+audio activity workflow, relay schedule and declared replay capabilities through
+the same authenticated APIs/controllers and actual resource/permission owners.
+Keep generic visual workflow execution/CRUD/templates/triggers planned where no
+backend exists. No fabrication, automatic physical/provider action on mount,
+new backend/dependency/permission, following screen, cleanup, portable package,
+Git publication, release or P9. Preserve all earlier pages/Core/default UI/private
+data/history and deferred requirements. Validate affected interaction/security,
+real-browser and laptop themes, then update the same owned local preview.
+Earlier Sessions-only next-screen holds are superseded for Original14 only.
+
+Latest maintainer instruction, 18 December 2026: implement ONLY ORCHESTRATE
+Original13, Sessions, through the existing trusted dynamic Windows widgets,
+presentation schemas and customizable layouts. Match the Original hierarchy and
+readable responsive themes. Integrate actual existing call/camera/audio/transfer
+owners, exact captured-owner Stop/End/Cancel and explicit existing module controls.
+Preserve a single media binding/feed and real cleanup while inspecting Sessions.
+Do not invent a universal registry, scheduling/templates/pause, per-session metrics,
+preview streams or durable history. No provider/capture/action on mount, new backend,
+permission/dependency, following screen, cleanup, portable package, Git publication,
+release or P9. Preserve previous pages/Core/default UI/private data/history and
+update the same owned preview after affected acceptance. Earlier AI-only next-page
+holds are superseded only for this Sessions slice. The subsequent correction removes
+only the duplicate lower Sessions heading/description, retaining the shared header,
+existing action buttons and tabs.
+
+Latest maintainer correction, 18 December 2026: refine ONLY the current AI Agent
+page. Ordinary Send/Enter must not open a repeated AI-request review dialog.
+Capture existing provider/context/target admission on the explicit send gesture;
+retain remote saved-context consent, backend fences and deny-first Job/permission
+reviews. Render model Markdown through a bounded reusable safe DOM component,
+with no arbitrary HTML, script, image fetch, new dependency or executable output.
+Improve readable chat typography, answer structure and compact responsive composer
+in both themes. Clear only a successfully accepted current prompt draft, preserving
+failed/stopped drafts and actual cleanup ownership. Keep trusted dynamic widgets,
+all existing AI functionality/previous screens/Core/default UI/private data/history.
+Validate affected interaction/security/real-browser/layout, then refresh the same
+owned local preview. No new backend/permission/dependency, next screen, cleanup,
+portable package, Git publication, release or P9. Earlier per-message modal wording
+is superseded by this direct-chat interaction only.
+
+
+Latest maintainer instruction, 18 December 2026: implement ONLY ORCHESTRATE
+Original12, AI Agent, immediately below Workspace. Match the original professional
+panel hierarchy, typography, iconography and proportions through reusable trusted
+Windows widgets/schema/layout. Integrate existing saved-context Agent, My AI,
+Nearby AI and explicitly approved one-shot Job reads without legacy UI handoffs,
+duplicate permission/resource/model owners or executable model output. Preserve
+provider/context/target/consent/generation fences, private drafts/tokens and actual
+request cleanup. Generic autonomous agents, builder/schedules/memory/marketplace
+backends remain planned. No model/read/send/provider on mount; reuse the shared
+state feed and existing explicit API contracts. Preserve all previous screens,
+Core/default UI/private data/history; validate affected real-browser, interaction,
+security and responsive themes, then update the same owned local preview. No new
+backend/dependency/permission, following screen, cleanup, portable package, Git
+publication, release or P9. Earlier Workspace-only holds are superseded only for
+this AI Agent presentation slice.
+
+
+Latest maintainer correction, 18 December 2026: fix the Workspace sidebar entry,
+which incorrectly opens Home Customize. Route it to the implemented Workspace
+screen through the shared page navigator; keep the separate Customize control.
+Reproduce and verify actual pointer/keyboard/collapsed-sidebar entry, not only a
+deep link. Preserve workspace records, previous screens/Core/runtime/permissions,
+private data/history and update the same owned preview after affected validation.
+No next screen, backend/dependency, cleanup, portable package or Git publication.
+
+
+Latest maintainer instruction, 18 December 2026: implement ONLY ORCHESTRATE
+Original11, Workspace, using the original design and existing trusted dynamic
+Windows framework. Add functional presentation-only named workspaces/templates,
+validated layout preview/edit/undo/save/import/export and reviewed application
+through the existing Home layout owner. Keep the domain Resource Workspace,
+Core/runtime/permission/session/provider owners separate. Display existing saved
+facts without persisting private targets or live values. Generic executable
+projects/workflows/agents/datasets/deployments remain planned; do not build absent
+backends for the mockup. Preserve prior screens/default UI, accessibility/themes,
+private data and Git history. Validate affected logic/real-browser/security and
+update the same owned preview. No dependency/permission, physical action on mount,
+following screen, cleanup, portable package, Git publication, release or P9.
+Earlier Logs-only holds are superseded only for this Workspace slice.
+
+
+Latest maintainer instruction, 18 December 2026: implement ONLY SYSTEM Original18,
+Logs and Diagnostics, immediately above Settings. Inspect the Original and reuse
+trusted dynamic widgets/schema/layout, shared typography/themes/accent and the
+single authenticated desktop state feed. Integrate existing bounded log display,
+confirmed clear and current diagnostic owners. Clear logs also clears displayed
+transfer progress; disclose this and preserve actual transfers/files/chat. Keep
+private raw logs/state out of public schemas/layouts/exports; use bounded safe
+summaries, honest unavailable/planned diagnostics and real observed metrics.
+No fabricated healthy/results/history, new backend/dependency/permission, physical
+action on mount, following screen, cleanup, portable package, Git publication,
+release or P9. Preserve Settings and all prior screens/default UI/Core/private
+data/history. Update the same owned local preview after affected validation.
+Earlier next-screen holds are superseded only for this explicit Logs slice.
+
 **Date:** 6 December 2026 | **Target:** Windows Go resource runtime first; existing Android companion preserved.
 
 ## 1. Authority and source of truth
+
+Latest maintainer correction, 17 December 2026: remove ONLY the duplicate inner
+Settings category sidebar. Retain the main application sidebar and all eight top
+Settings tabs, keyboard navigation, dynamic form/actions and existing settings.
+Give the category form the complete available workbench width at every viewport.
+Keep accent persistence,64-avatar picker, saved-device presentation, private drafts,
+consent/Core/default UI and prior work unchanged. Validate affected layout and
+update the same owned preview. No backend/dependency, new screen, cleanup, portable
+package, Git publication, release or P9. This supersedes inner-sidebar fidelity only.
+
+Latest maintainer correction, 17 December 2026: refine the current Settings page.
+Remove its large hero/banner and reclaim useful content height. Implement a shared,
+application-wide P8 accent preference with trusted accessible presets, actual
+immediate rendering in both themes and bounded UI-only persistence. Show saved
+device names and avatars from existing metadata without inventing authenticated
+identity or changing saved action targets. Expand the profile editor to at least
+50 accessible avatar choices while preserving name/custom-emoji and save behavior.
+Keep dynamic schemas/widgets/layout, single theme/runtime/permission owners,
+all existing settings/media/privacy/persistence contracts, Core/default UI,
+private data/history and prior screens. No new backend/dependency/permission,
+cleanup, portable package, Git publication, next screen, release or P9. Update the
+same owned local preview after affected visual/interaction/security checks.
+This supersedes only the prior accent-planned/Settings-banner presentation wording.
+
+Latest maintainer instruction, 17 December 2026: implement ONLY SYSTEM Original19,
+Settings, before the remaining screens. Match Originals/04_SYSTEM/19_Settings_Original.png
+through trusted reusable Windows widgets/schema/layout, shared type/themes and
+responsive short-height scrolling. Connect all supported existing Settings APIs,
+profile/avatar/reset, startup/notifications/theme and media preferences directly;
+reuse existing settings/configuration owners and explicit advanced controls.
+Missing update/telemetry/performance/import-export backends stay honestly planned.
+No mutation, provider/picker/hardware/cloud action on mount. Preserve private
+configuration/keys/paths, whole-record fields, consent, failed-save uncertainty,
+Core/default UI and all earlier screens/history. No new backend/dependency/
+permission, cleanup, portable package, Git publication, release/P9 or next screen.
+Update the same owned local preview only after affected validation. Earlier MCP-only
+and reference-order holds are superseded for this explicit Settings slice only.
+
+Latest maintainer instruction, 17 December 2026: proceed ONLY to BUILD Original10,
+MCP and SDK. Reuse trusted Windows widgets/schema/layout and integrate existing
+authenticated MCP setup, native executable selection, copyable manual client setup
+and explicit finite local testing. Preserve the exact four-tool read-only MCP
+contract and metadata exception, single Core/runtime/consent owners and all prior
+screens/default UI. Local test is not binary authentication, external-client
+verification or a running-server registry. No process/picker/provider on mount,
+automatic client-config edits, new tool/backend/dependency/permission or public SDK
+implementation. Go/Python/Android SDKs remain README-only P9 reservations; no mock
+Flutter/JavaScript SDK, downloads or sample server/tool counts. Keep private paths
+and unrelated AI profiles/tokens out of public schemas/layouts/logs. Update the
+same owned local preview after affected validation; no new portable package,
+following screen, cleanup, Git publication, release or P9. Earlier screen holds
+are superseded only for this MCP and SDK presentation slice.
+
+
+Latest maintainer instruction, 17 December 2026: proceed ONLY to BUILD Original09,
+Protocols and Adapters. Match the original using the shared trusted widgets,
+schema/layout, readable typography/themes and short-height Windows presentation.
+Integrate existing supported authenticated backend/controllers, gateway settings,
+explicit tests and current media/resource flows; distinguish protocol semantics,
+transport/client metadata and operation authority. No fabricated active protocols,
+streams, logs or universal drivers. Keep existing single Core/runtime/permission/
+feed owners, previous screens/default UI and private data/history. No new backend,
+dependency/permission, arbitrary protocol code, physical action on mount, cleanup,
+Git publication, new portable package, following screen, release or P9. Update the
+same owned local preview after affected validation. Earlier next-screen holds are
+superseded only for this Protocols and Adapters slice.
+
+
+Latest maintainer instruction, 17 December 2026: proceed ONLY to the next BUILD
+Original, Extension Center (08_Extension_Center_Original.png). Build professional
+Windows presentation through the trusted widgets/schema/layout, shared typography,
+the existing single extension/catalog/grant/resource/feed owners and all existing
+supported explicit controls. Preserve Resource/CONNECT/default UI/Core and prior
+work. No fabricated marketplace/install/update/rating/download facts or new
+backend/permission/dependency; genuine missing capabilities remain planned.
+Keep loader/lifecycle/security contracts and readable short-height layouts. Show
+the updated local preview after affected validation; no new portable package,
+physical activation, following screen, cleanup, Git publication, release or P9.
+
+Latest maintainer correction, 17 December 2026: Resource Registry typography
+must match the established Audio and Calls/CONNECT UI. Remove its undersized
+page/height-specific text overrides, reuse shared semantic font/control/icon
+scales and the existing family, and keep readable captions/actions on short
+Windows clients through wrapping/scrolling rather than tiny text. Preserve trusted
+widgets/layout/controllers, existing screens, loader/lifetimes/private data and
+history. Validate both themes and laptop viewports; update the same local preview,
+not another portable package. No new backend/dependency/permission or next screen,
+cleanup, Git publication, release or P9.
+
+Latest maintainer steering, 17 December 2026: run the current interactive P8 UI
+on this development computer first using the existing Go desktop preview and
+launch-preview.bat. Do not generate a new portable EXE/ZIP on every UI iteration;
+transferable packages are for separately requested physical tests. Reuse compact,
+theme/accessibility-aware activity feedback only while a real request/owner is
+pending; no fabricated progress, extra polling or implicit physical action. Keep
+existing production/test artifacts, private data and Git history. No next screen,
+new backend/dependency/permission, cleanup or publication is authorized here.
+
+Latest maintainer instruction, 17 December 2026: correct short-height Windows
+laptop lists/actions/clipping and professional dialogs across current P8, then
+implement the first BUILD original, Resource Registry, using trusted dynamic
+widgets/schema/layout and existing real authenticated functionality. Preserve one
+runtime/feed/resource/consent authority, existing UI/Core, physical test artifacts,
+private data/history and deferred status. No invented catalog/sharing state or new
+backend/permission/dependency, implicit resource activation, further screen/P9,
+cleanup or Git publication/release. Validate actual viewport sizes and scaling;
+physical diagonal size alone does not determine available CSS pixels.
+
+Latest maintainer instruction, 17 December 2026: clean unnecessary old build/test
+artifacts. Remove only freshly inventoried regenerable compiler caches and legacy
+Flutter generated roots through an exact verified cleanup manifest. Preserve all
+private data/keys/profiles, test/production/preview EXEs, APKs/releases, tools,
+unique acceptance/rollback/log/screenshot/compatibility inputs and Git history.
+No process termination, ACL changes, source work, Git publication or extra tests.
+
+Latest maintainer instruction, 17 December 2026: build the current P8 Windows x64
+EXE for private owner-operated tests on two laptops and the installed Android
+companion. Preserve production/default source and binaries, current preview,
+private configuration/keys/profiles and history. Use approved offline Go and the
+existing embedded host; test-only overlays select P8 and remove owner WAN init.
+Ship public licenses/checksums/manual pairing instructions, no private data or
+Android APK. No automatic pairing/capture/firewall/install/signing/publication,
+Git push/merge, new screen or P9. Physical interoperability stays NOT RUN until
+the operator executes and records it; prior deferred gates remain unchanged.
+
+Latest maintainer instruction, 17 December 2026: Camera and Screen must run all
+existing supported camera/stream/snapshot/recording/screen controls directly inside
+P8. Visible legacy handoffs are no longer sufficient. Reuse trusted widgets and
+the SAME state/SignalFeed/consent/call owners, original stream wire and real
+capture/artifact APIs. Preserve current Audio/global notifications, other screens,
+default UI/Core/private data/history. No capture/picker/record/upload on mount.
+No invented cameras/AI metrics/catalog/broadcast, new backend/permissions/deps,
+cleanup, Git publication, release/P9 or following screen. Existing screen sharing
+retains the connected-call and explicit browser-picker contract. Validate direct
+flows using injected media and isolated browser fixtures; do not activate hardware.
+
+Latest maintainer instruction, 17 December 2026: selected-device Voice/Video
+must start directly without repeated selection. Add reusable truthful call,
+connection/sharing and explicit-refresh activity visuals, plus global bottom-right
+call/message/request notifications across the existing P8 shell. Reuse the single
+state/signal/media/consent owners; calls identify the actual device and operation.
+Notifications do not manufacture permissions, read private message bodies, poll
+extra APIs or approve resources automatically. Preserve exact target/invitation
+fences, existing OS consent, reduced-motion/theme/accessibility and all prior work.
+No new backend/dependency/permission, cleanup, Git publication, release/P9 or next
+screen. Earlier repeated call-dialog/central-call-modal presentation is superseded
+for the selected-target and global notification interaction only.
+
+Implementation note: the existing oldest-first 128-row history page cannot
+observe recent messages in a longer conversation history. The notification
+implementation therefore adds an opt-in, bounded, read-only recent-message
+metadata projection to the SAME authenticated state route and cached history
+owner. This is a necessary UI integration within the requested message notices,
+not a new send/control capability, endpoint, store, permission or provider call.
+It never exposes message bodies or claims a durable complete notification inbox.
+
+
+Latest maintainer instruction, 17 December 2026: complete ALL existing Audio and
+Calls functionality directly inside the new P8 Windows module. Replace its legacy
+navigation handoffs with the existing call, signaling, capture/native/wireless audio,
+PTT, playback, source/output, consent and workflow controllers bound to reusable
+new widgets/dialogs. The old UI must not open for this module. Preserve original
+UI/Core and other screens, exact target/current-owner security and real cleanup.
+No capture/call/playback on mount; no new backend capability, permission, dependency,
+transport, fabricated history/levels or group/recording engine. Validate direct flows
+with injected media and actual browser fixtures; hardware use stays explicit.
+No cleanup, commit/push/merge/release/P9 or following screen. Earlier Audio visible-
+handoff acceptance is historical and no longer sufficient for this module.
+
+
+
+Latest maintainer instruction, 16 December 2026: proceed to the next CONNECT
+original, Audio and Calls. Reuse trusted widgets/schema/layout and the single
+runtime/consent/call/audio owners; preserve all existing screens/default UI/Core.
+Match Originals/01_CONNECT/06_Audio_and_Calls_Original.png. Existing call, native/
+wireless audio, PTT, source/output and workflow capabilities remain explicit
+working control flows. Allow explicit existing output-metadata refresh and passive
+accepted WASAPI observations; never capture/playback/call on mount. No fabricated
+history/levels/E2E/rooms/recordings, new backend/permission/dependency, cleanup,
+commit/push/merge/release/P9 or following screen. Earlier Camera-only holds are
+superseded only for this Audio and Calls slice.
+
+
+Latest maintainer instruction, 16 December 2026: proceed to the next CONNECT
+original, Camera and Screen. Reuse trusted schemas/widgets/layout and existing
+single feed/consent/media owners, preserving Home/Devices/Groups/Chat and default
+UI/Core. Match Originals/01_CONNECT/05_Camera_and_Screen_Original.png. Connect all
+existing capabilities through explicit existing controllers; no invented streams,
+camera catalog, recording/storage statistics or implicit capture. Screen sharing
+retains its existing connected-call/browser-picker requirements. No new backend,
+permission, dependency, cleanup, commit/push/merge/release/P9 or next screen.
+Earlier Chat-only holds are superseded only for this Camera and Screen slice.
+
+16 December 2026 current Chat correction authorizes independent selected-peer
+transfer views, compact composer/attachment/drop interactions, real transfer
+controls/ETA, conversation management and narrowly necessary chat/file backend
+fixes. Retain existing authority/context/wire/lifetimes and working Copy. Any pause
+requiring a new wire/compatibility policy remains a separate reviewed decision;
+never show a visual-only pause as actual transfer control. No next screen or push.
+
+16 December 2026 current steering: refine Chat and Files against its original,
+with stable lists, wider thread, contextual message actions and existing unread/
+typing contracts. Shared sidebar wave/assistant polish is authorized. Unsupported
+per-message deletion/voice recording must remain explicit; do not invent a route
+or activate capture. Preserve all previous authority, history and deferred gates.
+
+### Current next CONNECT screen - Chat and Files
+
+16 December 2026. The maintainer requests the next original CONNECT screen.
+Implement Chat and Files with the existing routing/history/transfer/session
+modules and reusable trusted widgets/layout. Keep exact targets/message contexts,
+coherent history, storage failures and uncertain delivery. Real sends/uploads/
+pickers remain explicit. Preserve advanced WAN/WebRTC/outbox/forward flows through
+visible existing controllers until replaced safely; no parallel hidden controller
+or new backend/authority/dependency. Preserve previous screens/Core/private data/
+history/CI qualifications. No cleanup/push/merge/release/P9; next screen awaits review.
+
+### Current next CONNECT screen - Device Groups presentation
+
+16 December 2026. The maintainer authorizes progression to the next CONNECT
+original, Device Groups. Reuse the trusted dynamic framework and current single
+runtime/feed/consent owner. The actual production group service is absent; render
+its planned state honestly without group CRUD, membership, shared permissions,
+bulk actions or automation. Existing per-device functionality remains available
+through explicit Devices/controller navigation. Preserve Home/Devices/old default,
+Core/SDK/pins/private data/history and previous evidence. Other redesigned screens
+await this review. No cleanup/new backend/dependency/push/merge/release/P9.
+
+### Current next CONNECT screen - functional Devices
+
+16 December 2026. The maintainer reviewed Home and explicitly requested the next
+original CONNECT Devices screen with functionality. Reuse the existing single
+authenticated controller/feed, shared shell, trusted registry/schema and modular
+presentation/layout components. Render actual device observations; keep groups,
+per-device sessions/resources and preview facts honest where backend contracts
+are absent. Existing working operations retain exact-target/permission/consent
+and visible controller handoffs until replacement validation. Preserve Home and
+old default UI. Devices only; no new backend/dependency, cleanup/push/merge/release/P9.
+
+### Latest Home correction - preserve scale; adjust only excess spacing
+
+16 December 2026. Restore original menu text/icons/top brand size/spacing; only
+modestly reduce sidebar width and icon/text gap. Automatic collapsed rail must
+work after manual toggles and subsequent resizing. Remove the brand plate; place
+small high-intensity RGB LEDs exactly at hollow-node centers with gentle pulse.
+Reuse all existing Home framework/controllers/accessibility guards. Other screen,
+dependency/backend, cleanup and push/merge/release/P9 restrictions remain.
+
+### Current Home density, accessibility and header refinement
+
+16 December 2026. Continue only original Home: compact laptop sidebar/gaps,
+readable light-theme search and shortcut hint, restrained RGB LED brand signal,
+Connecting things subtitle, compact title/unboxed short version and clear rail
+toggle. Reuse existing authenticated theme persistence and observed incoming
+message/call/media state for header controls; no general notification authority
+is introduced. Keep telemetry slots stable and label the actual local desktop
+connection separately from the selected device transport. An app-mode-only
+viewport guard may correct undersized own windows; ordinary tabs retain the
+minimum canvas. No new native hook, window stack or backend. Keep the dynamic
+registry/layout and old functional default; other screens await Home approval.
+No commit/push/merge/release/P9 or further build cleanup in this refinement.
+
+### Current Home polish and narrow approved build cleanup
+
+16 December 2026. Continue the screenshot corrections within original Home:
+concise devices, avatars/icons/pins, viewport-fill heights, thin scrollbars,
+Internet label, theme-aware controls, aligned real telemetry/version and usable
+minimum canvas. Preserve the existing dynamic registry/schema/layout engine.
+The maintainer subsequently explicitly authorized removing unnecessary build
+artifacts. Only verified obsolete regenerable intermediates/cache are removed;
+all P8/rollback/acceptance/private/keys/tools/compatibility material remains.
+See BUILD_DIRECTORY_AUDIT.md for the exact two roots/receipt. The earlier read-only
+cleanup restriction below is historical for this explicit narrow authorization.
+Other redesigned screens still await Home approval; no push/merge/release/P9.
+
+### Current functional Home and approved normal-runtime startup
+
+15 December 2026. Latest maintainer correction requires functional Home through
+existing controllers/authenticated APIs, compact typography and NFC after USB.
+The maintainer explicitly approved normal desktop startup including configured
+services/schedules. Opt-in --p8-home selects presentation over the existing
+desktop runtime; default UI/Core/authority remain. Resource/media/send actions
+keep their existing explicit consent and target/session fences. Use reusable
+registry/schema/layout modules and visible original-controller handoffs until
+P8-native replacements pass parity. Other redesigned screens await Home approval.
+Audit root build metadata read-only; preserve all checkpoints/private data and
+compatibility inputs. No deletion/relocation, push/merge/release/P9, new backend
+authority or dependency is authorized. Earlier narrower launch notes are historical.
+
+### Current Home-specific dynamic implementation
+
+15 December 2026. Latest maintainer instruction permits the necessary trusted
+registry, presentation schemas, reusable Home widgets and layout/workspace
+engine for ONLY the original Home screen. Its reference arrangement becomes the
+customizable default; sample facts belong only in isolated visual fixtures.
+Production displays saved runtime facts or unavailable states. Move the version
+to a bottom-fixed sidebar footer and support icon-only collapse/Windows reflow.
+Provide original/new side-by-side screenshots for visual approval before another
+screen. Preserve the old functional default and all backend authorities. No new
+dependencies, push/merge, release or P9; broader P8 remains held for this review.
+
+### Approved pre-P8 cleanup and incremental P8 implementation
+
+Latest maintainer instruction, 15 December 2026: final safe pre-P8 cleanup is
+authorized on feature/p8-dynamic-ui, then incremental P8-A through P8-H after each
+affected acceptance gate. Follow LEGACY_ROOT_CLEANUP_INVENTORY.md; preserve private
+configs/keys/user data and immutable evidence by owned local relocation, not
+destructive cleanup. Use the approved modular UI subdirectories as real modules
+are implemented; no new monolithic app.js/style.css. Existing functional UI stays
+until parity/browser/security gates pass. Core/authority/lifetimes/dependencies and
+stack stay; native detachable windows and new permissions/dependencies need separate
+approval. No push, develop/main merge, release or P9. Earlier P8-held/plan-only text
+is historical, superseded by this explicit implementation instruction.
+
+Historical authorizations/results below retain their exact epochs.
 
 ### Current conditional GitHub integration - hosted checks must pass
 

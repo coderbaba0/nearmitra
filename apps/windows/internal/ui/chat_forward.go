@@ -43,6 +43,12 @@ func (hs *HTTPServer) persistOutgoingSend(ctx context.Context, msg models.ChatMe
 	if err := hs.chatMgr.AddMessage(msg); err != nil {
 		return msg, http.StatusInternalServerError, err
 	}
+	return hs.completeOutgoingSend(ctx, msg, ordinaryFailure, send)
+}
+
+// The caller has already committed its Sending admission through this same
+// history owner, either an ordinary send or an atomic queued-attempt claim.
+func (hs *HTTPServer) completeOutgoingSend(ctx context.Context, msg models.ChatMessage, ordinaryFailure string, send func(models.ChatMessage) error) (models.ChatMessage, int, error) {
 	sendErr := ctx.Err()
 	if sendErr == nil {
 		sendErr = send(msg)
@@ -220,21 +226,28 @@ func (hs *HTTPServer) sendChatAttachmentContext(ctx context.Context, ip, path st
 	if routeErr != nil {
 		return models.ChatMessage{}, routeErr
 	}
-	ip = peer.IP
+	return hs.sendResolvedChatAttachmentContext(ctx, peer, path, folder)
+}
+
+// Retain the selected discovery snapshot across native source inspection and
+// first history publication. The existing transport still revalidates this
+// exact peer/address before any wire write.
+func (hs *HTTPServer) sendResolvedChatAttachmentContext(ctx context.Context, peer *models.Peer, path string, folder bool) (models.ChatMessage, error) {
+	if ctx == nil || peer == nil {
+		return models.ChatMessage{}, fmt.Errorf("selected attachment context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return models.ChatMessage{}, err
+	}
+	ip := peer.IP
 	info, err := os.Stat(path)
 	if err != nil {
 		return models.ChatMessage{}, err
 	}
 	id := fmt.Sprintf("attachment_%d", time.Now().UnixNano())
-	peerID := ip
-	for _, p := range hs.discovery.GetPeers() {
-		if p.IP == ip {
-			peerID = p.InternetDeviceID
-			if peerID == "" || peerID == "unknown_device_id" {
-				peerID = p.ID
-			}
-			break
-		}
+	peerID := peer.InternetDeviceID
+	if peerID == "" || peerID == "unknown_device_id" {
+		peerID = peer.ID
 	}
 	kind := "file"
 	if folder {
@@ -244,11 +257,14 @@ func (hs *HTTPServer) sendChatAttachmentContext(ctx context.Context, ip, path st
 	if folder {
 		msg.FileSize = 0
 	}
+	progress := hs.newChatAttachmentProgress(msg, peer.Name)
 	msg, _, err = hs.persistOutgoingSend(ctx, msg, "Failed", func(pending models.ChatMessage) error {
+		progress.start(pending)
 		if folder {
-			return transfer.SendFolderContext(ctx, ip, path, nil, pending)
+			return transfer.SendFolderContext(ctx, ip, path, progress.report, pending)
 		}
-		return transfer.SendFileContext(ctx, ip, path, nil, pending)
+		return transfer.SendFileContext(ctx, ip, path, progress.report, pending)
 	})
+	progress.finish(err)
 	return msg, err
 }

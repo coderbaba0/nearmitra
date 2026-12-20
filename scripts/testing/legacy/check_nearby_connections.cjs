@@ -4,7 +4,7 @@ const fetch = localAPI.fetch;
 // Each stage is explicit; this script never changes phone Wi-Fi or grants permission.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
-const root=path.resolve(__dirname, '../../..'),out=path.join(root,'nearmitra-windows-app/build/nearby-connections'),file=path.join(out,'evidence.json'),base='http://127.0.0.1:43880';
+const root=path.resolve(__dirname, '../../..'),out=path.join(root,'build/windows/nearby-connections'),file=path.join(out,'evidence.json'),base='http://127.0.0.1:43880';
 const peerID='1cd5f0a842eea9f55007',peerStable='2f1aa13e-b91b-4e90-b2cf-740674ece307',phoneIP='192.168.1.8';
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>new Date().toISOString();
 let evidence=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{peer_id:peerID,peer_identity:peerStable,phone_ip:phoneIP,route:'Windows Ethernet to phone Wi-Fi on local LAN; not Direct P2P',strict_both_wifi:'NOT RUN: PC Wi-Fi disabled',direct_p2p:'NOT RUN'};

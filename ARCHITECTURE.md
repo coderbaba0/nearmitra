@@ -10,6 +10,12 @@ The [complete tree and module status](docs/architecture/REPOSITORY_STRUCTURE.md)
 
 ## P8 preparation
 
+15 December 2026: implementation is authorized incrementally, with current work
+narrowed to the [original Home visual reconstruction](docs/development/P8_HOME_ORIGINAL_REVIEW.md).
+The optional Windows preview reuses modular components/icons/lifecycle; the
+existing functional UI stays the default. Other screens and partial P8-B work
+remain held. Earlier plan-only statements in this section describe preparation.
+
 Migration checkpoint `d848020` preserves parent `1832088`. The [P8 UI implementation plan](docs/P8_DYNAMIC_WINDOWS_UI_PLAN.md), [feature parity matrix](docs/development/P8_UI_FEATURE_PARITY.md) and [design-reference review](docs/architecture/P8_UI_DESIGN_REVIEW.md) are **proposals awaiting approval**. They retain the current desktop stack, private UI boundary, one authoritative Core and existing functional UI until replacement validation. New renderer/registry/workspace/in-app panels are not implemented; public SDKs, optional automation and native detachable windows remain separately gated. No successful regression rerun or source/build/CI change was made for planning.
 
 ## Boundaries

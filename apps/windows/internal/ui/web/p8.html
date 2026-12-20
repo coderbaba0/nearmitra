@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="local-session.js"></script>
+  <title>NearMitra AI</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="themes/tokens.css">
+  <link rel="stylesheet" href="components/primitives.css">
+  <link rel="stylesheet" href="components/markdown.css">
+  <link rel="stylesheet" href="components/activity-visual.css">
+  <link rel="stylesheet" href="components/notification-center.css">
+  <link rel="stylesheet" href="components/library.css">
+  <link rel="stylesheet" href="components/brand-mark.css">
+  <link rel="stylesheet" href="components/sidebar-wave.css">
+  <link rel="stylesheet" href="components/message-tools.css">
+  <link rel="stylesheet" href="components/header-controls.css">
+  <link rel="stylesheet" href="shell/shell.css">
+  <link rel="stylesheet" href="pages/connect/home/chrome.css">
+  <link rel="stylesheet" href="pages/connect/home/panels.css">
+  <link rel="stylesheet" href="pages/connect/home/actions.css">
+  <link rel="stylesheet" href="layouts/home-layout.css">
+  <link rel="stylesheet" href="layouts/home-editor.css">
+  <link rel="stylesheet" href="pages/connect/devices/view.css">
+  <link rel="stylesheet" href="pages/connect/groups/view.css">
+  <link rel="stylesheet" href="pages/connect/chat/view.css">
+  <link rel="stylesheet" href="pages/connect/chat/tools-dialog.css">
+<link rel="stylesheet" href="pages/connect/chat/wan-dialog.css">
+  <link rel="stylesheet" href="layouts/presentation-layout.css">
+  <link rel="stylesheet" href="pages/connect/camera/view.css">
+  <link rel="stylesheet" href="pages/connect/audio/view.css">
+  <link rel="stylesheet" href="pages/build/resources/view.css">
+  <link rel="stylesheet" href="pages/build/extensions/view.css">
+  <link rel="stylesheet" href="pages/build/protocols/view.css">
+  <link rel="stylesheet" href="pages/build/mcp/view.css">
+  <link rel="stylesheet" href="pages/system/settings/view.css">
+  <link rel="stylesheet" href="pages/system/logs/view.css">
+  <link rel="stylesheet" href="pages/orchestrate/workspace/view.css">
+  <link rel="stylesheet" href="pages/orchestrate/agent/view.css">
+  <link rel="stylesheet" href="pages/orchestrate/sessions/view.css">
+  <link rel="stylesheet" href="pages/orchestrate/tasks/view.css">
+  <link rel="stylesheet" href="pages/orchestrate/rules/view.css">
+  <link rel="stylesheet" href="pages/system/health/view.css">
+  <link rel="stylesheet" href="pages/system/security/view.css">
+  <link rel="stylesheet" href="pages/global/notifications/view.css">
+  <link rel="stylesheet" href="pages/orchestrate/tasks/replay-dialog.css">
+  <link rel="stylesheet" href="themes/accent.css">
+</head>
+<body>
+  <div id="nm-preview"></div>
+  <script src="framework/lifecycle/scope.js"></script>
+  <script src="framework/schema/contracts.js"></script>
+  <script src="framework/registry/widgets.js"></script>
+  <script src="assets/icons/data.js"></script>
+  <script src="assets/icons/registry.js"></script>
+  <script src="components/primitives.js"></script>
+  <script src="components/markdown.js"></script>
+  <script src="components/activity-visual.js"></script>
+  <script src="components/notification-center.js"></script>
+  <script src="components/brand-mark.js"></script>
+  <script src="components/header-controls.js"></script>
+  <script src="components/viewport-guard.js"></script>
+  <script src="components/support.js"></script>
+  <script src="components/forms.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/feedback.js"></script>
+  <script src="incoming-media.js"></script>
+  <script src="components/incoming-consent.js"></script>
+  <script src="framework/actions/dispatcher.js"></script>
+  <script src="framework/renderer/page.js"></script>
+  <script src="shell/navigation.js"></script>
+  <script src="shell/assistant.js"></script>
+  <script src="components/sidebar-wave.js"></script>
+  <script src="shell/desktop.js"></script>
+  <script src="pages/connect/home/chrome.js"></script>
+  <script src="components/action-menu.js"></script>
+  <script src="pages/connect/home/panels.js"></script>
+  <script src="widgets/home-summary.js"></script>
+  <script src="widgets/home-panels.js"></script>
+  <script src="layouts/home-layout.js"></script>
+  <script src="workspaces/home-workspace.js"></script>
+  <script src="layouts/home-editor.js"></script>
+  <script src="adapters/home-runtime.js"></script>
+  <script src="adapters/device-presentation.js"></script>
+  <script src="adapters/transfer-observations.js"></script>
+  <script src="adapters/home-controller.js"></script>
+  <script src="adapters/notification-controller.js"></script>
+  <script src="adapters/legacy-navigation.js"></script>
+  <script src="chat-routing.js"></script>
+  <script src="chat-transfers.js"></script>
+  <script src="history-pages.js"></script>
+  <script src="adapters/chat-drop.js"></script>
+  <script src="adapters/chat-wan-protocol.js"></script>
+<script src="adapters/chat-folder-archive.js"></script>
+<script src="adapters/wan-controller.js"></script>
+<script src="adapters/wan-channel.js"></script>
+<script src="pages/connect/chat/wan-dialog.js"></script>
+<script src="adapters/chat-controller.js"></script>
+  <script src="adapters/chat-tools.js"></script>
+  <script src="pages/connect/chat/tools-dialog.js"></script>
+  <script src="layouts/presentation-layout.js"></script>
+  <script src="pages/connect/devices/presentation.js"></script>
+  <script src="pages/connect/devices/view.js"></script>
+  <script src="pages/connect/groups/presentation.js"></script>
+  <script src="pages/connect/groups/view.js"></script>
+  <script src="pages/connect/chat/presentation.js"></script>
+  <script src="components/chat-composer.js"></script>
+  <script src="components/message-tools.js"></script>
+  <script src="pages/connect/chat/view.js"></script>
+  <script src="box-counter.js"></script>
+  <script src="adapters/camera-artifacts.js"></script>
+  <script src="adapters/camera-vision.js"></script>
+  <script src="adapters/camera-media.js"></script>
+  <script src="adapters/camera-controller.js"></script>
+  <script src="pages/connect/camera/presentation.js"></script>
+  <script src="pages/connect/camera/view.js"></script>
+  <script src="signal-feed.js"></script>
+  <script src="audio-capture.js"></script>
+  <script src="nearby-call.js"></script>
+  <script src="native-audio.js"></script>
+  <script src="wireless-audio.js"></script>
+  <script src="adapters/audio-wireless.js"></script>
+  <script src="adapters/audio-media.js"></script>
+  <script src="adapters/audio-controller.js"></script>
+  <script src="pages/connect/audio/presentation.js"></script>
+  <script src="pages/connect/audio/view.js"></script>
+  <script src="adapters/resource-registry.js"></script>
+  <script src="pages/build/resources/presentation.js"></script>
+  <script src="pages/build/resources/view.js"></script>
+  <script src="adapters/extension-center.js"></script>
+  <script src="pages/build/extensions/presentation.js"></script>
+  <script src="pages/build/extensions/view.js"></script>
+  <script src="adapters/protocols-controller.js"></script>
+  <script src="pages/build/protocols/presentation.js"></script>
+  <script src="pages/build/protocols/view.js"></script>
+  <script src="pages/build/protocols/gateway-dialog.js"></script>
+  <script src="adapters/mcp-controller.js"></script>
+  <script src="pages/build/mcp/presentation.js"></script>
+  <script src="pages/build/mcp/view.js"></script>
+  <script src="themes/accent.js"></script>
+  <script src="components/profile-avatars.js"></script>
+  <script src="adapters/settings-controller.js"></script>
+  <script src="pages/system/settings/presentation.js"></script>
+  <script src="pages/system/settings/view.js"></script>
+  <script src="adapters/logs-controller.js"></script>
+  <script src="pages/system/logs/presentation.js"></script>
+  <script src="pages/system/logs/view.js"></script>
+  <script src="workspaces/presentation-workspaces.js"></script>
+  <script src="adapters/workspace-controller.js"></script>
+  <script src="pages/orchestrate/workspace/presentation.js"></script>
+  <script src="pages/orchestrate/workspace/view.js"></script>
+  <script src="adapters/ai-conversation.js"></script>
+  <script src="adapters/agent-controller.js"></script>
+  <script src="pages/orchestrate/agent/presentation.js"></script>
+  <script src="pages/orchestrate/agent/view.js"></script>
+  <script src="adapters/sessions-controller.js"></script>
+  <script src="pages/orchestrate/sessions/presentation.js"></script>
+  <script src="pages/orchestrate/sessions/view.js"></script>
+  <script src="batch-replay.js"></script>
+  <script src="pilot-replay-inputs.js"></script>
+  <script src="batch-replay-fixtures.js"></script>
+  <script src="replay-experiment.js"></script>
+  <script src="replay-comparison.js"></script>
+  <script src="adapters/tasks-replay.js"></script>
+  <script src="adapters/tasks-controller.js"></script>
+  <script src="pages/orchestrate/tasks/presentation.js"></script>
+  <script src="pages/orchestrate/tasks/replay-dialog.js"></script>
+  <script src="pages/orchestrate/tasks/view.js"></script>
+  <script src="adapters/rules-controller.js"></script>
+  <script src="pages/orchestrate/rules/presentation.js"></script>
+  <script src="pages/orchestrate/rules/view.js"></script>
+  <script src="adapters/health-controller.js"></script>
+  <script src="pages/system/health/presentation.js"></script>
+  <script src="pages/system/health/view.js"></script>
+  <script src="adapters/security-wan.js"></script>
+  <script src="adapters/security-controller.js"></script>
+  <script src="pages/system/security/presentation.js"></script>
+  <script src="pages/system/security/view.js"></script>
+  <script src="adapters/notifications-page.js"></script>
+  <script src="pages/global/notifications/presentation.js"></script>
+  <script src="pages/global/notifications/view.js"></script>
+  <script src="pages/connect/home/presentation.js"></script>
+  <script src="pages/connect/home/app.js"></script>
+  <script src="pages/connect/home/entry.js"></script>
+</body>
+</html>

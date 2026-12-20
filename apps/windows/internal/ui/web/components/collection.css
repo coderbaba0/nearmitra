@@ -1,0 +1,20 @@
+[data-nm-ui] .nm-collection { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); border: 1px solid var(--nm-border); border-radius: 8px; min-width: 0; overflow: hidden; }
+[data-nm-ui] .nm-collection-list { padding: 8px; display: flex; flex-direction: column; gap: 4px; border-inline-end: 1px solid var(--nm-border); }
+[data-nm-ui] .nm-collection-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--nm-text); text-align: start; font: inherit; cursor: pointer; }
+[data-nm-ui] .nm-collection-row[aria-selected="true"] { background: var(--nm-raised); border-color: var(--nm-accent); }
+[data-nm-ui] .nm-collection-row:hover { background: var(--nm-raised); }
+[data-nm-ui] .nm-inspector { min-width: 0; padding: 18px; }
+[data-nm-ui] .nm-inspector > .nm-icon { color: var(--nm-accent); margin-bottom: 12px; }
+[data-nm-ui] .nm-tree { list-style: none; padding-inline-start: 18px; margin: 8px 0; }
+[data-nm-ui] .nm-tree-container > .nm-tree { padding: 0; }
+[data-nm-ui] .nm-tree-item { margin: 8px 0; }
+[data-nm-ui] .nm-tree-item > .nm-icon, [data-nm-ui] .nm-tree-item summary > .nm-icon { margin-inline-end: 8px; color: var(--nm-muted); }
+[data-nm-ui] .nm-tree-item summary { cursor: pointer; padding: 5px 0; }
+[data-nm-ui] .nm-action-menu { position: relative; display: inline-block; align-self: start; }
+[data-nm-ui] .nm-action-menu-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; display: grid; gap: 3px; width: max-content; min-width: 200px; max-width: min(300px,calc(100vw - 56px)); padding: 6px; border: 1px solid var(--nm-border); border-radius: 8px; background: var(--nm-surface); box-shadow: 0 8px 24px #0004; }
+[data-nm-ui] .nm-action-menu-panel > .nm-button { justify-content: flex-start; border: 0; background: transparent; }
+[data-nm-ui] .nm-action-menu-panel > .nm-button:hover { background: var(--nm-raised); }
+@media (max-width: 700px) {
+  [data-nm-ui] .nm-collection { grid-template-columns: minmax(0,1fr); }
+  [data-nm-ui] .nm-collection-list { border-inline-end: 0; border-bottom: 1px solid var(--nm-border); }
+}

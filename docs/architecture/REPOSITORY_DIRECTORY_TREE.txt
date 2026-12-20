@@ -1,7 +1,8 @@
-NearMitra public directory tree - 14 December 2026
-[R] RESERVED - NOT IMPLEMENTED, README only; other directories retain their existing implementation/documentation scope.
-Includes every directory owning a public versioned/planned documentation file; excludes ignored local configs, caches, binaries and build evidence.
-File-level implementation status is in REPOSITORY_STRUCTURE.md; existing directory presence is not universal support.
+NearMitra public directory tree - 17 December 2026
+[R] RESERVED - NOT IMPLEMENTED, README only. [WIP] partial P8; only explicit allowlisted modules are served.
+Public tracked/nonignored source metadata; private configs/local artifacts excluded.
+Current scope: Home/Devices/Groups/Chat/Camera preserved; direct Audio and Calls in review.
+Other redesigned screens remain held; no new provider/platform/SDK implementation.
 
 nearmitra/
 |-- .github/
@@ -73,6 +74,29 @@ nearmitra/
 |       `-- internal/
 |           `-- ui/
 |               `-- web/
+|                   |-- assets/
+|                   |   `-- icons/
+|                   |       |-- custom/
+|                   |       `-- fluent/
+|                   |-- components/
+|                   |-- framework/
+|                   |   |-- actions/ [WIP]
+|                   |   |-- lifecycle/
+|                   |   |-- registry/ [WIP]
+|                   |   |-- renderer/ [WIP]
+|                   |   `-- schema/ [WIP]
+|                   |-- pages/
+|                   |   `-- connect/
+|                   |       |-- audio/
+|                   |       |-- camera/
+|                   |       |-- chat/
+|                   |       |-- devices/
+|                   |       |-- groups/
+|                   |       `-- home/
+|                   |-- shell/
+|                   |-- themes/
+|                   |-- widgets/ [WIP]
+|                   `-- workspaces/
 |-- benchmarks/
 |   `-- mcp/
 |       `-- testdata/
@@ -85,6 +109,20 @@ nearmitra/
 |       `-- localfile/
 |-- docs/
 |   |-- architecture/
+|   |-- design/
+|   |   `-- windows/
+|   |       `-- NearMitra_AI_Desktop_UI/
+|   |           |-- 01_CONNECT/
+|   |           |-- 02_BUILD/
+|   |           |-- 03_ORCHESTRATE/
+|   |           |-- 04_SYSTEM/
+|   |           |-- 05_GLOBAL/
+|   |           `-- Originals/
+|   |               |-- 01_CONNECT/
+|   |               |-- 02_BUILD/
+|   |               |-- 03_ORCHESTRATE/
+|   |               |-- 04_SYSTEM/
+|   |               `-- 05_GLOBAL/
 |   |-- development/
 |   |   `-- historical/
 |   |-- governance/
@@ -105,28 +143,11 @@ nearmitra/
 |   |   `-- runtimeclient/
 |   `-- mcp/
 |       `-- testdata/
-|-- nearmitra-windows-app/
-|   |-- assets/
-|   |-- cmd/
-|   |   `-- nearmitra-experiment/
-|   |-- NearMitra_AI_Desktop_UI/
-|   |   |-- 01_CONNECT/
-|   |   |-- 02_BUILD/
-|   |   |-- 03_ORCHESTRATE/
-|   |   |-- 04_SYSTEM/
-|   |   |-- 05_GLOBAL/
-|   |   `-- Originals/
-|   |       |-- 01_CONNECT/
-|   |       |-- 02_BUILD/
-|   |       |-- 03_ORCHESTRATE/
-|   |       |-- 04_SYSTEM/
-|   |       `-- 05_GLOBAL/
-|   `-- sdk/
 |-- platform/
-|   |-- android/ [R] README only
-|   |-- ios/ [R] README only
-|   |-- linux/ [R] README only
-|   |-- macos/ [R] README only
+|   |-- android/ [R]
+|   |-- ios/ [R]
+|   |-- linux/ [R]
+|   |-- macos/ [R]
 |   `-- windows/
 |       |-- audioipc/
 |       |-- config/
@@ -141,13 +162,13 @@ nearmitra/
 |-- providers/
 |   |-- adapterhost/
 |   |-- ai/
-|   |-- audio/ [R] README only
+|   |-- audio/ [R]
 |   |-- calling/
-|   |-- camera/ [R] README only
+|   |-- camera/ [R]
 |   |-- capabilities/
 |   |-- iot/
-|   |-- screen/ [R] README only
-|   |-- sensors/ [R] README only
+|   |-- screen/ [R]
+|   |-- sensors/ [R]
 |   `-- streaming/
 |-- runtime/
 |   |-- chat/
@@ -177,14 +198,19 @@ nearmitra/
 |   |   `-- legacy/
 |   |       `-- replay-experiments/
 |   `-- windows/
-|-- sdk/ [R] README only
-|   |-- android/ [R] README only
-|   |-- go/ [R] README only
-|   `-- python/ [R] README only
+|-- sdk/ [R]
+|   |-- android/ [R]
+|   |-- go/ [R]
+|   `-- python/ [R]
 |-- tests/
 |   `-- compatibility/
+|       |-- legacy-windows/
+|       |   |-- cmd/
+|       |   |   `-- nearmitra-experiment/
+|       |   `-- sdk/
 |       `-- mcp-sdk-v1/
 |-- third_party/
+|   |-- fluentui-system-icons/
 |   |-- licenses/
 |   `-- mcp-go-sdk/
 |       |-- .agents/
@@ -252,12 +278,12 @@ nearmitra/
 |       |   `-- testdata/
 |       `-- scripts/
 `-- transports/
-    |-- ble/ [R] README only
-    |-- bluetooth/ [R] README only
+    |-- ble/ [R]
+    |-- bluetooth/ [R]
     |-- lan/
     |   |-- network/
     |   `-- transfer/
     |-- nearbytransport/
-    |-- p2p/ [R] README only
-    |-- usb/ [R] README only
+    |-- p2p/ [R]
+    |-- usb/ [R]
     `-- wan/

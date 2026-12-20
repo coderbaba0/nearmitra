@@ -13,7 +13,7 @@ if ($existing.Count) {
 $desktop = $null; $restore = $false
 try {
     if ($existing.Count) { Stop-Process -Id $existing[0].Id; $null=$existing[0].WaitForExit(3000); $restore=$true }
-    $desktop = Start-Process -FilePath (Join-Path $workspace 'nearmitra-windows-app/build/replay-lab/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
+    $desktop = Start-Process -FilePath (Join-Path $workspace 'build/windows/replay-lab/NearMitra.exe') -ArgumentList '--minimized' -WindowStyle Hidden -PassThru
     if ($CLIParity) { & node (Join-Path $PSScriptRoot 'check_batch_replay.cjs') --experiments --cli-parity }
     elseif ($Experiments) { & node (Join-Path $PSScriptRoot 'check_batch_replay.cjs') --experiments }
     else { & node (Join-Path $PSScriptRoot 'check_batch_replay.cjs') }

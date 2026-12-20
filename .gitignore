@@ -13,6 +13,11 @@ android/local.properties
 .vscode/
 
 # Go Executables & Temporary Artifacts
+# Regenerable Python bytecode is local cache, never publication source.
+__pycache__/
+*.pyc
+*.pyo
+
 *.exe
 *.exe~
 *.dll
@@ -63,6 +68,10 @@ apps/android/android/local.properties
 /apps/android/flutter-local.bat
 /apps/windows/run-local.ps1
 /transports/wan/firebase_config.local.go
+
+# Windows BUILD navigation is presentation source, not a generated build tree.
+# Unignore only this directory; file-level binary/private exclusions still apply.
+!apps/windows/internal/ui/web/pages/build/
 
 # Private signing material and local test reports
 *.jks

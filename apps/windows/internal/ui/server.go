@@ -3,12 +3,10 @@ package ui
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	"math"
 	"net"
@@ -39,15 +37,13 @@ import (
 	"nearmitra-windows-app/transports/wan"
 )
 
-//go:embed web/*
-var webFS embed.FS
-
 // HTTPServer manages local embedded web GUI server.
 type HTTPServer struct {
 	mu                     sync.RWMutex
 	serveMu                sync.Mutex
 	serveRun               *localHTTPRun
 	resourceMode           bool
+	homeStatus             homeStatusSampler
 	runtimeCommandOnce     sync.Once
 	runtimeCommands        *runtimeCommandService
 	runtimeShutdown        func()
@@ -236,52 +232,6 @@ func (hs *HTTPServer) AddLog(msg string) {
 	}
 }
 
-// serveEmbeddedUI serves the same embedded assets used by the installed app.
-func serveEmbeddedUI(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	w.Header().Set("Pragma", "no-cache")
-	w.Header().Set("Expires", "0")
-
-	path := strings.TrimPrefix(r.URL.Path, "/")
-	if path == "" || path == "index.html" {
-		data, err := fs.ReadFile(webFS, "web/index.html")
-		if err == nil {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write(data)
-			return
-		}
-	} else if path == "style.css" {
-		data, err := fs.ReadFile(webFS, "web/style.css")
-		if err == nil {
-			w.Header().Set("Content-Type", "text/css; charset=utf-8")
-			_, _ = w.Write(data)
-			return
-		}
-	} else if path == "signal-feed.js" || path == "app.js" || path == "local-session.js" || path == "box-counter.js" || path == "box-pilot.js" || path == "resource-workspace.js" || path == "extension-center.js" || path == "agent-connections.js" || path == "incoming-media.js" || path == "pilot-replay-inputs.js" || path == "replay-experiment.js" || path == "replay-publication.js" || path == "replay-comparison.js" || path == "replay-comparison-ui.js" || path == "batch-replay.js" || path == "batch-replay-fixtures.js" || path == "batch-replay-ui.js" || path == "chat-routing.js" || path == "nearby-call.js" || path == "audio-capture.js" || path == "wireless-audio.js" || path == "chat-transfers.js" || path == "history-pages.js" || path == "native-audio.js" || path == "native-audio-worklet.js" || path == "native-pcm-buffer.js" {
-		data, err := fs.ReadFile(webFS, "web/"+path)
-		if err == nil {
-			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
-			_, _ = w.Write(data)
-			return
-		}
-	} else if path == "logo.png" {
-		data, err := fs.ReadFile(webFS, "web/logo.png")
-		if err == nil {
-			w.Header().Set("Content-Type", "image/png")
-			_, _ = w.Write(data)
-			return
-		}
-	} else if path == "favicon.ico" {
-		data, err := fs.ReadFile(webFS, "web/favicon.ico")
-		if err == nil {
-			w.Header().Set("Content-Type", "image/x-icon")
-			_, _ = w.Write(data)
-			return
-		}
-	}
-	http.NotFound(w, r)
-}
-
 // routes defines the embedded UI and API handlers.
 func (hs *HTTPServer) routes() *http.ServeMux {
 	if hs.resourceMode {
@@ -326,6 +276,8 @@ func (hs *HTTPServer) routes() *http.ServeMux {
 	mux.HandleFunc("/api/profile/reset", hs.handleProfileReset)
 	mux.HandleFunc("/api/send-file", hs.handleSendFile)
 	mux.HandleFunc("/api/send-file-upload", hs.handleSendFileUpload)
+	mux.HandleFunc("/api/send-folder-upload", hs.handleSendFolderUpload)
+	mux.HandleFunc("/api/chat/transfer/cancel", hs.handleChatTransferCancel)
 	mux.HandleFunc("/api/send-folder", hs.handleSendFolder)
 	mux.HandleFunc("/api/chat/send", hs.handleChatSend)
 	mux.HandleFunc("/api/chat/receive-file", hs.handleChatReceiveFile)
@@ -434,6 +386,11 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 
 	lastQ, lastR, isBusy := hs.aiService.GetLastState()
 
+	var controls []transfer.FileTransferControl
+	if hs.server != nil {
+		controls = hs.server.TransferControls()
+	}
+
 	// Pending incoming call info from signaling
 	pendingCall := hs.signaling.Snapshot()
 
@@ -453,8 +410,9 @@ func (hs *HTTPServer) handleState(w http.ResponseWriter, r *http.Request) {
 			"speed":     router.LinkSpeed,
 			"interface": router.Interface,
 		},
-		"logs":      logs,
-		"transfers": transfers,
+		"logs":              logs,
+		"transfers":         transfers,
+		"transfer_controls": controls,
 		"settings": map[string]interface{}{
 			"autostart":     hs.cfgMgr.IsAutoStartEnabled(),
 			"notifications": hs.cfgMgr.IsNotificationsEnabled(),
@@ -735,9 +693,18 @@ func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
 	if !hs.requireChatStorage(w) {
 		return
 	}
-	var msg models.ChatMessage
-	if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
+	var body struct {
+		models.ChatMessage
+		QueueOnly    bool `json:"queue_only"`
+		QueueAttempt bool `json:"queue_attempt"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "invalid message", 400)
+		return
+	}
+	msg := body.ChatMessage
+	if body.QueueOnly && body.QueueAttempt {
+		http.Error(w, "Choose queue save or queued delivery", http.StatusBadRequest)
 		return
 	}
 	if msg.ID == "" {
@@ -745,6 +712,14 @@ func (hs *HTTPServer) handleChatSend(w http.ResponseWriter, r *http.Request) {
 	}
 	if msg.At.IsZero() {
 		msg.At = time.Now()
+	}
+	if body.QueueOnly {
+		hs.handleQueueChatText(w, r, msg)
+		return
+	}
+	if body.QueueAttempt {
+		hs.handleQueuedChatAttempt(w, r, msg)
+		return
 	}
 	if msg.Mine && !msg.IsWan && msg.Kind != "file" && msg.Kind != "folder" {
 		peer, routeErr := nearbyRecipient(hs.discovery.GetPeers(), msg.PeerID, msg.PeerIP)
@@ -960,25 +935,117 @@ func (hs *HTTPServer) handleChatClear(w http.ResponseWriter, r *http.Request) {
 	if !hs.requireChatStorage(w) {
 		return
 	}
-	var body struct {
-		PeerID   string `json:"peer_id"`
-		PeerIP   string `json:"peer_ip"`
-		Sender   string `json:"sender"`
-		ClearAll bool   `json:"clear_all"`
+	if r.Context().Err() != nil {
+		http.Error(w, "Chat history clear did not complete.", http.StatusInternalServerError)
+		return
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
-
-	if body.ClearAll {
-		if err := hs.chatMgr.ClearAllChat(); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+	var body struct {
+		PeerID           string   `json:"peer_id"`
+		PeerIP           string   `json:"peer_ip"`
+		Sender           string   `json:"sender"`
+		ClearAll         bool     `json:"clear_all"`
+		PeerIDs          []string `json:"peer_ids"`
+		ExpectedRevision string   `json:"expected_revision"`
+	}
+	// Preserve the legacy selected/all forms, but reject ambiguous or malformed
+	// intent before persistence. In particular a duplicate field, trailing JSON,
+	// or mixed clear-all/selected request must never expand the destructive scope.
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+	invalid := func() { http.Error(w, "Invalid chat history selection.", http.StatusBadRequest) }
+	start, err := decoder.Token()
+	if err != nil || start != json.Delim('{') {
+		invalid()
+		return
+	}
+	seen := make(map[string]bool, 6)
+	for decoder.More() {
+		field, err := decoder.Token()
+		key, ok := field.(string)
+		if err != nil || !ok || seen[key] {
+			invalid()
 			return
 		}
+		seen[key] = true
+		if key == "peer_ids" {
+			var value *[]string
+			if decoder.Decode(&value) != nil || value == nil {
+				invalid()
+				return
+			}
+			body.PeerIDs = *value
+			continue
+		}
+		if key == "clear_all" {
+			var value *bool
+			if decoder.Decode(&value) != nil || value == nil {
+				invalid()
+				return
+			}
+			body.ClearAll = *value
+			continue
+		}
+		var target *string
+		switch key {
+		case "peer_id":
+			target = &body.PeerID
+		case "peer_ip":
+			target = &body.PeerIP
+		case "sender":
+			target = &body.Sender // Compatibility hint, never a selector.
+		case "expected_revision":
+			target = &body.ExpectedRevision
+		default:
+			invalid()
+			return
+		}
+		var value *string
+		if decoder.Decode(&value) != nil || value == nil {
+			invalid()
+			return
+		}
+		*target = *value
+	}
+	end, err := decoder.Token()
+	var trailing interface{}
+	if err != nil || end != json.Delim('}') || decoder.Decode(&trailing) != io.EOF {
+		invalid()
+		return
+	}
+	selected := body.PeerID != "" || body.PeerIP != ""
+	if seen["peer_ids"] && (seen["peer_id"] || seen["peer_ip"] || seen["clear_all"] || !seen["expected_revision"]) ||
+		seen["expected_revision"] && !seen["peer_ids"] ||
+		!seen["peer_ids"] && (body.ClearAll && selected || !body.ClearAll && !selected) ||
+		body.PeerID != "" && strings.TrimSpace(body.PeerID) == "" ||
+		body.PeerIP != "" && strings.TrimSpace(body.PeerIP) == "" {
+		invalid()
+		return
+	}
+	if r.Context().Err() != nil {
+		http.Error(w, "Chat history clear did not complete.", http.StatusInternalServerError)
+		return
+	}
+
+	var clearErr error
+	if seen["peer_ids"] {
+		clearErr = hs.chatMgr.ClearChatIDsAtRevision(body.PeerIDs, body.ExpectedRevision)
+	} else if body.ClearAll {
+		clearErr = hs.chatMgr.ClearAllChat()
+	} else {
+		clearErr = hs.chatMgr.ClearChat(body.PeerID, body.PeerIP, body.Sender)
+	}
+	if clearErr != nil {
+		if errors.Is(clearErr, chat.ErrHistorySelection) {
+			invalid()
+		} else if errors.Is(clearErr, chat.ErrHistoryRevision) {
+			http.Error(w, clearErr.Error(), http.StatusConflict)
+		} else {
+			http.Error(w, clearErr.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+	if body.ClearAll {
 		hs.AddLog("[CHAT] All conversation history deleted permanently.")
 	} else {
-		if err := hs.chatMgr.ClearChat(body.PeerID, body.PeerIP, body.Sender); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
 		hs.AddLog("[CHAT] Selected conversation history cleared.")
 	}
 
@@ -1866,6 +1933,10 @@ func detectOllamaModels() (bool, []string) {
 }
 
 func (hs *HTTPServer) handleAIAnalytics(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("view") == "home-status" {
+		hs.handleHomeStatus(w, r)
+		return
+	}
 	cfg := hs.cfgMgr.GetConfig().AIConfig
 	peers := hs.discovery.GetPeers()
 

@@ -2,7 +2,7 @@ const localAPI = require('./local-api.cjs').createLocalClient();
 const fetch = localAPI.fetch;
 // Real built UI + common TLS host + operator Python producer. No builds here.
 const fs=require('node:fs'),path=require('node:path'),net=require('node:net'),assert=require('node:assert/strict'),{spawn,execFileSync}=require('node:child_process'),{createInterface}=require('node:readline');
-const root=path.resolve(__dirname, '../../..'),out=path.join(root,'nearmitra-windows-app/build/external-extensions'),base='http://127.0.0.1:43880',iface=process.argv[2],jobID='nearmitra.lab-job-status',jobOp='software.lab-job.status.read',tempOp='simulator.external.temperature.read';
+const root=path.resolve(__dirname, '../../..'),out=path.join(root,'build/windows/external-extensions'),base='http://127.0.0.1:43880',iface=process.argv[2],jobID='nearmitra.lab-job-status',jobOp='software.lab-job.status.read',tempOp='simulator.external.temperature.read';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));async function until(fn,ms=15000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await pause(75);}throw Error('Condition timed out');}
 async function get(url){const r=await fetch(base+url);assert.ok(r.ok);return r.json();}async function post(url,body={}){const r=await fetch(base+url,{method:'POST',headers:{'Content-Type':'application/json','X-NearMitra-Workspace':'user-action'},body:JSON.stringify(body)});assert.ok(r.ok,'Local action failed '+r.status);return r.json();}
 async function freePort(){const s=net.createServer();await new Promise(r=>s.listen(0,iface,r));const n=s.address().port;await new Promise(r=>s.close(r));return n;}

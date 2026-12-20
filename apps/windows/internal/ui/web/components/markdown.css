@@ -1,0 +1,40 @@
+/* Safe response typography. Formatting never grants an action or loads media. */
+[data-nm-ui] .nm-markdown{min-width:0;max-width:100%;color:inherit;font:inherit;font-size:var(--nm-type-body,13px);line-height:1.65;white-space:normal;overflow-wrap:anywhere;user-select:text;cursor:text}
+[data-nm-ui] .nm-markdown>*:first-child{margin-top:0}
+[data-nm-ui] .nm-markdown>*:last-child{margin-bottom:0}
+[data-nm-ui] .nm-markdown p{margin:0 0 .8em}
+[data-nm-ui] .nm-markdown :is(h1,h2,h3,h4,h5,h6){margin:1.2em 0 .5em;color:inherit;font-weight:650;line-height:1.35;letter-spacing:0}
+[data-nm-ui] .nm-markdown h1{font-size:20px}
+[data-nm-ui] .nm-markdown h2{font-size:18px}
+[data-nm-ui] .nm-markdown h3{font-size:16px}
+[data-nm-ui] .nm-markdown :is(h4,h5,h6){font-size:14px}
+[data-nm-ui] .nm-markdown :is(strong,b){font-weight:650}
+[data-nm-ui] .nm-markdown :is(ul,ol){margin:.4em 0 .9em;padding-inline-start:1.65em;list-style-position:outside}
+[data-nm-ui] .nm-markdown ul{list-style-type:disc}
+[data-nm-ui] .nm-markdown ol{list-style-type:decimal}
+[data-nm-ui] .nm-markdown li{display:list-item;margin:.3em 0;padding-inline-start:.1em}
+[data-nm-ui] .nm-markdown li>p{margin:0 0 .3em}
+[data-nm-ui] .nm-markdown li :is(ul,ol){margin:.25em 0 .35em}
+[data-nm-ui] .nm-markdown li ul{list-style-type:circle}
+[data-nm-ui] .nm-markdown blockquote{margin:.8em 0;padding:.15em 0 .15em 1em;border-inline-start:3px solid var(--nm-control-border);color:var(--nm-muted)}
+[data-nm-ui] .nm-markdown blockquote>*:last-child{margin-bottom:0}
+[data-nm-ui] .nm-markdown code{font-family:'Cascadia Code',Consolas,'Courier New',monospace;font-size:.96em;tab-size:4}
+[data-nm-ui] .nm-markdown :not(pre)>code{padding:.12em .35em;border:1px solid var(--nm-border);border-radius:4px;background:var(--nm-surface);white-space:break-spaces;box-decoration-break:clone}
+[data-nm-ui] .nm-markdown-code{margin:.85em 0;overflow:hidden;min-width:0;max-width:100%;border:1px solid var(--nm-border);border-radius:8px;background:var(--nm-background)}
+[data-nm-ui] .nm-markdown-language{display:block;padding:6px 11px;color:var(--nm-muted);font-size:var(--nm-type-secondary,12px);line-height:18px;border-bottom:1px solid var(--nm-border);user-select:none}
+[data-nm-ui] .nm-markdown-code pre{margin:0;max-height:350px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:11px 13px;white-space:pre;overflow-wrap:normal;line-height:1.6;color:inherit}
+[data-nm-ui] .nm-markdown-code pre>code{font-size:12px;white-space:pre;background:transparent;border:0;padding:0}
+[data-nm-ui] .nm-markdown a{color:var(--nm-focus);text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
+[data-nm-ui] .nm-markdown a:hover{text-decoration-thickness:2px}
+[data-nm-ui] .nm-markdown :is(a,pre,.nm-markdown-table):focus-visible{outline:2px solid var(--nm-focus);outline-offset:2px}
+[data-nm-ui] .nm-markdown-table{min-width:0;max-width:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--nm-border);border-radius:7px;margin:.85em 0}
+[data-nm-ui] .nm-markdown table{border-collapse:collapse;min-width:100%;font:inherit;text-align:start}
+[data-nm-ui] .nm-markdown :is(th,td){padding:8px 11px;min-width:90px;max-width:420px;border-bottom:1px solid var(--nm-border);vertical-align:top;overflow-wrap:anywhere}
+[data-nm-ui] .nm-markdown th{font-weight:650;background:var(--nm-surface)}
+[data-nm-ui] .nm-markdown tr:last-child td{border-bottom:0}
+[data-nm-ui] .nm-markdown hr{margin:1.1em 0;border:0;border-top:1px solid var(--nm-border)}
+[data-nm-ui] .nm-markdown-image-alt{color:var(--nm-muted);font-style:italic}
+[data-nm-ui] .nm-markdown .nm-markdown-plain{margin:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;background:transparent;border:0;padding:0}
+[data-nm-ui] .nm-markdown .nm-markdown-limit{color:var(--nm-muted);font-size:var(--nm-type-secondary,12px);padding:7px 9px;border-inline-start:2px solid var(--nm-warning);background:var(--nm-surface);margin:0 0 .75em}
+@media(forced-colors:active){[data-nm-ui] .nm-markdown :is(blockquote,code,pre,.nm-markdown-code,.nm-markdown-table,th,td,hr,.nm-markdown-limit){border-color:CanvasText;color:CanvasText;background:Canvas}[data-nm-ui] .nm-markdown a{color:LinkText}}
+@media(prefers-reduced-motion:reduce){[data-nm-ui] .nm-markdown *{scroll-behavior:auto!important}}

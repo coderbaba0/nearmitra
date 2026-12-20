@@ -1,5 +1,12 @@
 # Windows Extension Center v1 — Milestone 15
 
+> Current monorepo commands (15 December 2026): run from the repository root.
+> See [the command/compatibility migration guide](MONOREPO_COMMANDS.md). Old command
+> blocks below are dated implementation evidence. Do not run old real-profile
+> PowerShell fixtures or signing/install operations as unattended validation.
+> Historical artifact links now resolve to the preserved local archive; their
+> original execution paths and receipts were not rewritten.
+
 Bundled, read-only extensions inside the existing Windows shell. The only
 shipped extension is **Sample Device Simulator**. No arbitrary code loading,
 manifest upload, remote installation, extension download or marketplace exists.
@@ -218,12 +225,12 @@ Built Windows UI + current MCP, without physical hardware:
 
 Artifacts:
 
-- [Built UI + MCP evidence](../../../nearmitra-windows-app/build/extensions/ui-evidence.json)
-- [Enabled restart evidence](../../../nearmitra-windows-app/build/extensions/restart-evidence.json)
-- [Disabled restart evidence](../../../nearmitra-windows-app/build/extensions/disabled-restart-evidence.json)
-- [Online simulated reading](../../../nearmitra-windows-app/build/extensions/online-simulated-reading.png)
-- [Read error / historical simulated value](../../../nearmitra-windows-app/build/extensions/read_error-historical-value.png)
-- [Narrow layout](../../../nearmitra-windows-app/build/extensions/light-narrow-disabled.png)
+- [Built UI + MCP evidence](../../../build/legacy-local/nearmitra-windows-app/build/extensions/ui-evidence.json)
+- [Enabled restart evidence](../../../build/legacy-local/nearmitra-windows-app/build/extensions/restart-evidence.json)
+- [Disabled restart evidence](../../../build/legacy-local/nearmitra-windows-app/build/extensions/disabled-restart-evidence.json)
+- [Online simulated reading](../../../build/legacy-local/nearmitra-windows-app/build/extensions/online-simulated-reading.png)
+- [Read error / historical simulated value](../../../build/legacy-local/nearmitra-windows-app/build/extensions/read_error-historical-value.png)
+- [Narrow layout](../../../build/legacy-local/nearmitra-windows-app/build/extensions/light-narrow-disabled.png)
 
 Preservation checks on the current-source build also passed: all existing
 Replay scenarios, v1 import/export, 10 full CLI/UI report parity cases, A/B

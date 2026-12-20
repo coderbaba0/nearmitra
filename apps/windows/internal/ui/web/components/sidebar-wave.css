@@ -1,0 +1,10 @@
+[data-nm-ui] .nm-ref-sidebar{position:relative;isolation:isolate}
+[data-nm-ui] .nm-sidebar-wave{position:absolute;inset:auto 0 52px;width:100%;height:62px;pointer-events:none;z-index:-1;overflow:hidden;opacity:.8}
+[data-nm-ui] .nm-sidebar-wave-glow{stroke-width:8;filter:blur(7px);opacity:.32}
+[data-nm-ui] .nm-sidebar-wave-line{stroke-width:1;opacity:.55}
+[data-nm-ui] .nm-sidebar-wave-signal{stroke-width:1.8;stroke-linecap:round;stroke-dasharray:32 228;animation:nm-sidebar-signal 9s linear infinite;filter:drop-shadow(0 0 3px #19baff)}
+@keyframes nm-sidebar-signal{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}
+[data-nm-ui] .nm-sidebar-wave[data-paused=true] *{animation-play-state:paused}
+[data-nm-ui][data-theme=light] .nm-sidebar-wave{opacity:.6}
+@media(prefers-reduced-motion:reduce){[data-nm-ui] .nm-sidebar-wave-signal{animation:none;stroke-dasharray:none;opacity:.65}}
+@media(forced-colors:active){[data-nm-ui] .nm-sidebar-wave{display:none}}

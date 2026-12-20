@@ -32,7 +32,7 @@ The schema-version-1 run configuration contains:
   explicit; environment changes apply only to owned child processes.
 - `binaries`, with `core`, `desktop`, `mcp` and `simulator`, each `{path, sha256}`.
   Desktop/MCP remain the existing paths under
-  `nearmitra-windows-app/build/current/`. Core and simulator must be under the
+  `build/windows/current/`. Core and simulator must be under the
   owned temporary directory, not new persistent executable paths.
 - `temporaryRoot: {path, ownerToken}` naming a C: temporary directory matching
   `.../Temp/NearMitra-Repository-Migration-*`, with a matching `owner.json` and

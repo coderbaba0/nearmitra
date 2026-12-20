@@ -4,8 +4,8 @@ param([switch]$CheckWorkflow,[switch]$CheckWorkspace)
 # current desktop instead of an idle installed copy, restoring that copy finally.
 $ErrorActionPreference = 'Stop'
 $workspace = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
-$desktopPath = Join-Path $workspace 'nearmitra-windows-app/build/audio-activity/NearMitra.exe'
-$mcpPath = Join-Path $workspace 'nearmitra-windows-app/build/mcp/NearMitra-MCP.exe'
+$desktopPath = Join-Path $workspace 'build/windows/audio-activity/NearMitra.exe'
+$mcpPath = Join-Path $workspace 'build/windows/mcp/NearMitra-MCP.exe'
 $installedPath = Join-Path $env:LOCALAPPDATA 'Programs/NearMitra/NearMitra.exe'
 $existing = @(Get-Process NearMitra -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $installedPath })
 if ($existing.Count -ne 1) { throw 'Expected one installed desktop to restore' }
@@ -86,8 +86,8 @@ try {
     $snapshot=Read-Activity; Record-Activity 'desktop closed' $snapshot
     if($snapshot.available){throw 'Closed desktop reported available'}
     if($CheckWorkspace){
-        $fixturePath=Join-Path $workspace 'nearmitra-windows-app/build/workspace/test-peer.exe'
-        $countPath=Join-Path $workspace 'nearmitra-windows-app/build/workspace/request-count.txt'
+        $fixturePath=Join-Path $workspace 'build/windows/workspace/test-peer.exe'
+        $countPath=Join-Path $workspace 'build/windows/workspace/request-count.txt'
         $fixture=Start-Process -FilePath $fixturePath -ArgumentList @('-count-file',$countPath) -WindowStyle Hidden -PassThru
         Start-Sleep -Milliseconds 200
         if($fixture.HasExited){throw 'Protocol fixture failed to bind'}
@@ -181,7 +181,7 @@ try {
     $snapshot=Read-Activity;Record-Activity 'desktop closed after run' $snapshot
     if($snapshot.available){throw 'Closed desktop returned stale live data'}
     if($CheckWorkspace){$closed=(Call-MCP 'tools/call' @{name='get_windows_resource_workspace';arguments=@{}}).structuredContent;if($closed.available){throw 'Closed desktop exposed stale workspace'};Record-Activity 'resource workspace unavailable after desktop closes' $closed}
-    $evidence | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $workspace 'nearmitra-windows-app/build/audio-activity/live-evidence.json') -Encoding UTF8
+    $evidence | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $workspace 'build/windows/audio-activity/live-evidence.json') -Encoding UTF8
 } finally {
     if($response){$response.Dispose()}
     if($client){$client.CancelPendingRequests();$client.Dispose()}

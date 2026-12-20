@@ -35,7 +35,7 @@ var apiMethods = func() map[string]string {
 /api/agents/pick-mcp /api/agents/test-mcp /api/agents/context /api/agents/ask
 /api/agents/job-read/prepare /api/agents/job-read/cancel /api/agents/job-read/execute
 /api/resources/scale/read /api/manual-pair /api/profile/update /api/profile/reset
-/api/send-file-upload /api/chat/send /api/chat/receive-file
+/api/send-file-upload /api/send-folder-upload /api/chat/transfer/cancel /api/chat/send /api/chat/receive-file
 /api/chat/cache-attachment /api/chat/react /api/chat/forward
 /api/chat/typing /api/chat/clear /api/cctv/filter
 /api/cctv/box-crossing /api/cctv/record /api/cctv/upload-recording
@@ -71,7 +71,7 @@ func Methods(path string) string { return apiMethods[path] }
 
 func bulkBody(path string) bool {
 	switch path {
-	case "/api/send-file-upload", "/api/chat/receive-file", "/api/chat/cache-attachment",
+	case "/api/send-file-upload", "/api/send-folder-upload", "/api/chat/receive-file", "/api/chat/cache-attachment",
 		"/api/cctv/upload-recording", "/api/cctv/upload-snapshot":
 		return true
 	}

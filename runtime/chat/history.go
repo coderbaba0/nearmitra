@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -40,6 +41,8 @@ var (
 	ErrAmbiguousMessage = errors.New("message context is ambiguous")
 	ErrHistoryStorage   = errors.New("chat history storage is unavailable or invalid; saved data was not automatically repaired")
 	ErrHistoryCandidate = errors.New("chat message could not be stored because its data is unsupported")
+	ErrHistorySelection = errors.New("chat history selection must contain bounded unique exact identities")
+	ErrHistoryRevision  = errors.New("chat history changed; review the current conversation before clearing")
 )
 
 // GetHistory returns the production owner with its platform store supplied by
@@ -389,6 +392,60 @@ func (hm *HistoryManager) ClearChat(peerID string, peerIP string, senderName ...
 	for _, m := range hm.messages {
 		if !storedConversation(m, peerID, peerIP) {
 			filtered = append(filtered, m)
+		}
+	}
+	return hm.saveCandidateUnsafe(filtered)
+}
+
+// ClearChatIDs clears one explicitly reviewed set of declared peer IDs in one
+// locked mutation/publication. It performs no canonical alias, display-name or
+// address fallback. Legacy empty-ID/address-only rows are not selected by it.
+// Callers must not mutate the input slice concurrently with this operation.
+func (hm *HistoryManager) ClearChatIDs(peerIDs []string) error {
+	return hm.clearChatIDs(peerIDs, "")
+}
+
+// ClearChatIDsAtRevision additionally compares the accepted saved-content
+// revision under the same mutation lock. A stale review/replayed request cannot
+// clear later content. The revision remains a content observation, not a nonce
+// or an authenticated identity/permission token.
+func (hm *HistoryManager) ClearChatIDsAtRevision(peerIDs []string, expectedRevision string) error {
+	if len(expectedRevision) != 64 || strings.Trim(expectedRevision, "0123456789abcdef") != "" {
+		return ErrHistorySelection
+	}
+	return hm.clearChatIDs(peerIDs, expectedRevision)
+}
+
+func (hm *HistoryManager) clearChatIDs(peerIDs []string, expectedRevision string) error {
+	if len(peerIDs) == 0 || len(peerIDs) > 64 {
+		return ErrHistorySelection
+	}
+	selected := make(map[string]struct{}, len(peerIDs))
+	for _, id := range peerIDs {
+		if len(id) == 0 || len(id) > 512 || strings.TrimSpace(id) == "" || !utf8.ValidString(id) {
+			return ErrHistorySelection
+		}
+		if _, duplicate := selected[id]; duplicate {
+			return ErrHistorySelection
+		}
+		selected[id] = struct{}{}
+	}
+	hm.mu.Lock()
+	defer hm.mu.Unlock()
+	if hm.storageErr != nil {
+		return hm.storageErr
+	}
+	currentRevision := hm.pollRevision
+	if currentRevision == "" {
+		currentRevision = emptyHistoryContentRevision
+	}
+	if expectedRevision != "" && expectedRevision != currentRevision {
+		return ErrHistoryRevision
+	}
+	filtered := make([]models.ChatMessage, 0, len(hm.messages))
+	for _, message := range hm.messages {
+		if _, remove := selected[message.PeerID]; !remove {
+			filtered = append(filtered, message)
 		}
 	}
 	return hm.saveCandidateUnsafe(filtered)

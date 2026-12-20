@@ -1,0 +1,21 @@
+[data-nm-ui] .nm-header-controls{display:flex;align-items:center;gap:inherit}
+[data-nm-ui] .nm-header-controls>.nm-icon-button{position:relative;width:32px;height:32px;min-height:32px;padding:5px;border:0;background:transparent;color:var(--nm-text)}
+[data-nm-ui] .nm-header-count{position:absolute;top:-5px;right:-6px;display:grid;place-items:center;box-sizing:border-box;min-width:22px;height:20px;padding:1px 4px;border-radius:10px;background:var(--nm-accent);color:var(--nm-accent-ink);font:650 11px/1 var(--nm-font);font-variant-numeric:tabular-nums;border:2px solid var(--nm-background)}
+[data-nm-ui] .nm-header-count[data-state=empty]{background:var(--nm-raised);color:var(--nm-accent);border-color:var(--nm-control-border)}
+[data-nm-ui] .nm-header-controls>.nm-header-bell>.nm-icon{width:24px;height:24px}
+[data-nm-ui] .nm-ref-header .nm-ref-profile{position:relative;isolation:isolate;display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;padding:2px;border:0;border-radius:50%;background:transparent;color:var(--nm-text);text-decoration:none}
+[data-nm-ui] .nm-profile-ring{position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(var(--nm-accent),var(--nm-focus),transparent 42%,var(--nm-accent) 76%,var(--nm-focus));animation:nm-profile-orbit 16s linear infinite;pointer-events:none}
+[data-nm-ui] .nm-profile-face{position:relative;z-index:1;display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border:2px solid var(--nm-background);border-radius:50%;background:var(--nm-surface);color:var(--nm-text)}
+[data-nm-ui] .nm-profile-avatar{font:20px/1 var(--nm-font)}
+[data-nm-ui] .nm-ref-profile:focus-visible{outline:2px solid var(--nm-focus);outline-offset:4px}
+@keyframes nm-profile-orbit{to{transform:rotate(360deg)}}
+[data-nm-ui] .nm-ref-canvas[data-motion-hidden=true] .nm-profile-ring{animation:none}
+@media(prefers-reduced-motion:reduce){[data-nm-ui] .nm-profile-ring{animation:none}}
+@media(forced-colors:active){[data-nm-ui] .nm-profile-ring{animation:none;background:Highlight}[data-nm-ui] .nm-profile-face{background:Canvas;border-color:Canvas;color:CanvasText}}
+[data-nm-ui] .nm-header-notifications{position:absolute;z-index:120;right:16px;top:64px;width:320px;max-width:calc(100% - 32px);max-height:min(440px,70dvh);overflow:auto;padding:16px;border:1px solid var(--nm-control-border);border-radius:10px;background:var(--nm-surface);color:var(--nm-text);box-shadow:0 12px 32px #0005}
+[data-nm-ui] .nm-header-notifications h2{font-size:16px;line-height:24px;margin:0 60px 12px 0}
+[data-nm-ui] .nm-header-notifications-close{position:absolute;right:12px;top:12px;min-height:28px;font-size:12px}
+[data-nm-ui] .nm-header-notification-list{display:flex;flex-direction:column;gap:8px}
+[data-nm-ui] .nm-header-notification-list>.nm-button{justify-content:flex-start;font-size:13px}
+@media(max-width:1100px){[data-nm-ui] .nm-header-controls>.nm-icon-button{width:28px;height:28px;min-height:28px;padding:4px}}
+@media(forced-colors:active){[data-nm-ui] .nm-header-count{background:Highlight;color:HighlightText;border-color:ButtonText}[data-nm-ui] .nm-header-notifications{background:Canvas;color:CanvasText;box-shadow:none}}

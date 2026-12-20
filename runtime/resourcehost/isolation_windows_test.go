@@ -29,6 +29,10 @@ func TestHeadlessDeniesEntireDesktopRouteInventory(t *testing.T) {
 	if err := json.Unmarshal(encoded, &inventory); err != nil || len(inventory) != 116 {
 		t.Fatal("independent desktop method inventory changed; review Core isolation", err, len(inventory))
 	}
+	// Reviewed P8 Chat additions extend the current surface; the original
+	// 116-route fixture remains byte-preserved historical evidence.
+	inventory["/api/send-folder-upload"] = http.MethodPost
+	inventory["/api/chat/transfer/cancel"] = http.MethodPost
 	core := map[string]string{
 		"/api/local/session":            http.MethodPost,
 		"/api/runtime/v1/command":       http.MethodPost,
@@ -84,7 +88,7 @@ func TestHeadlessDeniesEntireDesktopRouteInventory(t *testing.T) {
 			deniedMethods++
 		}
 	}
-	if excludedPaths != 107 || deniedMethods != 116 {
+	if excludedPaths != 109 || deniedMethods != 118 {
 		t.Fatal("review complete excluded inventory when desktop routes change", excludedPaths, deniedMethods)
 	}
 	if preferences.reads.Load() != 1 || access.reads.Load() != 1 || preferences.writes.Load()+access.writes.Load() != 0 ||

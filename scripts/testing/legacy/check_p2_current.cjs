@@ -10,9 +10,9 @@ const {StringDecoder} = require('node:string_decoder');
 const {createLocalClient} = require('./local-api.cjs');
 
 const repository = path.resolve(__dirname, '../../..');
-const moduleRoot = path.join(repository, 'nearmitra-windows-app');
-const runtimeRoot = path.resolve(moduleRoot, '..', 'build', 'p2-live');
-const outputRoot = path.join(moduleRoot, 'build', 'current');
+const moduleRoot = repository;
+const runtimeRoot = path.join(repository, 'build', 'p2-live');
+const outputRoot = path.join(repository, 'build', 'windows', 'current');
 const desktopExe = path.join(outputRoot, 'NearMitra.exe');
 const mcpExe = path.resolve(process.argv[3] || path.join(outputRoot, 'NearMitra-MCP.exe'));
 const stage = process.argv[2];

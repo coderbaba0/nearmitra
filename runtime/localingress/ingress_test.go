@@ -237,7 +237,7 @@ func TestLocalIngressBoundsControlBodyBeforeAnyHandlerSideEffect(t *testing.T) {
 }
 
 func TestLocalIngressLeavesBulkBodiesAndStreamingWritersToExistingHandlers(t *testing.T) {
-	for _, path := range []string{"/api/send-file-upload", "/api/chat/receive-file", "/api/chat/cache-attachment", "/api/cctv/upload-recording", "/api/cctv/upload-snapshot"} {
+	for _, path := range []string{"/api/send-file-upload", "/api/send-folder-upload", "/api/chat/receive-file", "/api/chat/cache-attachment", "/api/cctv/upload-recording", "/api/cctv/upload-snapshot"} {
 		t.Run(path, func(t *testing.T) {
 			body := &ingressObservedBody{Reader: strings.NewReader("bulk bytes")}
 			r := ingressRequest(http.MethodPost, path, nil)
@@ -297,8 +297,14 @@ func TestPolicyMatchesCapturedProductionRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var captured map[string]string
-	if json.Unmarshal(data, &captured) != nil || len(captured) != 116 || !reflect.DeepEqual(apiMethods, captured) {
+	if json.Unmarshal(data, &captured) != nil || len(captured) != 116 {
 		t.Fatal("route policy differs from the independently captured pre-extraction contract")
+	}
+	// Explicit reviewed desktop additions; do not regenerate the original fixture.
+	captured["/api/send-folder-upload"] = http.MethodPost
+	captured["/api/chat/transfer/cancel"] = http.MethodPost
+	if !reflect.DeepEqual(apiMethods, captured) {
+		t.Fatal("route policy differs from retained contract and reviewed Chat additions")
 	}
 	for path, methods := range captured {
 		if Methods(path) != methods {

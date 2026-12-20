@@ -12,6 +12,12 @@
   const unavailable = 'NearMitra local access is unavailable. Reopen this window from the NearMitra app or system tray.';
   const abortError = () => new DOMException('The request was aborted.', 'AbortError');
 
+  // A bounded local failure lets shared readers stop after another consumer has
+  // already cleared the same authority, without inspecting text or adding a grant.
+  class LocalAccessError extends Error {
+    constructor() { super(unavailable); this.name = 'NearMitraLocalAccessError'; }
+  }
+
   class LocalSession {
     constructor(options) {
       this.o = options; this.session = null; this.ready = null;
@@ -41,7 +47,7 @@
       const ticket = tickets.length === 1 && hex(tickets[0]) ? tickets[0] : null;
       // Remove all fragment contents before any network request or UI polling.
       try { if (url.hash) this.o.history.replaceState(this.o.history.state, '', url.pathname + url.search); }
-      catch(_) { this.clear(); throw Error(unavailable); }
+      catch(_) { this.clear(); throw new LocalAccessError(); }
       if (ticket) return this.bootstrap(ticket);
       try {
         const raw = this.o.storage?.getItem(storageKey);
@@ -50,7 +56,7 @@
           if (this.valid(value)) { this.session = value; return; }
         }
       } catch(_) {}
-      this.clear(); throw Error(unavailable);
+      this.clear(); throw new LocalAccessError();
     }
     async bootstrap(ticket) {
       this.session = null; this.removeSaved();
@@ -61,14 +67,14 @@
           method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ticket}),
           signal:abort.signal, credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer'
         });
-        if (!response.ok || abort.signal.aborted) throw Error(unavailable);
+        if (!response.ok || abort.signal.aborted) throw new LocalAccessError();
         const data = await response.json();
-        if (abort.signal.aborted) throw Error(unavailable);
+        if (abort.signal.aborted) throw new LocalAccessError();
         const value = {version:data.version, origin:this.origin, token:data.token, expires_at:data.expires_at};
-        if (!this.valid(value)) throw Error(unavailable);
+        if (!this.valid(value)) throw new LocalAccessError();
         this.session = value;
         try { this.o.storage?.setItem(storageKey, JSON.stringify(value)); } catch(_) {}
-      } catch(_) { this.clear(); throw Error(unavailable); }
+      } catch(_) { this.clear(); throw new LocalAccessError(); }
       finally { (this.o.clearTimeout || clearTimeout)(timer); }
     }
     wait(signal) {
@@ -95,7 +101,7 @@
       const request = new Request(input instanceof Request ? input : url.href, options);
       await this.wait(request.signal);
       if (request.signal.aborted) throw abortError();
-      if (!this.valid(this.session)) { this.clear(); throw Error(unavailable); }
+      if (!this.valid(this.session)) { this.clear(); throw new LocalAccessError(); }
       const token = this.session.token, headers = new Headers(request.headers);
       headers.set(headerName,token);
       const response = await this.o.fetch(new Request(request,{headers,redirect:'error'}));
@@ -127,5 +133,5 @@
     client.start();
     return client;
   }
-  return {LocalSession,install};
+  return {LocalSession,LocalAccessError,install};
 });

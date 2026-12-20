@@ -9,7 +9,7 @@ if not exist "%GO_EXE%" (
   echo Set NEARMITRA_GO to the approved Go 1.26.12 executable.
   exit /b 1
 )
-set "OUTPUT=%CD%\nearmitra-windows-app\build\current"
+set "OUTPUT=%CD%\build\windows\current"
 if not exist "%OUTPUT%" mkdir "%OUTPUT%"
 "%GO_EXE%" build -trimpath -ldflags="-H windowsgui -s -w" -o "%OUTPUT%\NearMitra.exe" ./apps/windows
 exit /b %errorlevel%

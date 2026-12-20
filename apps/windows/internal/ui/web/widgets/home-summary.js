@@ -1,0 +1,14 @@
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../components/primitives.js'),require('../assets/icons/registry.js'));else root.NearMitraUIHomeSummary=factory(root.NearMitraUIComponents,root.NearMitraUIIcons);})(globalThis,(C,I)=>{
+  'use strict';
+  const descriptors=Object.freeze([['devices','desktop','Trusted Devices'],['resources','resources','Available Resources'],['sessions','play','Active Sessions'],['extensions','extensions','Extensions']]);
+  function createDefinitions({actions,onError=()=>{}}={}){return Object.freeze(descriptors.map(([id,icon,title])=>Object.freeze({
+    type:'nearmitra.home.summary-'+id,version:1,allowedActions:Object.freeze(['ui.home.open']),validateConfig:config=>Object.keys(config).length===0,
+    render(document,_widget,scope){
+      const node=C.element(document,'section','nm-ref-summary'),iconBox=C.element(document,'div','nm-ref-summary-icon'),copy=C.element(document,'div','nm-ref-summary-copy'),line=C.element(document,'div','nm-ref-summary-value'),value=C.element(document,'strong',''),detail=C.element(document,'span','');
+      const heading=C.element(document,'h2','',title);iconBox.append(I.create(document,icon,{size:40}));line.append(value,detail);copy.append(heading,line);node.append(iconBox,copy,I.create(document,'chevron-right'));
+      let enabled=false;if(actions){node.setAttribute('role','button');node.setAttribute('aria-label','Open '+title);const activate=async()=>{if(!enabled||scope.closed)return;const result=await actions.dispatch('ui.home.open',{page:({devices:'devices',resources:'resources',sessions:'sessions',extensions:'extensions'})[id]},{signal:scope.signal});if(!scope.closed&&!['ok','aborted'].includes(result.status))onError(result.message);};scope.listen(node,'click',activate);scope.listen(node,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate();}});}
+      return {node,update(model){enabled=model?.connected===true&&!!actions?.known('ui.home.open');node.tabIndex=enabled?0:-1;node.setAttribute('aria-disabled',String(!enabled));const item=model?.summaries?.[id];heading.textContent=typeof item?.label==='string'?item.label.slice(0,64):title;value.textContent=typeof item?.value==='number'||typeof item?.value==='string'?String(item.value).slice(0,24):'';value.hidden=!value.textContent;detail.textContent=typeof item?.detail==='string'?item.detail.slice(0,128):'Unavailable';detail.className=item?.state==='active'&&id==='extensions'?'nm-ref-yellow':item?.state==='active'&&id!=='resources'?'nm-ref-green':item?.state==='stale'?'nm-ref-yellow':'';node.dataset.state=item?.state||'unavailable';detail.title=detail.textContent;}};
+    }
+  })));}
+  return Object.freeze({definitions:createDefinitions(),createDefinitions});
+});
