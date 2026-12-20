@@ -1,5 +1,27 @@
 # NearMitra — Autonomous Phase-by-Phase Execution Plan v1.0
 
+Latest maintainer instruction, 20 December 2026: publish the dated architecture
+reconciliation and reviewed pending package-helper/continuity changes ONLY to
+feature/p8-dynamic-ui through a normal history-preserving checkpoint and push.
+Review exact staged files/private exclusions and independently verify remote
+hashes. Preserve main/develop, history, unrelated website/private/build outputs
+and running applications. Current hosted CI remains NOT RUN unless actually run.
+After publication, hold further architecture/P1 implementation until the maintainer
+explicitly resumes it. No merge, force push, release, runtime or hardware action.
+This supersedes older no-publication wording only for this requested publication.
+
+Latest maintainer instruction, 20 December 2026: prepare a new current P8 Windows
+x64 EXE/package for owner-operated other-laptop tests. Use the existing approved
+offline toolchain and public-only package builder with reviewed P8-default and
+private-WAN-exclusion overlays. Match latest Logs/context acceptance and source
+checkpoint44ec166, including only documented whitespace-equivalent CSS tidies.
+Verify package-specific entry/default/exclusion, selected graph, metadata, loader
+and ZIP checks without repeating successful regression suites. Preserve preview,
+production/prior packages, private data and Git/index/history. No normal runtime
+or hardware launch, firewall/configuration change, cleanup, new implementation,
+dependency/permission, Git publication, release, IoT or P9. This supersedes older
+no-package wording only for this requested private physical-test artifact.
+
 Latest maintainer instruction, 20 December 2026: publish the reviewed accumulated
 cleanup/P8 source checkpoint ONLY to the existing feature/p8-dynamic-ui branch.
 Review exact staged content, private/generated exclusions, licenses and accepted

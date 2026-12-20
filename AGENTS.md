@@ -4,6 +4,28 @@ Read the latest maintainer instruction, [execution plan](docs/governance/NearMit
 
 ## Current authority
 
+Latest maintainer instruction, 20 December 2026: publish the dated architecture
+reconciliation and reviewed pending package-helper/continuity changes ONLY on the
+existing feature/p8-dynamic-ui branch, using a normal history-preserving commit
+and push after exact staged-content/private/generated review. Preserve unrelated
+nearmitrawebsite/, private data, running applications, artifacts and all history.
+Record remote hash verification; current hosted CI remains NOT RUN unless actually
+executed. Then hold further architecture/P1 implementation until a later explicit
+maintainer request. No main/develop merge, force push, release or runtime action.
+This supersedes older no-publication wording only for this requested checkpoint.
+
+Latest maintainer instruction, 20 December 2026: build a new current P8 Windows
+x64 test EXE/package for owner-operated testing on another laptop. Reuse the
+approved offline compiler, embedded host, existing test-only P8-default and
+private-WAN-exclusion overlays and public-only payload. Match the latest accepted
+Logs/context/source checkpoint and exact recorded whitespace-only publication
+tidies; retain package entry/source/build-info/loader/archive checks. Preserve the
+running preview, production/prior packages, private data, Git index/history and
+all deferred/physical requirements. No normal app/hardware launch, configuration
+or firewall change, cleanup, implementation, new dependency/permission, Git
+publication, release, IoT or P9. This supersedes older no-package wording only for
+this explicitly requested private test artifact.
+
 Latest maintainer instruction, 20 December 2026: update GitHub ONLY on the existing
 feature/p8-dynamic-ui branch with the reviewed accumulated cleanup/P8 source,
 public design references, tests, licenses and continuity documentation. Create a

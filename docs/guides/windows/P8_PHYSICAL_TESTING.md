@@ -1,6 +1,6 @@
 # P8 private Windows physical test guide
 
-19 December 2026. This guide prepares an owner-operated trial of the current P8
+20 December 2026. This guide prepares an owner-operated trial of the current P8
 Windows UI on two Windows laptops and the existing Android companion. The package
 is an unsigned private test build, not an installer, release or certification.
 Automated media fixtures do not establish physical interoperability. Record real
@@ -10,7 +10,9 @@ Use the newly supplied package after a source/UI update. An EXE already copied t
 another laptop does not change when this repository is edited. The current P8
 package includes the current20-screen presentation and existing supported native
 Chat/files/WAN, Camera/Audio, resource, AI and system controls. The latest footer,
-profile, stable WAN ordering and quiet Chat-loading fixes are included. Broad IoT
+profile, stable WAN ordering and quiet Chat-loading fixes are included, together
+with Chat performance/pairing notifications, contextual Back, confirmed WAN Chat
+entry, the compact Camera toolbar and readable lower Logs cards. Broad IoT
 integration and offline file/folder queuing remain excluded/deferred. Supported
 minimum client canvas is
 900x560 CSS pixels; Windows scaling, taskbar and window chrome reduce usable space.

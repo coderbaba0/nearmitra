@@ -1,6 +1,73 @@
 # Development status
 
-## Current P8 GitHub checkpoint - feature branch publication authorized
+## Current architecture reconciliation - documented; implementation held
+
+20 December 2026. The maintainer requested the source-backed current architecture
+reconciliation as a dated document, then requested GitHub publication before
+resuming implementation later. See [the complete reconciliation](ARCHITECTURE_RECONCILIATION_2026-12-20.md)
+for the original-versus-execution phase map, requirement dispositions, source/test
+evidence, remaining acceptance, P1 Registry prerequisites and dependency roadmap.
+The original platform vision remains unchanged. Existing scoped P1/P4/P5/P7
+acceptance does not close broader registry/identity/policy/session/group/extension
+or cross-platform requirements. The P1 design remains subject to review; no
+architecture implementation is authorized by documenting or publishing it.
+
+The requested checkpoint includes only the reviewed report and pending current
+P8 package-helper/guide/continuity changes on feature/p8-dynamic-ui. Publication
+evidence is recorded separately at build/p8-home-preview-20261215/
+github-architecture-reconciliation-20261220.json, including actual commit and
+independent remote hashes. Current hosted CI remains NOT RUN unless executed;
+earlier local/hosted/source/physical qualifications retain their exact scope.
+No new application implementation, test/build/package, runtime/hardware action,
+private-data change, cleanup, main/develop merge or release accompanies this
+publication. Further architecture/P1 work is held for a later maintainer request.
+
+## Current P8 Windows test package - package validation PASS
+
+20 December 2026. The requested current Windows x64 test EXE and transferable ZIP
+are ready from accepted application checkpoint44ec166959ecaf81656062cad9ed64929f4e27b5.
+The existing approved offline Go1.26.12 compiler and embedded desktop host select
+P8 by default through a test-only overlay. A separate existing overlay excludes
+owner-only WAN initialization without reading, hashing or copying private config.
+Production entry/source defaults, the running preview and four prior test bundles
+remain unchanged. No installer, release, firewall or configuration change occurred.
+
+Package directory: build/windows/testing/20261220-101900-edee36/NearMitra-P8-Windows-x64.
+EXE: NearMitra-P8-Test.exe (18,272,768bytes /17.43MiB).
+ZIP: build/windows/testing/20261220-101900-edee36/NearMitra-P8-Windows-x64.zip
+(7,716,513bytes /7.36MiB). Transfer/extract the complete ZIP and run
+Start-LAN-Test.cmd. The guide, public licenses/notices, manifest and checksums are
+included; the receiving laptop needs its supported browser, not Go/Node/source.
+
+EXE SHA256: 8928491d80a0d6a680e5b62e12e18cb326778f17dc2ff3897ea4c55481b4fa7b.
+ZIP SHA256: eb4c7756fd9287e4c8fbfdf8fe821539e24d2bee4ef58d048f286cda9ee054cd.
+
+PASS: exact compiler,1,583 accepted application/SDK/module inputs,317 embedded
+assets,622 selected inputs,3 package-entry/default/private-init tests, build info,
+negative-mode loader (expected exit2 before startup, no profile writes),36-file
+payload/checksums/ZIP integrity and archive byte equality. Latest Logs/context
+browser/full-web evidence is reused at its recorded epochs. Only two recorded
+terminal CSS blank-line removals differ from those browser asset hashes; exact
+before/current bytes and published checkpoint hashes are verified. Packaging
+helper/documentation edits do not change compiled application inputs. Successful
+P7/migration/full regressions were not rerun for this artifact.
+
+Normal receiving-account settings/services/schedules still apply. No owner keys,
+credentials, history, profile, Android APK or private WAN defaults are supplied;
+fresh-laptop WAN testing requires its own valid backend configuration. Physical
+two-laptop/Android/WAN interoperability remains operator testing, NOT RUN here.
+Hosted CI for this artifact is NOT RUN; historical8/8 and all deferred integration,
+offline file/folder queue, IoT and release/P9 requirements keep their actual scope.
+
+HEAD/index/history, production binaries, preview EXE/receipt and all four earlier
+packages retain their hashes. No normal desktop/hardware launch, cleanup, commit
+or push was performed for packaging. Evidence/rollback:
+build/windows/testing/20261220-101900-edee36/result.json and evidence/;
+build/p8-home-preview-20261215/portable-20261220-before.json and
+portable-20261220-final.json. Restore only matching packaging/docs hunks; never
+reset history or touch private data/earlier outputs.
+
+## Current P8 GitHub checkpoint - feature branch publication verified
 
 20 December 2026. The maintainer requested updating GitHub's existing
 feature/p8-dynamic-ui branch. The checkpoint contains the previously approved
@@ -9,6 +76,9 @@ backend integrations, refinements, public design references, tests and reports.
 It preserves the independent Core/default UI and every earlier Git ancestor,
 including1832088. No develop/main merge, force push, branch deletion, remote
 settings change, release, new feature, IoT or P9 is authorized by this operation.
+Checkpoint44ec166959ecaf81656062cad9ed64929f4e27b5 was normally pushed and
+independently read back at that exact feature-branch hash. main and develop stayed
+unchanged. The complete receipt is github-p8-checkpoint-final.json below.
 
 Publication review verifies exact source receipts, private/generated exclusions,
 42 byte-preserved design moves, five preserved canonical duplicate assets, all

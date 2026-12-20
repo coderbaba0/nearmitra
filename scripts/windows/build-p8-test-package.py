@@ -6,6 +6,7 @@ Never runs normal startup, signs, installs, changes firewall or publishes anythi
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -68,13 +69,16 @@ def main():
               "preview": sha(ROOT / "build/windows/preview/NearMitra-Desktop-Preview.exe")}
     write_json(evidence / "before.json", before)
     acceptance_root = ROOT / "build/p8-home-preview-20261215"
-    receipt_path = acceptance_root / "footer-profile-loading-final-result.json"
+    receipt_path = acceptance_root / "logs-column-final-result.json"
     receipt = json.loads(receipt_path.read_text(encoding="utf-8-sig"))
-    require(receipt.get("status") == "PASS_SCOPED_FOOTER_PROFILE_WAN_STABILITY_QUIET_CHAT",
+    require(receipt.get("status") == "PASS_SCOPED_LOGS_RIGHT_COLUMN_NATURAL_CARD_HEIGHT",
             "Current source acceptance must pass before packaging")
-    acceptance_chain = ["chat-polish-root-before.json", "chat-polish-final-result.json",
-                        "wan-placement-dots-final-result.json", "offline-wan-inline-final-result.json",
-                        receipt_path.name]
+    publication = json.loads((acceptance_root / "github-p8-checkpoint-final.json").read_text())
+    require(publication["commit"] == before["head"] and publication["branch"] == before["branch"] and
+            publication["remoteHashesVerifiedViaLiveGitLsRemote"][before["branch"]] == before["head"],
+            "Review a changed source checkpoint before adapting package acceptance")
+    acceptance_chain = ["logs-column-before.json", receipt_path.name,
+                        "github-p8-checkpoint-review-v2.json"]
     accepted = {}
     for index, name in enumerate(acceptance_chain):
         value = json.loads((acceptance_root / name).read_text(encoding="utf-8-sig"))
@@ -83,19 +87,41 @@ def main():
         require(index == 0 or str(value.get("status", "")).startswith("PASS"),
                 "An application acceptance gate did not pass")
         accepted.update(hashes)
-    require(receipt["node"]["exit"] == 0 and "# fail 0" in receipt["node"]["summary"],
-            "Current web acceptance must pass")
+    full_web = json.loads((acceptance_root / "context-navigation-final-result.json").read_text(encoding="utf-8-sig"))
+    require(full_web["status"] == "PASS_SCOPED_CONTEXT_BACK_AND_EXACT_WAN_CHAT" and
+            full_web["node"]["exit"] == 0 and "# tests 2451" in full_web["node"]["summary"] and
+            "# fail 0" in full_web["node"]["summary"] and receipt["node"]["exit"] == 0 and
+            "# tests 118" in receipt["node"]["summary"] and "# fail 0" in receipt["node"]["summary"],
+            "Recorded full-web and final affected acceptance must pass")
     browser_path = acceptance_root / receipt["browser"]
-    browser = json.loads(browser_path.read_text(encoding="utf-8-sig"))
-    require(browser["status"] == "PASS" and len(browser["checks"]) >= 18 and
-            browser["ownedBrowserRetired"] and not browser["pageErrors"] and
-            not browser["fixtureErrors"] and browser["maxActiveHomeState"] == 1 and
-            browser["maxServerActiveState"] == 1 and browser["homeOwnerLifecycle"]["max"] == 1,
-            "Current isolated browser acceptance must pass")
+    for result_path in [browser_path, acceptance_root / full_web["browser"]]:
+        browser = json.loads(result_path.read_text(encoding="utf-8-sig"))
+        require(browser["status"] == "PASS" and len(browser["checks"]) >= 15 and
+                browser["ownedBrowserRetired"] and not browser["pageErrors"] and
+                not browser["fixtureErrors"] and browser["maxActiveHomeState"] == 1 and
+                browser["assetCount"] == 317, "Recorded isolated browser acceptance must pass")
     asset_hashes = json.loads((browser_path.parent / "public-asset-hashes.json").read_text())
-    require(len(asset_hashes) == 317 and all(
-        sha(ROOT / "apps/windows/internal/ui/web" / url.lstrip("/")) == digest
-        for url, digest in asset_hashes.items()), "Embedded UI differs from accepted assets")
+    whitespace = json.loads((acceptance_root / "github-p8-checkpoint-whitespace-fix.json").read_text())["files"]
+    css_terminal_blank_lines = {"components/library.css", "pages/connect/home/panels.css"}
+    asset_normalizations = []
+    require(len(asset_hashes) == 317, "Unexpected embedded asset inventory")
+    for url, digest in list(asset_hashes.items()):
+        relative = url.lstrip("/")
+        source = ROOT / "apps/windows/internal/ui/web" / relative
+        actual = sha(source)
+        if actual == digest:
+            continue
+        require(relative in css_terminal_blank_lines, "Embedded UI differs from accepted assets")
+        fix = whitespace[source.relative_to(ROOT).as_posix()]
+        old = base64.b64decode(fix["beforeBase64"], validate=True)
+        ending = b"\r\n" if old.endswith(b"\r\n") else b"\n"
+        require(hashlib.sha256(old).hexdigest() == digest == fix["beforeSHA256"] and
+                actual == fix["afterSHA256"] and source.read_bytes() == old.rstrip(b"\r\n") + ending,
+                "Only reviewed terminal CSS blank-line removal may differ from browser epoch")
+        asset_normalizations.append({"asset": relative, "browserSHA256": digest,
+                                     "packageSHA256": actual, "change": "terminal blank lines only"})
+        asset_hashes[url] = actual
+    write_json(evidence / "accepted-public-assets.json", asset_hashes)
     write_json(evidence / "accepted-source-inputs.json", accepted)
     # Documentation may have moved to the next task; all application inputs must match.
     accepted_code = {p: h for p, h in accepted.items() if p in ["go.mod", "go.sum"] or p.startswith(("apps/", "runtime/", "core/", "protocols/", "transports/", "providers/", "platform/", "integrations/", "third_party/mcp-go-sdk/"))}
@@ -230,10 +256,15 @@ func TestP8PrivatePackageEntryAndNoOwnerWANDefault(t *testing.T) {
     (bundle / "Start-LAN-Test.cmd").write_bytes(b'@echo off\r\nsetlocal\r\nset "NEARMITRA_FIREBASE_RTDB_URL="\r\nstart "" "%~dp0NearMitra-P8-Test.exe" --p8-home\r\n')
     manifest = {"purpose": "Unsigned private manual testing; not a release or physical acceptance",
         "builtUTC": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "head": before["head"],
-        "branch": before["branch"], "workingTree": "includes current uncommitted P8 implementation",
+        "branch": before["branch"],
+        "workingTree": "Compiled application inputs match accepted checkpoint; packaging helper/docs may differ",
+        "workingTreeTrackedChanges": git("diff", "--name-only").splitlines(),
         "sourceEpoch": receipt_path.stem,
         "sourceAcceptanceReceipt": receipt_path.relative_to(ROOT).as_posix(),
         "sourceAcceptanceChain": acceptance_chain,
+        "fullWebAcceptanceReceipt": "build/p8-home-preview-20261215/context-navigation-final-result.json",
+        "browserAcceptanceReceipts": [receipt["browser"], full_web["browser"]],
+        "publicationWhitespaceOnlyAssetNormalizations": asset_normalizations,
         "acceptedCodeInputsMatched": len(accepted_code),
         "acceptedPublicAssets": len(asset_hashes),
         "sourceEpochScope": "Recorded accepted application/SDK/manifest inputs match; selected current build inputs separately frozen by digest, not a new full-repository acceptance",

@@ -4032,3 +4032,52 @@ outputs and private data untouched. Record exact commit/remote hashes in the
 existing ignored evidence root; rollback any later source change with new scoped
 commits, never rewrite or discard history. This supersedes earlier no-publication
 wording only for the explicitly requested feature checkpoint/push.
+
+## DEV-242 - Current P8 private laptop test package (2026-12-20)
+
+The maintainer requested a fresh EXE for another laptop after source checkpoint
+44ec166 was normally pushed and independently verified on feature/p8-dynamic-ui.
+Reuse the existing offline Go1.26.12 builder, Windows embedded host, test-only
+desktop P8 default and private-WAN-init exclusion. No production source default,
+private configuration, credential, profile or runtime owner may enter the package.
+Existing receiving-account settings/services/schedules still apply on launch.
+
+The builder's old footer-only acceptance gate is stale after later accepted fixes.
+Replace only its receipt selection with the latest Logs/context and exact source
+checkpoint records. Two CSS assets differ from their browser epoch solely by
+reviewed terminal blank-line removal; verify original/current hashes and the exact
+byte transformation, never accept arbitrary whitespace or other asset changes.
+Keep selected-input/private exclusion, entry/negative-loader, build metadata,
+existing-output/source/Git and ZIP/checksum checks. Retain the earlier successful
+full/affected tests at their real epochs; no fabricated rerun/physical/hosted PASS.
+
+Create a new owned test package under build/windows/testing without replacing
+the running preview, production or four prior bundles. Include only the explicit
+public payload and existing guide/licenses/checksums. No normal runtime/hardware
+execution, firewall/configuration change, cleanup, new dependency/permission,
+IoT, publication, release or P9. Record actual paths/hashes in development status
+and ignored evidence. Rollback only matching packaging/docs hunks and exact owned
+outputs, preserving Git history and private data.
+
+## DEV-243 - Publish architecture reconciliation; hold implementation (2026-12-20)
+
+The maintainer requested the current dated architecture reconciliation in
+docs/development, then explicitly requested updating GitHub before returning to
+implementation later. Publish ARCHITECTURE_RECONCILIATION_2026-12-20.md and the
+reviewed pending current P8 package-helper/guide/continuity changes only on the
+existing feature/p8-dynamic-ui branch. Use a normal history-preserving checkpoint
+and push after exact staged-content and private/generated exclusion review;
+reuse the existing process-local checkpoint identity without changing Git config.
+
+The original Master Architecture remains the requirement baseline. Scoped
+acceptances are not broader platform completion. The Registry proposal is design
+only, and this publication does not approve its implementation or public SDKs.
+Hold architecture/P1 work until a later explicit maintainer request. Preserve
+unrelated nearmitrawebsite/, private/build data, existing artifacts and running
+applications. No main/develop merge, force push, branch deletion, remote settings,
+release, runtime/hardware action or repeated successful application suite.
+
+Keep current hosted CI NOT RUN unless it actually executes. Retain earlier
+validation at its source epochs; verify exact remote hashes and record the
+publication receipt in the existing ignored evidence root. Roll back later
+changes with scoped new commits, never history rewrites or user-data restoration.
